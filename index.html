@@ -21,18 +21,41 @@ html,body{margin:0;height:100%;background:#07080f;overflow:hidden;touch-action:n
 #pad button.on{background:#ffffff40}
 [data-k=up]{left:78px;bottom:126px}[data-k=left]{left:16px;bottom:68px}[data-k=right]{left:140px;bottom:68px}[data-k=down]{left:78px;bottom:12px}
 [data-k=jump]{right:18px;bottom:40px;width:72px!important;height:72px!important}[data-k=act]{right:104px;bottom:20px}
+[data-k=hit]{right:18px;bottom:122px}[data-k=dash]{right:104px;bottom:92px}[data-k=heal]{right:104px;bottom:160px}[data-k=map]{right:18px;bottom:190px}
+[data-k=hit],[data-k=dash],[data-k=heal],[data-k=map],#stat{display:none}
+body.realm [data-k=hit],body.realm [data-k=dash],body.realm [data-k=heal],body.realm [data-k=map],body.realm #stat{display:block}
+body.realm #score{display:none}
+#stat{position:fixed;left:18px;top:max(14px,env(safe-area-inset-top));color:#ffe6b8;font-size:13px;line-height:1.6;pointer-events:none;text-shadow:0 2px 0 #000a}
+#hp{display:flex;gap:5px;height:20px;align-items:center}
+#hp i{width:11px;height:16px;border-radius:60% 60% 50% 50%;background:#ffb347;box-shadow:0 0 8px #ff8a30,inset 0 -5px 0 #fff0c0}
+#hp i.off{background:#1c1a28;box-shadow:inset 0 0 0 1px #ffffff30}
+#oil{width:132px;height:6px;margin:5px 0 4px;background:#0c0a14cc;border:1px solid #ffffff30}
+#oil b{display:block;height:100%;width:0;background:#ffd27a;transition:width .15s}
+#foe{position:fixed;left:20%;right:20%;bottom:56px;height:22px;display:none;color:#ffd9c0;font-size:13px;text-align:center;pointer-events:none}
+#foe div{height:5px;margin-top:5px;background:#0c0a14cc;border:1px solid #ffffff30}#foe b{display:block;height:100%;background:#e0562c}
+#map{position:fixed;inset:0;display:none;background:#07080fe8;color:#e8dcc4;text-align:center}
+#map.on{display:block}
+#map canvas{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);width:min(92vw,960px);image-rendering:auto}
+#map p{position:absolute;left:0;right:0;bottom:26px;margin:0;font-size:13px;line-height:1.9}
+#map button{font:13px ui-monospace,monospace;color:#e8dcc4;background:none;border:1px solid #ffffff40;border-radius:6px;padding:6px 12px;margin:0 4px}
+@media (pointer:coarse){#map{z-index:2}#foe{bottom:300px}body.realm #hint{bottom:262px}}
 </style>
 </head>
 <body>
 <div id="game"></div>
 <div id="hud"><div id="zone"></div><div id="form"></div></div>
 <div id="score"></div>
+<div id="stat"><div id="hp"></div><div id="oil"><b></b></div><div id="purse"></div></div>
+<div id="foe"><span></span><div><b></b></div></div>
 <div id="hint"></div>
 <div id="pad">
 <button data-k="up" aria-label="Up">▲</button><button data-k="left" aria-label="Left">◀</button>
 <button data-k="right" aria-label="Right">▶</button><button data-k="down" aria-label="Down">▼</button>
 <button data-k="act" aria-label="Interact">E</button><button data-k="jump" aria-label="Jump">⤒</button>
+<button data-k="hit" aria-label="Swing">⚔</button><button data-k="dash" aria-label="Dash">»</button>
+<button data-k="heal" aria-label="Heal">♥</button><button data-k="map" aria-label="Map">▦</button>
 </div>
+<div id="map"><canvas width="1200" height="560"></canvas><p><span id="keys"></span><br><button id="closemap">Close</button><button id="reset">Start over</button></p></div>
 <script type="module" src="src/main.js"></script>
 <script>
 // Not on localhost: a cached copy would hide edits while developing (add ?sw to test it there).

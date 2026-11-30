@@ -1,5 +1,6 @@
 import * as Phaser from 'phaser';
 import { Boot } from './scenes/Boot.js';
+import { Realm } from './scenes/Realm.js';
 import { World } from './scenes/World.js';
 import { HD2D } from './fx/HD2D.js';
 import { view, pickView } from './view.js';
@@ -14,7 +15,7 @@ const game = new Phaser.Game({
   physics: { default: 'arcade', arcade: { gravity: { y: 0 } } },
   render: { maxLights: 14, powerPreference: 'high-performance' },
   pipeline: { HD2D },
-  scene: [Boot, World],
+  scene: [Boot, Realm, World],
 });
 
 // Portrait and landscape get different canvases, so the world fills the screen either way.

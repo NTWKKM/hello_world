@@ -1,5 +1,5 @@
 import * as Phaser from 'phaser';
-import { FORMS } from '../forms.js';
+import { BIOMES, FORMS } from '../forms.js';
 
 const BG = { side: 4, neon: 4, fantasy: 4 };
 const sheets = () => [...new Map(Object.values(FORMS).map((f) => [`${f.profile}/${f.set}`, f])).values()];
@@ -14,6 +14,11 @@ export class Boot extends Phaser.Scene {
     this.load.atlas({ key: 'props', textureURL: `${w}props.png`, normalMap: `${w}props_n.png`, atlasURL: `${w}props.json` });
     for (const [z, n] of Object.entries(BG)) for (let i = 0; i < n; i++) this.load.image(`bg_${z}_${i}`, `${w}bg_${z}_${i}.png`);
     this.load.json('world', 'maps/world.json');
+    const r = 'assets/realm/';
+    this.load.image({ key: 'rtiles', url: `${r}tiles.png`, normalMap: `${r}tiles_n.png` });
+    this.load.atlas({ key: 'rprops', textureURL: `${r}props.png`, normalMap: `${r}props_n.png`, atlasURL: `${r}props.json` });
+    for (const b of Object.keys(BIOMES)) for (let i = 0; i < 4; i++) this.load.image(`bg_${b}_${i}`, `${r}bg_${b}_${i}.png`);
+    this.load.json('realm', 'maps/realm.json');
   }
 
   create() {
@@ -27,7 +32,7 @@ export class Boot extends Phaser.Scene {
       });
     }
     this.load.once('complete', async () => {
-      await this.texturesReady(['tiles', 'props', ...sheets().map((f) => `${f.profile}/${f.set}`)]);
+      await this.texturesReady(['tiles', 'props', 'rtiles', 'rprops', ...sheets().map((f) => `${f.profile}/${f.set}`)]);
       for (const { profile, set } of sheets()) {
         const key = `${profile}/${set}`;
         const { clips } = this.cache.json.get(`${key}.json`);
@@ -39,7 +44,7 @@ export class Boot extends Phaser.Scene {
         }
       }
       this.makeSoftTextures();
-      this.scene.start('World');
+      this.scene.start('Realm');
     });
     this.load.start();
   }
@@ -76,6 +81,14 @@ export class Boot extends Phaser.Scene {
     mist.context.fillRect(0, 0, 128, 4);
     mist.refresh();
     mist.setFilter(Phaser.Textures.FilterMode.LINEAR);
+    // Crescent left by a swing of the pole.
+    const arc = this.textures.createCanvas('slash', 72, 72), ac = arc.context;
+    ac.fillStyle = '#fff';
+    ac.beginPath();
+    ac.arc(30, 36, 34, -1.15, 1.15);
+    ac.arc(18, 36, 32, 0.95, -0.95, true);
+    ac.fill();
+    arc.refresh();
     const dot = this.textures.createCanvas('dot', 2, 2);
     dot.context.fillStyle = '#fff';
     dot.context.fillRect(0, 0, 2, 2);

@@ -1161,12 +1161,13 @@ def build_map(pos):
                 "k": "p_hub",
                 "x": int(bx * T),
                 "y": int(by * T),
-                "to": "hub",
-                "tx": hx * T,
-                "ty": (hy + 2) * T,
+                "to": "realm",  # the side-scrolling main world (maps/realm.json)
+                "tx": 0,
+                "ty": 0,
             }
         )
         solid[hy - 1, hx - 1 : hx + 1] = 0
+    portals.append({"k": "p_hub", "x": 102 * T, "y": 80 * T, "to": "realm", "tx": 0, "ty": 0})
     # portals must not be buried under trees or bushes
     props = [
         p

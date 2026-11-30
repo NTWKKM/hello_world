@@ -43,6 +43,19 @@ export class World extends Phaser.Scene {
     this.ambient = new Phaser.Display.Color(176, 176, 184);
     this.enter(this.zoneAt(...w.spawn), true);
     this.snapCamera();
+    this.events.on('wake', (_, data) => this.arrive(data));
+    this.arrive(this.scene.settings.data);
+  }
+
+  // Step out of a gate of the main world. The hub has no portal of its own to land on.
+  arrive({ to } = {}) {
+    if (!to) return;
+    const w = this.cache.json.get('world'), p = this.portals.find((q) => q.to === to);
+    this.player.teleport(...(p ? [p.tx, p.ty] : w.spawn));
+    this.enter(this.zones.find((z) => z.id === to), true);
+    this.snapCamera();
+    this.fx.flash = 1;
+    this.warping = false;
   }
 
   // ---- building -----------------------------------------------------------
@@ -143,6 +156,7 @@ export class World extends Phaser.Scene {
     const z = this.zones.find((v) => v.id === p.to);
     this.tweens.add({
       targets: this.fx, flash: 1, duration: 260, onComplete: () => {
+        if (p.to === 'realm') { this.scene.switch('Realm'); return; }
         this.player.teleport(p.tx, p.ty);
         this.enter(z, true);
         this.snapCamera();
