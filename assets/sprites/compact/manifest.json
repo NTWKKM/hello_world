@@ -1,0 +1,17 @@
+{
+ "game_side_scrolling": {
+  "sheet": "side.json"
+ },
+ "game_cyberpunk": {
+  "sheet": "side.json"
+ },
+ "game_fantasy": {
+  "sheet": "side.json"
+ },
+ "game_top_down": {
+  "sheet": "top_down.json"
+ },
+ "game_pacman": {
+  "sheet": "chibi.json"
+ }
+}

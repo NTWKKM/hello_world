@@ -1,0 +1,6 @@
+.DS_Store
+.ruff_cache/
+.claude/
+_site/
+# Original reference art stays off the public repo; the extracted sprites are committed.
+assets/source/

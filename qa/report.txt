@@ -1,0 +1,64 @@
+! game_cyberpunk.mp4 is byte-identical to game_side_scrolling.mp4 -> shares its sheet
+! game_fantasy.mp4 is byte-identical to game_side_scrolling.mp4 -> shares its sheet
+
+== side  (game_side_scrolling.mp4: 198 frames @ 30 fps, 86 drawings)
+  detected loops (cuts between frame groups):
+    src   0- 41  period  7 drawings, 2.0 cycles  -> idle_side
+    src  42- 91  period  8 drawings, 3.0 cycles  -> run_side
+    src 129-139  period  2 drawings, 2.0 cycles  -> (unused)
+    src 148-197  period  8 drawings, 3.0 cycles  -> run_reach_side
+  non-periodic source ranges: 92-128, 140-147
+  idle_side        10 steps /  7 unique @ 14.3 fps  wrap error 0.52 vs step 9.99  src [15, 15, 15, 21, 24, 26, 28, 28, 32, 34]
+  run_side          8 steps /  8 unique @ 14.1 fps  wrap error 0.92 vs step 20.73  src [74, 76, 78, 80, 82, 85, 87, 89]
+  run_reach_side    8 steps /  8 unique @ 14.1 fps  wrap error 0.94 vs step 17.55  src [180, 182, 184, 186, 188, 191, 193, 195]
+  jump_side         4 steps, one-shot (manual)  src [97, 99, 101, 103]
+  fall_side         1 steps, one-shot (manual)  src [105]
+  land_side         2 steps, one-shot (manual)  src [107, 110]
+  temporal median: 2-12 source frames per drawing
+
+== top_down  (game_top_down.mp4: 291 frames @ 30 fps, 120 drawings)
+  detected loops (cuts between frame groups):
+    src   0- 56  period  8 drawings, 3.0 cycles  -> idle_front
+    src  57- 98  period  5 drawings, 2.0 cycles  -> idle_side
+    src  99-140  period  7 drawings, 2.0 cycles  -> idle_back
+    src 141-190  period  8 drawings, 3.0 cycles  -> walk_front
+    src 191-240  period  8 drawings, 3.0 cycles  -> walk_side
+    src 241-290  period  8 drawings, 3.0 cycles  -> walk_back
+  non-periodic source ranges: none
+  idle_front        9 steps /  8 unique @ 14.2 fps  wrap error 1.44 vs step 19.64  src [36, 38, 40, 43, 43, 47, 49, 51, 53]
+  idle_side         9 steps /  5 unique @ 12.9 fps  wrap error 0.71 vs step 11.57  src [72, 72, 72, 78, 81, 81, 81, 89, 91]
+  idle_back        10 steps /  7 unique @ 14.3 fps  wrap error 0.92 vs step 9.48  src [112, 112, 112, 112, 120, 123, 125, 127, 129, 131]
+  walk_front        8 steps /  8 unique @ 14.1 fps  wrap error 1.66 vs step 20.49  src [173, 175, 177, 179, 181, 184, 186, 188]
+  walk_side         8 steps /  8 unique @ 14.1 fps  wrap error 1.09 vs step 21.92  src [223, 225, 227, 229, 231, 234, 236, 238]
+  walk_back         8 steps /  8 unique @ 14.1 fps  wrap error 1.48 vs step 18.29  src [273, 275, 277, 244, 281, 284, 286, 288]
+  ! walk_back: source frame 246 faces the wrong way, replaced by 244
+  temporal median: 4-16 source frames per drawing
+
+== chibi  (game_pacman.mp4: 372 frames @ 30 fps, 132 drawings)
+  detected loops (cuts between frame groups):
+    src   0-111  period  4 drawings, 10.0 cycles  -> idle_front, walk_front
+    src 112-171  period  4 drawings, 5.0 cycles  -> idle_side
+    src 172-291  period  4 drawings, 10.0 cycles  -> (unused)
+    src 292-347  period  4 drawings, 5.0 cycles  -> walk_side
+  non-periodic source ranges: 348-371
+  idle_front        4 steps /  4 unique @  4.3 fps  wrap error 0.14 vs step 3.86  src [98, 101, 103, 106]
+  idle_side         4 steps /  4 unique @  4.0 fps  wrap error 0.15 vs step 3.31  src [158, 160, 164, 167]
+  walk_front        4 steps /  4 unique @ 10.7 fps  wrap error 0.14 vs step 3.86  src [98, 101, 103, 106]
+  walk_side         4 steps /  4 unique @ 10.7 fps  wrap error 0.02 vs step 5.41  src [335, 298, 340, 343]
+  ! walk_side: source frame 292 faces the wrong way, replaced by 298
+  temporal median: 11-30 source frames per drawing
+
+== profile hd
+  verify side: worst-frame source art kept 100.0%, light px touching transparency 0, semi-transparent px 0, stray fragments 0
+  verify top_down: worst-frame source art kept 100.0%, light px touching transparency 0, semi-transparent px 0, stray fragments 0
+  verify chibi: worst-frame source art kept 100.0%, light px touching transparency 0, semi-transparent px 0, stray fragments 0
+
+== profile native
+  verify side: worst-frame source art kept 100.0%, light px touching transparency 0, semi-transparent px 0, stray fragments 0
+  verify top_down: worst-frame source art kept 100.0%, light px touching transparency 0, semi-transparent px 0, stray fragments 0
+  verify chibi: worst-frame source art kept 100.0%, light px touching transparency 0, semi-transparent px 0, stray fragments 0
+
+== profile compact
+  verify side: worst-frame source art kept 100.0%, light px touching transparency 0, semi-transparent px 0, stray fragments 0
+  verify top_down: worst-frame source art kept 100.0%, light px touching transparency 0, semi-transparent px 0, stray fragments 0
+  verify chibi: worst-frame source art kept 100.0%, light px touching transparency 0, semi-transparent px 0, stray fragments 0

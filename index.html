@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="description" content="hello_world: a pixel world where your character changes form in every zone.">
+<title>hello_world</title>
+<link rel="icon" href="assets/sprites/hd/base.png">
+<script type="importmap">{"imports":{"phaser":"https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.esm.min.js"}}</script>
+<style>
+html,body{margin:0;height:100%;background:#07080f;overflow:hidden;touch-action:none;font-family:ui-monospace,Menlo,monospace}
+#game{position:fixed;inset:0}
+#hud{position:fixed;left:0;right:0;top:max(14px,env(safe-area-inset-top));text-align:center;color:#fff;pointer-events:none;text-shadow:0 2px 0 #000a}
+#zone{font-size:20px;letter-spacing:.06em;opacity:0;transition:opacity .4s}
+#form{font-size:12px;opacity:.75;margin-top:4px}
+#score{position:fixed;left:16px;top:max(14px,env(safe-area-inset-top));color:#fff;font-size:14px;line-height:1.5;pointer-events:none;text-shadow:0 2px 0 #000a}
+#hint{position:fixed;left:0;right:0;bottom:24px;text-align:center;color:#fff;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;text-shadow:0 2px 0 #000a}
+#pad{display:none;position:fixed;inset:auto 0 0 0;height:190px;pointer-events:none}
+@media (pointer:coarse){#pad{display:block}#hint{bottom:200px}}
+#pad button{position:absolute;width:58px;height:58px;border-radius:16px;border:1px solid #ffffff40;background:#10142499;color:#fff;font:20px ui-monospace,monospace;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none}
+#pad button.on{background:#ffffff40}
+[data-k=up]{left:78px;bottom:126px}[data-k=left]{left:16px;bottom:68px}[data-k=right]{left:140px;bottom:68px}[data-k=down]{left:78px;bottom:12px}
+[data-k=jump]{right:18px;bottom:40px;width:72px!important;height:72px!important}[data-k=act]{right:104px;bottom:20px}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="hud"><div id="zone"></div><div id="form"></div></div>
+<div id="score"></div>
+<div id="hint"></div>
+<div id="pad">
+<button data-k="up" aria-label="Up">▲</button><button data-k="left" aria-label="Left">◀</button>
+<button data-k="right" aria-label="Right">▶</button><button data-k="down" aria-label="Down">▼</button>
+<button data-k="act" aria-label="Interact">E</button><button data-k="jump" aria-label="Jump">⤒</button>
+</div>
+<script type="module" src="src/main.js"></script>
+<script>
+// Not on localhost: a cached copy would hide edits while developing (add ?sw to test it there).
+if ('serviceWorker' in navigator && (location.hostname !== 'localhost' || location.search.includes('sw'))) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js'));
+}
+</script>
+</body>
+</html>
