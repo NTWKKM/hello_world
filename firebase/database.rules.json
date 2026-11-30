@@ -1,0 +1,42 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "presence": {
+      "$room": {
+        ".read": "auth != null && auth.token.firebase.sign_in_provider === 'anonymous' && query.orderByKey && query.limitToFirst != null && query.limitToFirst <= 24",
+        "$uid": {
+          ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider === 'anonymous'",
+          ".validate": "$room.matches(/^(realm|world)-[a-z0-9_]{1,24}$/) && newData.hasChildren(['n', 'x', 'y', 'f', 'a', 'l', 't'])",
+          "n": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 16 && !newData.val().matches(/[<>@.:\\/]/) && !newData.val().matches(/[0-9]{5}/)" },
+          "x": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 8000" },
+          "y": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 2000" },
+          "f": { ".validate": "newData.isString() && newData.val().matches(/^[a-z]{1,12}$/)" },
+          "a": { ".validate": "newData.isString() && newData.val().matches(/^[a-z_]{1,20}$/)" },
+          "l": { ".validate": "newData.isBoolean()" },
+          "t": { ".validate": "newData.val() === now" },
+          "$other": { ".validate": false }
+        }
+      }
+    },
+    "chat": {
+      "$room": {
+        ".read": "auth != null && auth.token.firebase.sign_in_provider === 'anonymous' && query.orderByKey && query.limitToFirst != null && query.limitToFirst <= 24",
+        "$uid": {
+          ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider === 'anonymous' && (!newData.exists() || newData.parent().parent().parent().child('rate').child(auth.uid).val() === now)",
+          ".validate": "$room.matches(/^(realm|world)-[a-z0-9_]{1,24}$/) && newData.hasChildren(['n', 'm', 't'])",
+          "n": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 16 && !newData.val().matches(/[<>@.:\\/]/) && !newData.val().matches(/[0-9]{5}/)" },
+          "m": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 120 && !newData.val().matches(/[<>@]/) && !newData.val().matches(/:\\/\\//) && !newData.val().matches(/[0-9]([ .()+-]*[0-9]){6}/)" },
+          "t": { ".validate": "newData.val() === now" },
+          "$other": { ".validate": false }
+        }
+      }
+    },
+    "rate": {
+      "$uid": {
+        ".write": "auth != null && auth.uid === $uid && (!data.exists() || data.val() <= now - 2500)",
+        ".validate": "newData.val() === now"
+      }
+    }
+  }
+}
