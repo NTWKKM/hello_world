@@ -39,16 +39,6 @@ body.realm #score{display:none}
 #map p{position:absolute;left:0;right:0;bottom:26px;margin:0;font-size:13px;line-height:1.9}
 #map button{font:13px ui-monospace,monospace;color:#e8dcc4;background:none;border:1px solid #ffffff40;border-radius:6px;padding:6px 12px;margin:0 4px}
 @media (pointer:coarse){#map{z-index:2}#foe{bottom:300px}body.realm #hint{bottom:262px}}
-#net{position:fixed;right:16px;top:max(14px,env(safe-area-inset-top));width:200px;color:#dff2ff;font-size:12px;text-align:right;text-shadow:0 2px 0 #000a;pointer-events:none}
-#net form,#net button{pointer-events:auto}
-#net [hidden]{display:none}
-#net form{display:flex;gap:4px;margin:0 0 4px}
-#net input{flex:1;min-width:0;font:12px ui-monospace,monospace;color:#dff2ff;background:#07080fb0;border:1px solid #ffffff40;border-radius:6px;padding:5px 7px}
-#net button{font:12px ui-monospace,monospace;color:#dff2ff;background:#07080fb0;border:1px solid #ffffff40;border-radius:6px;padding:5px 8px}
-#netlog p{margin:3px 0;line-height:1.4;overflow-wrap:anywhere}#netlog b{color:#8fd0ff}
-#netroom p{margin:0 0 5px}#netnote{margin:3px 0;min-height:1em;color:#ffd9c0}
-@media (pointer:coarse){#net input{font-size:16px}}
-@media (max-width:480px){#net{width:230px;top:calc(max(14px,env(safe-area-inset-top)) + 72px)}}
 </style>
 </head>
 <body>
@@ -58,12 +48,6 @@ body.realm #score{display:none}
 <div id="stat"><div id="hp"></div><div id="oil"><b></b></div><div id="purse"></div></div>
 <div id="foe"><span></span><div><b></b></div></div>
 <div id="hint"></div>
-<div id="net" hidden>
-<form id="netjoin"><input id="netname" aria-label="Nickname (not your real name)" title="Not your real name" placeholder="Nickname" autocomplete="off" spellcheck="false"><button>Go online</button></form>
-<div id="netroom" hidden><p><span id="netme"></span> <button id="netleave" type="button">Leave</button></p>
-<form id="netsay"><input id="netchat" aria-label="Chat message" placeholder="Enter to chat" autocomplete="off"><button>Say</button></form></div>
-<p id="netnote" role="status"></p><div id="netlog" aria-live="polite"></div>
-</div>
 <div id="pad">
 <button data-k="up" aria-label="Up">▲</button><button data-k="left" aria-label="Left">◀</button>
 <button data-k="right" aria-label="Right">▶</button><button data-k="down" aria-label="Down">▼</button>

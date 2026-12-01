@@ -1,6 +1,0 @@
-# Makes this folder its own pnpm root. Without it pnpm may install into a parent folder's workspace.
-packages: ['.']
-allowBuilds:
-  '@firebase/util': false
-  protobufjs: false
-  re2: false

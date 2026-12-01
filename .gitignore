@@ -4,6 +4,3 @@
 _site/
 # Original reference art stays off the public repo; the extracted sprites are committed.
 assets/source/
-node_modules/
-*-debug.log
-.firebase/

@@ -4,7 +4,6 @@ import { Realm } from './scenes/Realm.js';
 import { World } from './scenes/World.js';
 import { HD2D } from './fx/HD2D.js';
 import { view, pickView } from './view.js';
-import { Online } from './online/online.js';
 
 pickView();
 const game = new Phaser.Game({
@@ -24,8 +23,5 @@ window.addEventListener('resize', () => {
   if (pickView()) game.scale.setGameSize(view.w * view.zoom, view.h * view.zoom);
 });
 
-const online = new Online(game);
-
 // Debug handle for the console and automated checks.
 window.__game = game;
-window.__online = online;
