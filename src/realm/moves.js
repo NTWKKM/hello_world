@@ -9,10 +9,11 @@ export const MOVE = {
   coyote: 0.1, wallCoyote: 0.09, buffer: 0.12, dropTime: 0.2, cut: -170,
 };
 const HALF = BODY.w / 2, EPS = 0.01;
+const maxAirJumps = (can) => (can?.updraft ? 2 : 1);
 
-export const fresh = (x, y) => ({
+export const fresh = (x, y, can) => ({
   x, y, vx: 0, vy: 0, face: 1, floor: false, wall: 0, lastWall: 0, wallT: 0, coyote: 0, buffer: 0,
-  dash: 0, dashCool: 0, dashes: 1, airJumps: 1, lock: 0, drop: 0, free: false, events: [],
+  dash: 0, dashCool: 0, dashes: 1, airJumps: maxAirJumps(can), lock: 0, drop: 0, free: false, events: [],
 });
 
 const cell = (v) => Math.floor(v / T);
@@ -66,7 +67,7 @@ function move(s, dt, at) {
 export function step(s, inp, dt, can, at) {
   const want = inp.still ? 0 : inp.right - inp.left, M = MOVE;
   for (const k of ['coyote', 'buffer', 'wallT', 'dashCool', 'lock', 'drop']) s[k] -= dt;
-  if (s.floor) { s.coyote = M.coyote; s.airJumps = 1; s.dashes = 1; }
+  if (s.floor) { s.coyote = M.coyote; s.airJumps = maxAirJumps(can); s.dashes = 1; }
   if (inp.jumpPressed) s.buffer = M.buffer;
 
   if (inp.dashPressed && can.dash && !inp.still && s.dash <= 0 && s.dashCool <= 0 && s.dashes > 0) {
@@ -92,9 +93,9 @@ export function step(s, inp, dt, can, at) {
       if (inp.down && s.floor && s.on === TILE.oneway) { s.drop = M.dropTime; s.buffer = s.coyote = 0; }
       else if (s.coyote > 0) { s.vy = M.jump; s.free = false; s.buffer = s.coyote = 0; s.events.push('jump'); }
       else if (s.wallT > 0) {
-        Object.assign(s, { vy: M.wallY, vx: -s.lastWall * M.wallX, lock: M.wallLock, face: -s.lastWall, buffer: 0, wallT: 0, airJumps: 1, dashes: 1, free: false });
+        Object.assign(s, { vy: M.wallY, vx: -s.lastWall * M.wallX, lock: M.wallLock, face: -s.lastWall, buffer: 0, wallT: 0, airJumps: maxAirJumps(can), dashes: 1, free: false });
         s.events.push('wall');
-      } else if (can.updraft && s.airJumps > 0) { s.vy = M.airJump; s.airJumps = 0; s.buffer = 0; s.free = false; s.events.push('air'); }
+      } else if (s.airJumps > 0) { s.vy = M.airJump; s.airJumps--; s.buffer = 0; s.free = false; s.events.push('air'); }
     }
     if (s.vy >= 0) s.free = false;
     if (!inp.jump && s.vy < M.cut && !s.free) s.vy = M.cut;       // short hop on early release

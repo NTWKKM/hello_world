@@ -13,10 +13,10 @@ const touch = matchMedia('(pointer:coarse)').matches;
 const ABILITY = {
   dash: `Gust learned. ${touch ? '»' : 'K, C or Shift'} to dash, even in the air.`,
   grip: 'Grip learned. Push into a wall to slide, jump to kick off.',
-  updraft: 'Updraft learned. Jump again in mid-air.',
+  updraft: 'Updraft learned. Jump a third time in mid-air.',
 };
 const GATES = { hub: ['p_hub', 0xffc46e], retro: ['p_retro', 0xaac896], maze: ['p_maze', 0x6e78ff], side: ['p_side', 0x78dc78], neon: ['p_neon', 0xff50be], fantasy: ['p_fantasy', 0x5ae6c8] };
-const FORGE_COST = [0, 30, 70];                        // price of the next pole, by current might
+const FORGE_COST = [0, 30, 70];                        // price of the next flame upgrade, by current might
 
 // The main world: one side-scrolling map of connected rooms.
 export class Realm extends Phaser.Scene {
@@ -50,11 +50,17 @@ export class Realm extends Phaser.Scene {
     this.enter(this.roomAt(this.hero.x, this.hero.y - 8), true);
     this.hud();
     this.events.on('wake', () => this.show());
-    this.events.on('sleep', () => { document.body.classList.remove('realm'); $('foe').style.display = 'none'; });
+    this.events.on('sleep', () => {
+      clearTimeout(this.hudTimer);
+      this.hint = null;
+      $('hint').style.opacity = 0;
+      document.body.classList.remove('realm');
+      $('foe').style.display = 'none';
+    });
     $('closemap').onclick = () => this.toggleMap(false);
     $('reset').onclick = () => this.startOver();
     this.show();
-    if (!save.lamp) this.say(touch ? 'The city went dark. Light the lamps.' : 'The city went dark. Light the lamps. WASD move · Space jump · J swing · M map', 6000);
+    if (!save.lamp) this.say(touch ? 'The city went dark. Light the lamps.' : 'The city went dark. Light the lamps. WASD move · Space jump (×2) · J shoot · M map', 6000);
   }
 
   show() {
@@ -80,12 +86,13 @@ export class Realm extends Phaser.Scene {
     this.lamps2d = r.lights.map((l, i) => this.lampLight(l.x, l.y, l.r, parseInt(l.c, 16), l.i * 0.7, i));
     this.lamps = r.lamps.map((l, i) => ({ ...l, img: prop('lamp0', l.x, l.y + 1, 400), glow: this.lampLight(l.x, l.y - 58, 240, 0xffc46e, 0, 50 + i) }));
     this.paintLamps();
-    this.shrines = r.shrines.map((s) => {
-      const img = prop('shrine', s.x, s.y + 1, 400), glow = this.lampLight(s.x, s.y - 42, 160, 0xc8e8ff, 1.1, 70);
+    this.shrines = r.shrines.map((s, i) => {
+      const img = prop('shrine', s.x, s.y + 1, 400), glow = this.lampLight(s.x, s.y - 42, 160, 0xc8e8ff, 1.1, 70 + i);
       return { ...s, img, glow };
     });
     this.levers = r.levers.map((l) => ({ ...l, img: prop(save.doors.includes(l.id) ? 'lever1' : 'lever0', l.x, l.y + 1, 400) }));
-    this.vessels = r.vessels.filter((v) => !save.vessels.includes(v.id)).map((v) => ({ ...v, img: prop('vessel', v.x, v.y - 8, 410), glow: this.lampLight(v.x, v.y - 20, 90, 0xff8a6a, 0.9, 80) }));
+    this.vessels = r.vessels.filter((v) => !save.vessels.includes(v.id)).map((v, i) => ({ ...v, img: prop('vessel', v.x, v.y - 8, 410), glow: this.lampLight(v.x, v.y - 20, 90, 0xff8a6a, 0.9, 80 + i) }));
+    this.glows = [...this.lamps2d, ...this.lamps.map((v) => v.glow), ...this.shrines.map((v) => v.glow), ...this.vessels.map((v) => v.glow)];
     const got = new Set(save.embers);
     this.embers = r.embers.map((e, i) => ({ ...e, i })).filter((e) => !got.has(e.i)).map((e) => ({ ...e, img: this.add.image(e.x, e.y, 'rprops', 'ember').setDepth(410) }));
     this.forge = { ...r.forge, img: prop('forge', r.forge.x, r.forge.y + 1, 400) };
@@ -141,6 +148,7 @@ export class Realm extends Phaser.Scene {
     for (const f of this.fog) f.img.setTint(this.look.mist);
     for (const [k, e] of Object.entries(this.motes)) e.emitting = this.look.mote === k;
     this.hero.setBiome(room.biome, instant);
+    this.hero.clearBolts();
     this.foes.clearShots();
     if (this.foes.fight && room.id !== 'arena') { this.foes.fight = false; }
     $('foe').style.display = 'none';
@@ -207,20 +215,21 @@ export class Realm extends Phaser.Scene {
 
   useForge() {
     const cost = FORGE_COST[save.might];
-    if (!cost) this.say('The pole cannot get any hotter.', 2200);
-    else if (save.purse < cost) this.say(`Tempering the pole takes ${cost} embers.`, 2200);
+    if (!cost) this.say('The flame cannot burn any hotter.', 2200);
+    else if (save.purse < cost) this.say(`Tempering the flame takes ${cost} embers.`, 2200);
     else {
       save.purse -= cost;
       save.might++;
       store();
       this.hero.burst.particleTint = 0xff8a3c;
       this.hero.burst.emitParticleAt(this.forge.x, this.forge.y - 30, 40);
-      this.say('The pole burns hotter. Swings hurt more.', 2600);
+      this.say('The flame burns hotter. Bolts hit harder.', 2600);
       this.hud();
     }
   }
 
   strikeLevers(a) {
+    let hit = false;
     for (const l of this.levers) {
       if (save.doors.includes(l.id) || l.x < a.x0 - 8 || l.x > a.x1 + 8 || l.y < a.y0 || l.y - 28 > a.y1) continue;
       save.doors.push(l.id);
@@ -229,7 +238,9 @@ export class Realm extends Phaser.Scene {
       this.setDoor(l.id, true);
       this.cameras.main.shake(200, 0.004);
       this.say('Somewhere a gate opens.', 2400);
+      hit = true;
     }
+    return hit;
   }
 
   useGate(g) {
@@ -240,6 +251,7 @@ export class Realm extends Phaser.Scene {
 
   fallen() {
     const h = this.hero;
+    h.clearBolts();
     save.purse -= Math.floor(save.purse / 2);
     store();
     this.fx.flashColor = [0.02, 0.02, 0.04];
@@ -326,7 +338,7 @@ export class Realm extends Phaser.Scene {
     for (const v of this.vessels.filter(known)) dot(v, '#ff8a6a');
     dot(this.hero, '#ffffff', 5);
     const can = Object.keys(ABILITY).filter((a) => save.can[a]).map((a) => ({ dash: 'Gust', grip: 'Grip', updraft: 'Updraft' })[a]);
-    $('keys').innerText = `${touch ? '' : 'Move WASD · Jump Space · Swing J (hold up or down to aim) · Dash K · Heal hold L · Use E · Map M\n'}Learned: ${can.join(', ') || 'nothing yet'} · White: you · Gold: lit lamps · Grey: dark lamps`;
+    $('keys').innerText = `${touch ? '' : 'Move WASD · Jump Space (×2) · Shoot J · Dash K · Heal hold L · Use E · Map M\n'}Learned: ${can.join(', ') || 'nothing yet'} · White: you · Gold: lit lamps · Grey: dark lamps`;
   }
 
   // ---- frame --------------------------------------------------------------
@@ -349,7 +361,7 @@ export class Realm extends Phaser.Scene {
     const lamp = this.lamps.find((l) => near(l)), gate = this.gates.find((g) => near(g));
     const todo = lamp ? [save.lamps.includes(lamp.id) ? 'Rest' : 'Light the lamp', () => this.rest(lamp)]
       : gate ? [ZONES[gate.to].name, () => this.useGate(gate)]
-      : near(this.forge) ? ['Temper the pole', () => this.useForge()] : null;
+      : near(this.forge) ? ['Temper the flame', () => this.useForge()] : null;
     this.showHint(time < this.sayUntil ? this.sayText : todo ? `E — ${todo[0]}` : '');
     if (todo && inp.actPressed && h.s.floor) todo[1]();
   }
@@ -364,6 +376,7 @@ export class Realm extends Phaser.Scene {
         e.img.setVisible(false);
         save.embers.push(e.i);
         save.purse++;
+        store();
         h.trail.particleTint = 0xffc46e;
         h.trail.emitParticleAt(e.x, e.y, 6);
         this.hud();
@@ -430,7 +443,7 @@ export class Realm extends Phaser.Scene {
     const top = q.y * T, bottom = (q.y + q.h) * T;         // hide the rooms above and below on tall screens
     this.curtains[0].setPosition(x, top - 300);
     this.curtains[1].setPosition(x, bottom + 300);
-    for (const l of [...this.lamps2d, ...this.lamps.map((v) => v.glow), ...this.shrines.map((v) => v.glow), ...this.vessels.map((v) => v.glow)]) {
+    for (const l of this.glows) {
       const fl = l.base * (0.92 + 0.08 * Math.sin(time / 130 + l.seed) * Math.sin(time / 310 + l.seed * 2));
       l.light.setIntensity(fl);
       l.halo.setAlpha(fl * 0.2);

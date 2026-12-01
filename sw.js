@@ -3,6 +3,7 @@ const CACHE = 'hello_world-__VERSION__';
 const PHASER = 'https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.esm.min.js';
 const FILES = [
   './',
+  'index.html',
   'src/main.js',
   'src/view.js',
   'src/forms.js',

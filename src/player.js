@@ -1,6 +1,6 @@
 import { FORMS, ZONES } from './forms.js';
 
-const WALK = 150, RUN = 190, ACCEL = 1500, GRAVITY = 1150, JUMP = -445, COYOTE = 0.1, BUFFER = 0.12;
+const WALK = 150, RUN = 190, ACCEL = 1500, GRAVITY = 1150, JUMP = -445, AIR_JUMP = -400, COYOTE = 0.1, BUFFER = 0.12;
 const BODY = { top: [16, 10], side: [14, 40] };
 
 // The physics body is an invisible zone whose position is the feet. The visible sprite only
@@ -28,6 +28,7 @@ export class Player {
     this.dir = 'front';
     this.flip = false;
     this.coyote = this.buffer = this.landing = this.step = 0;
+    this.airJumps = 1;
     this.stretch = 1;
   }
 
@@ -44,6 +45,7 @@ export class Player {
     this.phys.setSize(w, h, false).setOffset(1 - w / 2, 1 - h);
     this.phys.setGravityY(mode === 'side' ? GRAVITY : 0);
     this.phys.setVelocity(this.phys.velocity.x, 0);
+    this.airJumps = 1;
     if (mode === 'side' && this.dir !== 'side') this.dir = 'side';
   }
 
@@ -102,12 +104,19 @@ export class Player {
     this.phys.setVelocityX(Math.abs(dv) <= lim ? want : v.x + Math.sign(dv) * lim);
     if (want) this.flip = want < 0;
     if (floor && !this.wasFloor && this.fallSpeed > 240) { this.landing = 0.13; this.dust.emitParticleAt(this.x, this.y - 2, 8); }
+    if (floor) this.airJumps = 1;
     this.coyote = floor ? COYOTE : this.coyote - dt;
     this.buffer = inp.jumpPressed ? BUFFER : this.buffer - dt;
     if (this.buffer > 0 && this.coyote > 0) {
       this.phys.setVelocityY(JUMP);
       this.buffer = this.coyote = this.landing = 0;
       this.dust.emitParticleAt(this.x, this.y - 2, 6);
+    } else if (this.buffer > 0 && this.airJumps > 0) {
+      this.phys.setVelocityY(AIR_JUMP);
+      this.airJumps--;
+      this.buffer = this.landing = 0;
+      this.burst.particleTint = this.scene.zone?.look.spark ?? 0xffffff;
+      this.burst.emitParticleAt(this.x, this.y - 2, 10);
     } else if (!inp.jump && v.y < -170) this.phys.setVelocityY(-170);   // short hop on early release
     this.landing -= dt;
     this.step -= dt;

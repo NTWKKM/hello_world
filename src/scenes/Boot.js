@@ -81,14 +81,24 @@ export class Boot extends Phaser.Scene {
     mist.context.fillRect(0, 0, 128, 4);
     mist.refresh();
     mist.setFilter(Phaser.Textures.FilterMode.LINEAR);
-    // Crescent left by a swing of the pole.
-    const arc = this.textures.createCanvas('slash', 72, 72), ac = arc.context;
-    ac.fillStyle = '#fff';
-    ac.beginPath();
-    ac.arc(30, 36, 34, -1.15, 1.15);
-    ac.arc(18, 36, 32, 0.95, -0.95, true);
-    ac.fill();
-    arc.refresh();
+    // Energy bolt fired by the hero in side-scrolling combat.
+    const bolt = this.textures.createCanvas('bolt', 26, 12), bc = bolt.context;
+    const bg = bc.createLinearGradient(0, 6, 26, 6);
+    bg.addColorStop(0, 'rgba(255,255,255,0)');
+    bg.addColorStop(0.55, 'rgba(255,255,255,0.85)');
+    bg.addColorStop(1, 'rgba(255,255,255,1)');
+    bc.fillStyle = bg;
+    bc.beginPath();
+    bc.moveTo(0, 6);
+    bc.quadraticCurveTo(14, 0, 25, 6);
+    bc.quadraticCurveTo(14, 12, 0, 6);
+    bc.fill();
+    bc.fillStyle = '#fff';
+    bc.beginPath();
+    bc.arc(20, 6, 2.8, 0, Math.PI * 2);
+    bc.fill();
+    bolt.refresh();
+    bolt.setFilter(Phaser.Textures.FilterMode.LINEAR);
     const dot = this.textures.createCanvas('dot', 2, 2);
     dot.context.fillStyle = '#fff';
     dot.context.fillRect(0, 0, 2, 2);
