@@ -44,7 +44,7 @@ export class Boot extends Phaser.Scene {
         }
       }
       this.makeSoftTextures();
-      this.scene.start('Realm');
+      this.scene.start('World');
     });
     this.load.start();
   }
