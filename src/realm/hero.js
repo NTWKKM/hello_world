@@ -89,15 +89,19 @@ export class Hero extends Player {
     if (!this.bolts.length) return;
     const { at, foes } = this.scene;
     for (const b of this.bolts) {
-      b.x += b.vx * dt;
+      const dir = Math.sign(b.vx), dx = b.vx * dt;
+      const steps = Math.max(1, Math.ceil(Math.abs(dx) / (T / 2)));
+      let hit = false;
+      for (let i = 0; i < steps && !hit; i++) {
+        b.x += dx / steps;
+        if (at(Math.floor((b.x + dir * 6) / T), Math.floor(b.y / T)) === TILE.solid || foes.hitBolt(b, this)) hit = true;
+      }
       b.life -= dt;
       b.img.setPosition(b.x, b.y);
       b.halo.setPosition(b.x, b.y);
-      if (Math.random() < 0.5) { this.trail.particleTint = b.color; this.trail.emitParticleAt(b.x - Math.sign(b.vx) * 6, b.y, 1); }
-      const hitWall = at(Math.floor((b.x + Math.sign(b.vx) * 6) / T), Math.floor(b.y / T)) === TILE.solid;
-      const hitTarget = !hitWall && foes.hitBolt(b, this);
-      if (hitWall || hitTarget || b.life <= 0) {
-        if (hitWall || hitTarget) { this.burst.particleTint = b.color; this.burst.emitParticleAt(b.x, b.y, 10); }
+      if (Math.random() < 0.5) { this.trail.particleTint = b.color; this.trail.emitParticleAt(b.x - dir * 6, b.y, 1); }
+      if (hit || b.life <= 0) {
+        if (hit) { this.burst.particleTint = b.color; this.burst.emitParticleAt(b.x, b.y, 10); }
         b.img.destroy();
         b.halo.destroy();
         b.gone = true;
