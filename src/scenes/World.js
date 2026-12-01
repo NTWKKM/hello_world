@@ -285,6 +285,8 @@ export class World extends Phaser.Scene {
 
   toggleMap(open = !this.mapOpen) {
     this.mapOpen = open;
+    if (open) this.physics.world.pause();
+    else this.physics.world.resume();
     $('map').classList.toggle('on', open);
     if (!open) return;
     const cv = $('map').querySelector('canvas'), ctx = cv.getContext('2d');

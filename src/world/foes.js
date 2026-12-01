@@ -148,6 +148,10 @@ export class WorldFoes {
     }
 
     for (const s of this.shots) {
+      if (s.gone) {
+        s.img.destroy();
+        continue;
+      }
       s.life -= dt;
       s.x += s.vx * dt;
       s.y += s.vy * dt;
