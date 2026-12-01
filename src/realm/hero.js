@@ -13,7 +13,7 @@ export class Hero extends Player {
   constructor(scene, x, y) {
     super(scene, x, y);
     this.phys.enable = false;
-    this.s = fresh(x, y);
+    this.s = fresh(x, y, save.can);
     const s = this.s;
     this.phys = { velocity: { get x() { return s.vx; }, get y() { return s.vy; } }, blocked: { get down() { return s.floor; } } };
     this.mode = this.dir = 'side';
@@ -27,7 +27,7 @@ export class Hero extends Player {
   get maxHp() { return 5 + save.vessels.length; }
 
   teleport(x, y) {
-    Object.assign(this.s, fresh(x, y), { face: this.s.face });
+    Object.assign(this.s, fresh(x, y, save.can), { face: this.s.face });
     this.body.setPosition(x, y);
     this.safe = { x, y };
   }

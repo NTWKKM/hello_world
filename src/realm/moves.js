@@ -9,11 +9,11 @@ export const MOVE = {
   coyote: 0.1, wallCoyote: 0.09, buffer: 0.12, dropTime: 0.2, cut: -170,
 };
 const HALF = BODY.w / 2, EPS = 0.01;
-const maxAirJumps = (can) => (can.updraft ? 2 : 1);
+const maxAirJumps = (can) => (can?.updraft ? 2 : 1);
 
-export const fresh = (x, y) => ({
+export const fresh = (x, y, can) => ({
   x, y, vx: 0, vy: 0, face: 1, floor: false, wall: 0, lastWall: 0, wallT: 0, coyote: 0, buffer: 0,
-  dash: 0, dashCool: 0, dashes: 1, airJumps: 1, lock: 0, drop: 0, free: false, events: [],
+  dash: 0, dashCool: 0, dashes: 1, airJumps: maxAirJumps(can), lock: 0, drop: 0, free: false, events: [],
 });
 
 const cell = (v) => Math.floor(v / T);
