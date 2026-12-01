@@ -1,7 +1,7 @@
 import { T, TILE } from './moves.js';
 import { save } from './save.js';
 
-// w, h: body. hp, worth: embers dropped. Every foe is hurt by the pole and hurts on touch.
+// w, h: body. hp, worth: embers dropped. Every foe is hurt by energy bolts and hurts on touch.
 const KINDS = {
   soot:    { w: 24, h: 18, hp: 3, worth: 2, speed: 38 },
   tome:    { w: 26, h: 18, hp: 2, worth: 2, speed: 80, flies: true },
@@ -41,22 +41,28 @@ export class Foes {
 
   clearShots() { for (const s of this.shots) s.img.destroy(); this.shots.length = 0; }
 
-  // ---- the player's pole --------------------------------------------------
-  strike(area, hero) {
+  // ---- the player's energy bolts ------------------------------------------
+  hitBolt(bolt, hero) {
+    const area = { x0: bolt.x - bolt.r, x1: bolt.x + bolt.r, y0: bolt.y - bolt.r, y1: bolt.y + bolt.r };
     for (const f of this.list) {
-      if (f.dead || f.room !== this.scene.room || hero.struck.has(f) || !hits(area, box(f))) continue;
+      if (f.dead || f.room !== this.scene.room || !hits(area, box(f))) continue;
       if (f === this.lord && !this.fight) continue;
-      hero.struck.add(f);
       f.hp -= save.might;
       f.flash = 0.1;
-      f.push = f.k === 'boss' ? 0 : Math.sign(f.x - hero.x) * 140;
+      f.push = f.k === 'boss' ? 0 : Math.sign(bolt.vx) * 140;
       hero.landed(1);
       hero.burst.particleTint = 0xffe2a8;
       hero.burst.emitParticleAt(f.x, f.y - f.h / 2, 8);
       if (f.hp <= 0) this.kill(f);
+      return true;
     }
-    for (const s of this.shots) if (!s.wave && !s.gone && hits(area, { x0: s.x - 5, x1: s.x + 5, y0: s.y - 5, y1: s.y + 5 })) { s.gone = true; hero.landed(0); }
-    this.scene.strikeLevers(area);
+    for (const s of this.shots) {
+      if (!s.wave && !s.gone && hits(area, { x0: s.x - 5, x1: s.x + 5, y0: s.y - 5, y1: s.y + 5 })) {
+        s.gone = true;
+        return true;
+      }
+    }
+    return this.scene.strikeLevers(area);
   }
 
   kill(f) {

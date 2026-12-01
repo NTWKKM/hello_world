@@ -44,18 +44,19 @@ export class World extends Phaser.Scene {
     this.enter(this.zoneAt(...w.spawn), true);
     this.snapCamera();
     this.events.on('wake', (_, data) => this.arrive(data));
+    this.events.on('sleep', () => { clearTimeout(this.hudTimer); this.hint = null; $('hint').style.opacity = 0; });
     this.arrive(this.scene.settings.data);
   }
 
   // Step out of a gate of the main world. The hub has no portal of its own to land on.
   arrive({ to } = {}) {
+    this.warping = false;
     if (!to) return;
     const w = this.cache.json.get('world'), p = this.portals.find((q) => q.to === to);
     this.player.teleport(...(p ? [p.tx, p.ty] : w.spawn));
     this.enter(this.zones.find((z) => z.id === to), true);
     this.snapCamera();
     this.fx.flash = 1;
-    this.warping = false;
   }
 
   // ---- building -----------------------------------------------------------
