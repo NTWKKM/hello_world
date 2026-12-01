@@ -11,9 +11,9 @@
 html,body{margin:0;height:100%;background:#07080f;overflow:hidden;touch-action:none;font-family:ui-monospace,Menlo,monospace}
 #game{position:fixed;inset:0}
 #hud{position:fixed;left:0;right:0;top:max(14px,env(safe-area-inset-top));text-align:center;color:#fff;pointer-events:none;text-shadow:0 2px 0 #000a}
-#zone{font-size:20px;letter-spacing:.06em;opacity:0;transition:opacity .4s}
+#zone{font-size:21px;letter-spacing:.12em;text-transform:uppercase;opacity:0;transition:opacity .45s;text-shadow:0 2px 12px #000c,0 0 18px #ffffff44}
 #form{font-size:12px;opacity:.75;margin-top:4px}
-#score{position:fixed;left:16px;top:max(14px,env(safe-area-inset-top));color:#fff;font-size:14px;line-height:1.5;pointer-events:none;text-shadow:0 2px 0 #000a}
+#score{position:fixed;right:16px;top:max(14px,env(safe-area-inset-top));text-align:right;color:#fff;font-size:14px;line-height:1.5;pointer-events:none;text-shadow:0 2px 0 #000a}
 #hint{position:fixed;left:0;right:0;bottom:24px;text-align:center;color:#fff;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;text-shadow:0 2px 0 #000a}
 #pad{display:none;position:fixed;inset:auto 0 0 0;height:190px;pointer-events:none}
 @media (pointer:coarse){#pad{display:block}#hint{bottom:200px}}
@@ -24,6 +24,7 @@ html,body{margin:0;height:100%;background:#07080f;overflow:hidden;touch-action:n
 [data-k=hit]{right:18px;bottom:122px}[data-k=dash]{right:104px;bottom:92px}[data-k=heal]{right:104px;bottom:160px}[data-k=map]{right:18px;bottom:190px}
 [data-k=hit],[data-k=dash],[data-k=heal],[data-k=map],#stat{display:none}
 body.realm [data-k=hit],body.realm [data-k=dash],body.realm [data-k=heal],body.realm [data-k=map],body.realm #stat{display:block}
+body.combat [data-k=hit],body.combat [data-k=dash],body.combat [data-k=heal],body.combat [data-k=map],body.combat #stat{display:block}
 body.realm #score{display:none}
 #stat{position:fixed;left:18px;top:max(14px,env(safe-area-inset-top));color:#ffe6b8;font-size:13px;line-height:1.6;pointer-events:none;text-shadow:0 2px 0 #000a}
 #hp{display:flex;gap:5px;height:20px;align-items:center}

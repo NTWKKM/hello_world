@@ -50,6 +50,10 @@ R = {
     "maze": ramp("0a0a1e", "141338", "201e58", "32307f", "4a4ab0", "6f76dc"),
     "moss": ramp("10261f", "1a3d2c", "2a5a35", "45803f", "72a850", "abd070"),
     "soil": ramp("140f1d", "221927", "372733", "50393e", "6f5249", "937257"),
+    "wick": ramp("141322", "222038", "343252", "4e4b73", "706c96", "9a96ba"),
+    "archive": ramp("0d1c2e", "16304a", "234a6b", "35698f", "528cb0", "82b8d4"),
+    "brass": ramp("2b1818", "4d2922", "75412b", "a36138", "cf8948", "f2ba68"),
+    "ash": ramp("171012", "2b1b1c", "472a28", "6b3e34", "9c5941", "d67e4d"),
 }
 WARM, CYAN, PINK, GREEN, VIOLET = (
     (255, 196, 110),
@@ -284,6 +288,29 @@ def build_tiles():
     put(54, t_brick(R["red"], 8, 8))
     put(70, t_panel(R["steel"], PINK, True))
     put(86, t_top(R["leaf"], R["wood"]))
+    # New seamless zones: garden (88..94) + wick/roots/archive/keep/ash (96..125)
+    for k in range(4):
+        put(88 + k, t_ground(R["moss"], True, 0.35, 0.62))
+    for k in range(2):
+        put(92 + k, t_cobble(R["purple"], 7))
+    put(94, t_flower(R["moss"], (124, 240, 208)))
+    for k in range(3):
+        put(96 + k, t_top(R["wick"], R["stone"]))
+        put(102 + k, t_top(R["moss"], R["soil"]))
+        put(108 + k, t_top(R["archive"], R["blue"]))
+        put(114 + k, t_top(R["brass"], R["red"]))
+        put(120 + k, t_top(R["ash"], R["soil"]))
+    for k in range(2):
+        put(99 + k, t_brick(R["wick"], 8, 8, 0.38))
+        put(105 + k, t_fill(R["soil"]))
+        put(111 + k, t_brick(R["archive"], 8, 8, 0.4))
+        put(117 + k, t_brick(R["brass"], 8, 8, 0.42))
+        put(123 + k, t_fill(R["ash"]))
+    put(101, t_brick(R["wick"], 8, 8, 0.55))
+    put(107, t_top(R["moss"], R["wood"]))
+    put(113, t_panel(R["archive"], CYAN, True))
+    put(119, t_panel(R["brass"], WARM, True))
+    put(125, t_brick(R["ash"], 8, 8, 0.52))
     Image.fromarray(sheet.clip(0, 255).astype(np.uint8)).save(OUT / "tiles.png")
     Image.fromarray(ns.astype(np.uint8)).save(OUT / "tiles_n.png")
 
@@ -295,7 +322,11 @@ def tree(r, w=64, h=88, n=34):
     y0 = int(h * 0.4)
     for y in range(y0, h):
         half = 3 + w / 40 + 3 * ((y - y0) / (h - y0)) ** 3
-        a.paint(a.box(w / 2 - half, y, w / 2 + half, y + 1), shade(R["wood"], v.clip(0, 1)), 3)
+        a.paint(
+            a.box(w / 2 - half, y, w / 2 + half, y + 1),
+            shade(R["wood"], v.clip(0, 1)),
+            3,
+        )
     pts = []
     for _ in range(n):
         t, q = rng.random() * 6.28, np.sqrt(rng.random())
@@ -565,7 +596,16 @@ def wisp(col, blink=False):
 def pickup(kind):
     a = Art(16, 16)
     if kind == "dot":
-        a.blob(8, 8, 3.2, np.array([(150, 120, 60), (230, 190, 90), (255, 236, 160), (255, 252, 225)], float), base=0.2)
+        a.blob(
+            8,
+            8,
+            3.2,
+            np.array(
+                [(150, 120, 60), (230, 190, 90), (255, 236, 160), (255, 252, 225)],
+                float,
+            ),
+            base=0.2,
+        )
         return a
     if kind == "coin":
         a.paint(a.disc(8, 8, 6), np.array((240, 178, 60.0)), 3)
@@ -577,9 +617,18 @@ def pickup(kind):
         for k in (4, 7, 10):
             a.paint(a.box(1, k, 3, k + 2) | a.box(13, k, 15, k + 2), R["steel"][5], 2)
     elif kind == "seed":
-        a.blob(8, 9, 5.5, np.array([(30, 110, 90), (60, 190, 140), (150, 245, 180), (240, 255, 220)], float), squash=1.1, base=0.15)
+        a.blob(
+            8,
+            9,
+            5.5,
+            np.array(
+                [(30, 110, 90), (60, 190, 140), (150, 245, 180), (240, 255, 220)], float
+            ),
+            squash=1.1,
+            base=0.15,
+        )
         a.paint(a.box(7, 1, 9, 4), np.array((120, 210, 90.0)), 2)
-    else:                                              # cartridge
+    else:  # cartridge
         a.paint(a.box(2, 1, 14, 15), R["gb"][4], 3)
         a.paint(a.box(4, 3, 12, 9), R["gb"][5], 4)
         a.paint(a.box(4, 12, 12, 14), R["gb"][1], 2)
@@ -596,6 +645,86 @@ def crate():
         a.box(20, 1, 23, 23),
     ):
         a.paint(m, R["wood"][4], 5)
+    return a.outline()
+
+
+def bench():
+    """Hollow Knight wrought-iron rest bench."""
+    a = Art(44, 24)
+    iron = R["steel"]
+    a.paint(a.box(5, 13, 39, 17), iron[3], 4)
+    a.paint(a.box(6, 12, 38, 14), iron[5], 5)
+    a.paint(a.box(7, 4, 37, 7), iron[3], 4)
+    a.paint(a.box(8, 3, 36, 5), iron[5], 5)
+    for x in (8, 15, 22, 29, 35):
+        a.paint(a.box(x, 6, x + 2, 13), iron[2], 3)
+    for x in (6, 36):
+        a.paint(a.box(x, 16, x + 2, 23), iron[2], 4)
+        a.paint(a.disc(x + 1, 10, 3.2), iron[4], 5)
+    return a.outline()
+
+
+def bell():
+    """Silksong hanging citadel brass bell."""
+    a = Art(28, 56)
+    a.paint(a.box(13, 0, 15, 22), R["plaster"][3], 3)
+    yy, xx = np.mgrid[:56, :28]
+    u = (xx - 14.0) / np.clip(5 + (yy - 22) * 0.38, 4, 12)
+    m = (yy >= 22) & (yy < 46) & (np.abs(u) <= 1.0)
+    lum = (0.55 - 0.35 * u + 0.15 * np.sin((yy - 22) * 0.3)).clip(0, 1)
+    a.paint(m, shade(R["brass"], lum), 6)
+    a.paint(a.box(4, 44, 24, 48), R["brass"][4], 7)
+    a.paint(a.disc(14, 49, 3.5), R["brass"][5], 8)
+    return a.outline()
+
+
+def silkweb():
+    """Delicate pale hanging silk threads / tapestry."""
+    a = Art(48, 52)
+    yy, xx = np.mgrid[:52, :48]
+    for cx, rx, ry in ((14, 14, 24), (34, 14, 22), (24, 22, 34)):
+        d = np.abs(np.hypot((xx - cx) / rx, yy / ry) - 1.0)
+        a.paint((yy < 44) & (d < 0.08), (225, 230, 245), 2)
+    for x in (4, 14, 24, 34, 44):
+        a.paint(a.box(x, 0, x + 1, 30 + (x % 15)), (215, 222, 240), 2)
+    return a
+
+
+def lantern_hang():
+    """Hanging gothic iron street lantern with warm flame."""
+    a = Art(20, 56)
+    a.paint(a.box(9, 0, 11, 28), R["steel"][2], 3)
+    a.paint(a.box(5, 28, 15, 31), R["steel"][3], 5)
+    a.paint(a.box(6, 31, 14, 43), R["steel"][1], 3)
+    a.paint(a.box(7, 32, 13, 42), WARM, 6)
+    a.paint(a.disc(10, 37, 2.5), (255, 250, 225), 8)
+    a.paint(a.box(5, 43, 15, 46), R["steel"][3], 5)
+    a.paint(a.box(9, 46, 11, 51), R["steel"][2], 4)
+    return a.outline()
+
+
+def spire():
+    """Tall carved gothic monolith / ruined spire."""
+    a = Art(36, 128)
+    yy, xx = np.mgrid[:128, :36]
+    half = np.clip(2 + yy * 0.14, 2, 14)
+    m = (yy >= 8) & (np.abs(xx - 18) <= half)
+    v = (0.42 + 0.25 * noise(128, 36, 1.8) - 0.18 * (xx - 18) / (half + 1)).clip(0, 1)
+    a.paint(m, shade(R["wick"], v), 5)
+    for y in (28, 56, 84, 112):
+        a.paint(m & (np.abs(yy - y) <= 1), R["wick"][4], 7)
+    a.paint(a.box(15, 44, 21, 74), R["wick"][0], 2)
+    a.paint(a.disc(18, 44, 3), R["wick"][0], 2)
+    return a.outline()
+
+
+def flower_pale():
+    """Delicate glowing pale-white flower cluster."""
+    a = Art(24, 22)
+    for x, h in ((7, 11), (12, 15), (17, 10)):
+        a.paint(a.box(x, 22 - h, x + 1, 22), R["moss"][3], 2)
+        a.paint(a.disc(x + 0.5, 22 - h, 3.2), (242, 248, 255), 5)
+        a.paint(a.disc(x + 0.5, 22 - h, 1.3), (200, 245, 255), 6)
     return a.outline()
 
 
@@ -621,6 +750,12 @@ def build_props():
         "archneon": arch(R["steel"]),
         "archmoss": arch(R["moss"]),
         "crate": crate(),
+        "bench": bench(),
+        "bell": bell(),
+        "silkweb": silkweb(),
+        "lantern_hang": lantern_hang(),
+        "spire": spire(),
+        "flower_pale": flower_pale(),
         "cab1": cabinet(PINK),
         "cab2": cabinet(CYAN),
         "mush1": mushroom(),
@@ -630,8 +765,12 @@ def build_props():
         "neon1": sign_neon(PINK, 0),
         "neon2": sign_neon(CYAN, 1),
         "neon3": sign_neon(VIOLET, 2),
-        "wisp0": wisp((255, 110, 120)), "wisp1": wisp((110, 230, 255)), "wisp2": wisp((190, 255, 130)),
-        "wisp0b": wisp((255, 110, 120), True), "wisp1b": wisp((110, 230, 255), True), "wisp2b": wisp((190, 255, 130), True),
+        "wisp0": wisp((255, 110, 120)),
+        "wisp1": wisp((110, 230, 255)),
+        "wisp2": wisp((190, 255, 130)),
+        "wisp0b": wisp((255, 110, 120), True),
+        "wisp1b": wisp((110, 230, 255), True),
+        "wisp2b": wisp((190, 255, 130), True),
         **{k: pickup(k) for k in ("dot", "coin", "chip", "seed", "cart")},
         "p_hub": portal(WARM),
         "p_retro": portal((170, 200, 150)),
@@ -849,30 +988,45 @@ def build_backgrounds():
 
 
 # ---------------------------------------------------------------- map
-W, H, GROUND = 464, 92, 66  # GROUND: first solid row of the side-view zones
+W, H, GROUND = 1320, 124, 66  # GROUND: first solid row of the side-view zones
 ZONES = {  # id: x, y, w, h (tiles), mode
     "pocket": (14, 44, 24, 40, "top"),
     "retro": (38, 44, 32, 40, "top"),
     "hub": (70, 44, 64, 40, "top"),
     "maze": (70, 8, 64, 36, "top"),
-    "side": (134, 44, 110, 40, "side"),
-    "neon": (244, 44, 110, 40, "side"),
-    "fantasy": (354, 44, 110, 40, "side"),
+    "garden": (70, 84, 64, 38, "top"),
+    "side": (134, 26, 148, 58, "side"),
+    "neon": (282, 26, 148, 58, "side"),
+    "fantasy": (430, 26, 148, 58, "side"),
+    "wick": (578, 26, 148, 58, "side"),
+    "roots": (726, 26, 148, 58, "side"),
+    "archive": (874, 26, 148, 58, "side"),
+    "keep": (1022, 26, 148, 58, "side"),
+    "ash": (1170, 26, 148, 58, "side"),
 }
 
 
 def build_map(pos):
     g = np.full((H, W), -1)
     solid = np.zeros((H, W), int)
-    props, lights = [], []
+    props, lights, lamps, foes = [], [], [], []
     pick = lambda *ids: int(rng.choice(ids))
 
     def area(x, y, w, h):
         return ((yy, xx) for yy in range(y, y + h) for xx in range(x, x + w))
 
-    def prop(k, tx, ty, block=None, light=None, dy=0):
+    def prop(
+        k, tx, ty, block=None, light=None, dy=0, atlas=None, hang=False, back=False
+    ):
         """tx, ty: tile of the base centre. block: (w, h) solid tiles around the base."""
-        props.append({"k": k, "x": int(tx * T), "y": int(ty * T + dy)})
+        entry = {"k": k, "x": int(tx * T), "y": int(ty * T + dy)}
+        if atlas:
+            entry["a"] = atlas
+        if hang:
+            entry["hang"] = 1
+        if back:
+            entry["back"] = 1
+        props.append(entry)
         if block:
             bw, bh = block
             x0, y0 = int(round(tx - bw / 2)), int(ty - bh)
@@ -889,13 +1043,19 @@ def build_map(pos):
                 }
             )
 
+    def add_lamp(zone_id, tx, ty):
+        lamps.append({"id": zone_id, "z": zone_id, "x": int(tx * T), "y": int(ty * T)})
+
+    def add_foe(zone_id, kind, tx, ty):
+        foes.append({"z": zone_id, "k": kind, "x": int(tx * T), "y": int(ty * T)})
+
     # --- hub
     x0, y0, w, h, _ = ZONES["hub"]
     for y, x in area(x0, y0, w, h):
         g[y, x] = pick(0, 1, 2, 3) if rng.random() > 0.06 else pick(4, 5)
     for y, x in area(x0, 62, w, 4):
         g[y, x] = pick(6, 7, 8, 9)
-    for y, x in area(100, y0, 4, 34):
+    for y, x in area(100, y0, 4, h):
         g[y, x] = pick(6, 7, 8, 9)
     for y, x in area(92, 56, 20, 16):
         if ((x - 101.5) / 10) ** 2 + ((y - 63.5) / 8) ** 2 <= 1:
@@ -904,6 +1064,7 @@ def build_map(pos):
     solid[y0 : y0 + h, x0] = solid[y0 : y0 + h, x0 + w - 1] = 1
     solid[62:66, x0] = solid[62:66, x0 + w - 1] = 0
     solid[y0, 100:104] = 0
+    solid[y0 + h - 1, 100:104] = 0
     for x in list(range(72, 99, 4)) + list(range(106, 133, 4)):
         prop(
             rng.choice(["tree1", "tree3", "pine"]),
@@ -911,7 +1072,7 @@ def build_map(pos):
             47 + rng.random() * 1.4,
             (2, 1),
         )
-    for x in range(72, 133, 4):
+    for x in list(range(72, 99, 4)) + list(range(106, 133, 4)):
         prop(rng.choice(["tree1", "tree2", "tree3"]), x + rng.random(), 83, (2, 1))
     for y in list(range(50, 61, 4)) + list(range(70, 82, 4)):
         prop("pine", 72.5, y, (1, 1))
@@ -942,6 +1103,53 @@ def build_map(pos):
     for yy in (62, 67.2):
         prop("arch", x0 + w - 0.5, yy)
         prop("arch", x0 + 0.5, yy)
+    prop("archmoss", 102, y0 + h - 0.5)
+    prop("bench", 99.5, 74, None, (WARM, 120, 18, 1.1))
+    prop("flower_pale", 95.5, 72)
+    prop("flower_pale", 108.5, 72)
+    prop("spire", 76, 54, (2, 1))
+    prop("spire", 127, 54, (2, 1))
+    add_lamp("hub", 102, 74)
+
+    # --- garden (Storybook Grove, south of hub: top-down twilight glade)
+    gx0, gy0, gw, gh, _ = ZONES["garden"]
+    for y, x in area(gx0, gy0, gw, gh):
+        g[y, x] = pick(88, 89, 90, 91) if rng.random() > 0.08 else 94
+    for y, x in area(100, gy0, 4, gh - 4):
+        g[y, x] = pick(92, 93)
+    for y, x in area(gx0 + 10, gy0 + 17, gw - 20, 4):
+        g[y, x] = pick(92, 93)
+    solid[gy0, gx0 : gx0 + gw] = solid[gy0 + gh - 1, gx0 : gx0 + gw] = 1
+    solid[gy0 : gy0 + gh, gx0] = solid[gy0 : gy0 + gh, gx0 + gw - 1] = 1
+    solid[gy0, 100:104] = 0
+    for x in list(range(gx0 + 3, 99, 5)) + list(range(106, gx0 + gw - 3, 5)):
+        prop("bigtree", x + rng.random(), gy0 + 4, (2, 1))
+        prop("bigtree", x + rng.random(), gy0 + gh - 2, (2, 1))
+    for y in range(gy0 + 8, gy0 + gh - 5, 6):
+        prop("bigtree", gx0 + 3, y, (2, 1))
+        prop("bigtree", gx0 + gw - 4, y, (2, 1))
+    for x, y, k, col in (
+        (84, gy0 + 12, "mush1", (90, 230, 220)),
+        (120, gy0 + 12, "mush2", (230, 110, 210)),
+        (84, gy0 + 28, "crystal1", VIOLET),
+        (120, gy0 + 28, "crystal2", CYAN),
+        (94, gy0 + 22, "mush2", (230, 110, 210)),
+        (110, gy0 + 22, "mush1", (90, 230, 220)),
+    ):
+        prop(k, x, y, (1, 1), (col, 130, 20, 1.6))
+    for fx, fy in ((97, gy0 + 16), (107, gy0 + 16), (89, gy0 + 24), (115, gy0 + 24)):
+        prop("flower_pale", fx, fy, None, ((180, 245, 255), 85, 10, 0.9))
+    prop("bench", 99.5, gy0 + 19, None, (WARM, 110, 16, 1.0))
+    prop("spire", 80, gy0 + 18, (2, 1))
+    prop("spire", 124, gy0 + 18, (2, 1))
+    add_lamp("garden", 102, gy0 + 19)
+    for fx, fy, fk in (
+        (86, gy0 + 18, "soot"),
+        (118, gy0 + 18, "soot"),
+        (92, gy0 + 31, "tome"),
+        (112, gy0 + 31, "tome"),
+    ):
+        add_foe("garden", fk, fx, fy)
 
     # --- retro (two districts: HD forms and Pocket forms)
     for name in ("retro", "pocket"):
@@ -1016,7 +1224,14 @@ def build_map(pos):
                 edges.append([cy * cw + cx, cy * cw + cx + 1])
             if cy + 1 < ch and not grid[5 + cy * 4, 3 + cx * 4]:
                 edges.append([cy * cw + cx, (cy + 1) * cw + cx])
-    maze = {"cw": cw, "ch": ch, "x": x0 * T + 56, "y": y0 * T + 56, "pitch": 4 * T, "edges": edges}
+    maze = {
+        "cw": cw,
+        "ch": ch,
+        "x": x0 * T + 56,
+        "y": y0 * T + 56,
+        "pitch": 4 * T,
+        "edges": edges,
+    }
     pickups = []
 
     def pick_at(zone, k, px, py):
@@ -1026,13 +1241,40 @@ def build_map(pos):
         if c != 7 * cw + 7:  # not on the entrance
             pick_at("maze", "dot", maze["x"] + c % cw * 64, maze["y"] + c // cw * 64)
     for p, q in edges:
-        pick_at("maze", "dot", maze["x"] + (p % cw + q % cw) * 32, maze["y"] + (p // cw + q // cw) * 32)
-    spots = [(zz, x, y) for zz, xs, ys in (("retro", range(40, 69), range(47, 82)), ("pocket", range(17, 36), range(47, 82)))
-             for x in xs for y in ys if not solid[y - 1:y + 2, x - 1:x + 2].any()]
+        pick_at(
+            "maze",
+            "dot",
+            maze["x"] + (p % cw + q % cw) * 32,
+            maze["y"] + (p // cw + q // cw) * 32,
+        )
+    spots = [
+        (zz, x, y)
+        for zz, xs, ys in (
+            ("retro", range(40, 69), range(47, 82)),
+            ("pocket", range(17, 36), range(47, 82)),
+        )
+        for x in xs
+        for y in ys
+        if not solid[y - 1 : y + 2, x - 1 : x + 2].any()
+    ]
     for zz, n in (("retro", 5), ("pocket", 3)):
         own = [v for v in spots if v[0] == zz]
         for i in rng.choice(len(own), n, replace=False):
             pick_at(zz, "cart", own[i][1] * T + 8, own[i][2] * T + 8)
+    # Garden collectibles (seeds) + Retro/Pocket lamp & foes
+    gspots = [
+        (x, y)
+        for x in range(gx0 + 6, gx0 + gw - 6)
+        for y in range(gy0 + 6, gy0 + gh - 6)
+        if not solid[y - 1 : y + 2, x - 1 : x + 2].any()
+    ]
+    for i in rng.choice(len(gspots), 12, replace=False):
+        pick_at("garden", "seed", gspots[i][0] * T + 8, gspots[i][1] * T + 8)
+    add_lamp("retro", 54, 62)
+    add_foe("retro", "soot", 46, 66)
+    add_foe("retro", "tome", 60, 68)
+    add_foe("pocket", "soot", 26, 66)
+
     for y, x in area(x0, y0, w, h):
         wall = grid[y - y0, x - x0]
         below = y - y0 + 1 < h and grid[y - y0 + 1, x - x0]
@@ -1053,42 +1295,244 @@ def build_map(pos):
             (c, 130, 16, 1.6),
         )
 
-    # --- side-view zones
-    for name, top, fill, block in (
-        ("side", 48, 51, 54),
-        ("neon", 64, 67, 70),
-        ("fantasy", 80, 83, 86),
-    ):
+    # --- side-view zones (8 seamless connected biomes)
+    SIDE_SPEC = (
+        ("side", 48, 51, 3, 54, "coin", "arch"),
+        ("neon", 64, 67, 3, 70, "chip", "archneon"),
+        ("fantasy", 80, 83, 3, 86, "seed", "archmoss"),
+        ("wick", 96, 99, 2, 101, "ember", "arch"),
+        ("roots", 102, 105, 2, 107, "ember", "archmoss"),
+        ("archive", 108, 111, 2, 113, "ember", "archneon"),
+        ("keep", 114, 117, 2, 119, "ember", "arch"),
+        ("ash", 120, 123, 2, 125, "ember", "arch"),
+    )
+    RPROPS_DECO = {
+        "wick": [
+            ("col_wick", "rprops"),
+            ("window0", "rprops"),
+            ("window1", "rprops"),
+            ("candles", "rprops"),
+            ("statue", "rprops"),
+            ("banner", "rprops"),
+            ("spire", None),
+            ("flower_pale", None),
+        ],
+        "roots": [
+            ("fern", "rprops"),
+            ("vine", "rprops"),
+            ("vine2", "rprops"),
+            ("mush1", None),
+            ("mush2", None),
+            ("flower_pale", None),
+            ("spire", None),
+        ],
+        "archive": [
+            ("col_archive", "rprops"),
+            ("shelf", "rprops"),
+            ("candles", "rprops"),
+            ("statue", "rprops"),
+            ("window0", "rprops"),
+            ("spire", None),
+        ],
+        "keep": [
+            ("col_keep", "rprops"),
+            ("gear", "rprops"),
+            ("gear2", "rprops"),
+            ("banner", "rprops"),
+            ("window1", "rprops"),
+            ("spire", None),
+        ],
+        "ash": [
+            ("col_ash", "rprops"),
+            ("fern_ash", "rprops"),
+            ("candles", "rprops"),
+            ("statue", "rprops"),
+            ("spire", None),
+        ],
+    }
+    WORLD_DECO = {
+        "side": [
+            "tree1",
+            "tree3",
+            "bush",
+            "rock",
+            "crate",
+            "tree2",
+            "flower_pale",
+            "spire",
+        ],
+        "neon": ["neon1", "neon2", "neon3", "lamp", "crate", "spire"],
+        "fantasy": [
+            "bigtree",
+            "mush1",
+            "mush2",
+            "crystal1",
+            "crystal2",
+            "rockmoss",
+            "bush",
+            "flower_pale",
+            "spire",
+        ],
+    }
+    HANG_DECO = {
+        "side": [("lantern_hang", None), ("silkweb", None), ("bell", None)],
+        "neon": [("lantern_hang", None), ("chain", "rprops"), ("silkweb", None)],
+        "fantasy": [("silkweb", None), ("vine", "rprops"), ("lantern_hang", None)],
+        "wick": [
+            ("bell", None),
+            ("lantern_hang", None),
+            ("silkweb", None),
+            ("chain", "rprops"),
+        ],
+        "roots": [("vine", "rprops"), ("vine2", "rprops"), ("silkweb", None)],
+        "archive": [("chain", "rprops"), ("lantern_hang", None), ("silkweb", None)],
+        "keep": [("bell", None), ("chain", "rprops"), ("lantern_hang", None)],
+        "ash": [("chain", "rprops"), ("bell", None), ("silkweb", None)],
+    }
+    BACK_PILLAR = {
+        "side": ("spire", None),
+        "neon": ("col_archive", "rprops"),
+        "fantasy": ("spire", None),
+        "wick": ("col_wick", "rprops"),
+        "roots": ("col_wick", "rprops"),
+        "archive": ("col_archive", "rprops"),
+        "keep": ("col_keep", "rprops"),
+        "ash": ("col_ash", "rprops"),
+    }
+    FOE_POOL = {
+        "side": ["soot", "soot", "tome"],
+        "neon": ["tome", "sentry", "soot"],
+        "fantasy": ["spitter", "tome", "soot"],
+        "wick": ["soot", "sentry", "tome"],
+        "roots": ["spitter", "soot", "tome"],
+        "archive": ["tome", "tome", "spitter"],
+        "keep": ["sentry", "spitter", "tome"],
+        "ash": ["sentry", "spitter", "tome"],
+    }
+    glow = {
+        "neon1": (PINK, 150, 44, 1.9),
+        "neon2": (CYAN, 150, 44, 1.9),
+        "neon3": (VIOLET, 150, 44, 1.9),
+        "lamp": (WARM, 130, 46, 1.4),
+        "lantern_hang": (WARM, 135, -36, 1.5),
+        "bell": (WARM, 110, -40, 1.1),
+        "flower_pale": ((200, 245, 255), 85, 10, 1.0),
+        "mush1": ((90, 230, 220), 115, 18, 1.7),
+        "mush2": ((230, 110, 210), 115, 18, 1.7),
+        "crystal1": (VIOLET, 125, 20, 1.6),
+        "crystal2": (CYAN, 125, 20, 1.6),
+        "candles": (WARM, 115, 16, 1.5),
+        "window1": (WARM, 130, 36, 1.3),
+    }
+
+    for name, top, fill, fill_n, block, kind, border_arch in SIDE_SPEC:
         x0, y0, w, h, _ = ZONES[name]
         for x in range(x0, x0 + w):
             g[GROUND, x] = top + rng.integers(3)
-            g[GROUND + 1 : y0 + h, x] = fill + rng.integers(0, 3, y0 + h - GROUND - 1)
+            g[GROUND + 1 : y0 + h, x] = fill + rng.integers(
+                0, fill_n, y0 + h - GROUND - 1
+            )
             solid[GROUND : y0 + h, x] = 1
         solid[y0, x0 : x0 + w] = 1
-        x = x0 + 16  # keep the first screen clear, then steps and floating platforms
+
+        # Entrance sanctuary: checkpoint lamp + Hollow Knight bench + delicate flowers + border arch
+        add_lamp(name, x0 + 9, GROUND)
+        prop("bench", x0 + 12.5, GROUND, None, (WARM, 110, 14, 1.0), dy=1)
+        prop("flower_pale", x0 + 6.5, GROUND, None, glow["flower_pale"], dy=1)
+        prop(
+            "lantern_hang", x0 + 11, GROUND - 12, None, glow["lantern_hang"], hang=True
+        )
+        prop(border_arch, x0 + 0.5, GROUND, dy=1)
+
+        # Midground cathedral columns / spires spanning the biome for rich Hollow Knight depth
+        pk, patl = BACK_PILLAR[name]
+        for cx in range(x0 + 18, x0 + w - 10, 22):
+            prop(pk, cx + 0.5, GROUND, None, None, dy=1, atlas=patl, back=True)
+            if (cx // 22) % 2 == 0:
+                prop(
+                    "window1" if name in ("wick", "keep", "ash") else "window0",
+                    cx + 11,
+                    GROUND - 3,
+                    None,
+                    glow.get("window1") if name in ("wick", "keep", "ash") else None,
+                    atlas="rprops",
+                    back=True,
+                )
+
+        # Multi-tiered platforms, wall-jump pillars, and upper cathedral skywalks
+        x = x0 + 18
         pits = []
+        foe_xs = []
+        skywalks = []
         while x < x0 + w - 16:
-            n, up = int(rng.integers(4, 8)), int(rng.choice([4, 4, 7]))
-            if rng.random() < 0.35:  # raised ground
+            n, up = int(rng.integers(5, 9)), int(rng.choice([4, 5, 7]))
+            roll = rng.random()
+            if roll < 0.28:  # raised stone ruin
                 for yy in range(GROUND - 2, GROUND):
                     g[yy, x : x + n] = (
                         top + rng.integers(3) if yy == GROUND - 2 else fill
                     )
                     solid[yy, x : x + n] = 1
+            elif roll < 0.44 and n >= 6:  # wall-jumpable pillar + upper balcony
+                px = x + 1
+                for yy in range(GROUND - 6, GROUND):
+                    g[yy, px : px + 2] = fill
+                    solid[yy, px : px + 2] = 1
+                g[GROUND - 6, px : px + 2] = top
+                # High balcony beside pillar
+                g[GROUND - 9, px + 4 : px + 10] = block
+                solid[GROUND - 9, px + 4 : px + 10] = 1
+                skywalks.append((px + 4, 6, GROUND - 9))
             else:
-                g[GROUND - up, x : x + n] = block if block != 54 else 54
+                g[GROUND - up, x : x + n] = block
                 solid[GROUND - up, x : x + n] = 1
-                if up == 7:  # stepping stone so the high one is reachable
+                if up == 7:
                     g[GROUND - 4, x - 5 : x - 2] = block
                     solid[GROUND - 4, x - 5 : x - 2] = 1
-            kind = {"side": "coin", "neon": "chip", "fantasy": "seed"}[name]
+                # Chance to spawn an upper cathedral skywalk (GROUND - 12) reachable by double-jump/wall-jump
+                if up >= 5 and rng.random() < 0.45 and x + n + 8 < x0 + w - 16:
+                    sw_len = int(rng.integers(8, 13))
+                    sw_x = x + 2
+                    g[GROUND - 12, sw_x : sw_x + sw_len] = block
+                    solid[GROUND - 12, sw_x : sw_x + sw_len] = 1
+                    skywalks.append((sw_x, sw_len, GROUND - 12))
             lift = GROUND - 2 if solid[GROUND - 2, x] else GROUND - up
             for k in range(n):
                 pick_at(name, kind, (x + k) * T + 8, lift * T - 12)
-            gap = int(rng.integers(6, 17))
-            if gap >= 7 and x + n + gap < x0 + w - 12:
+            foe_xs.append((x + n // 2, lift if solid[GROUND - 2, x] else GROUND))
+            gap = int(rng.integers(7, 15))
+            if gap >= 8 and x + n + gap < x0 + w - 14:
                 pits.append(x + n + gap // 2 - 1)
             x += n + gap
+
+        # Decorate upper skywalks with bells, silkwebs, lanterns, candles & high-tier collectibles + flyers
+        hpool = HANG_DECO[name]
+        for idx, (sx, slen, sy) in enumerate(skywalks):
+            for k in range(1, slen - 1, 2):
+                pick_at(name, kind, (sx + k) * T + 8, sy * T - 14)
+            hk, hatl = hpool[idx % len(hpool)]
+            prop(hk, sx + slen / 2, sy + 1, None, glow.get(hk), atlas=hatl, hang=True)
+            prop("candles", sx + 1.5, sy, None, glow["candles"], dy=1, atlas="rprops")
+            if idx % 2 == 0:
+                prop(
+                    "bell" if name in ("wick", "keep", "ash") else "silkweb",
+                    sx + slen - 2,
+                    sy + 1,
+                    None,
+                    glow.get("bell") if name in ("wick", "keep", "ash") else None,
+                    hang=True,
+                )
+            if idx % 2 == 1:
+                add_foe(name, "tome", sx + slen / 2, sy)
+
+        # High overhead hanging atmosphere (bells, silk webs, chains, vines) across the ceiling
+        for hx in range(x0 + 14, x0 + w - 10, 16):
+            hk, hatl = hpool[int(rng.integers(len(hpool)))]
+            hy = GROUND - int(rng.integers(14, 19))
+            prop(
+                hk, hx + rng.random() * 2, hy, None, glow.get(hk), atlas=hatl, hang=True
+            )
+
         for a in pits:  # dug last, and only where a full jump has head-room
             if solid[GROUND - 8 : GROUND, a - 5 : a + 8].any():
                 continue
@@ -1096,86 +1540,38 @@ def build_map(pos):
             solid[GROUND : y0 + h, a : a + 3] = 0
             for k, dy in enumerate((34, 50, 50, 34)):
                 pick_at(name, kind, (a + k) * T, GROUND * T - dy)
-        deco = {
-            "side": ["tree1", "tree3", "bush", "rock", "crate", "tree2"],
-            "neon": ["neon1", "neon2", "neon3", "lamp", "crate"],
-            "fantasy": [
-                "bigtree",
-                "mush1",
-                "mush2",
-                "crystal1",
-                "crystal2",
-                "rockmoss",
-                "bush",
-            ],
-        }[name]
-        glow = {
-            "neon1": (PINK, 150, 44, 1.9),
-            "neon2": (CYAN, 150, 44, 1.9),
-            "neon3": (VIOLET, 150, 44, 1.9),
-            "lamp": (WARM, 130, 46, 1.4),
-            "mush1": ((90, 230, 220), 110, 18, 1.7),
-            "mush2": ((230, 110, 210), 110, 18, 1.7),
-            "crystal1": (VIOLET, 120, 20, 1.6),
-            "crystal2": (CYAN, 120, 20, 1.6),
-        }
-        for x in range(x0 + 5, x0 + w - 4, 6):
-            xx = x + int(rng.integers(0, 3))
-            if solid[GROUND - 2 : GROUND, xx - 1 : xx + 2].any() or not solid[GROUND, xx - 2 : xx + 3].all():
-                continue
-            k = str(rng.choice(deco))
-            prop(k, xx + 0.5, GROUND, None, glow.get(k), dy=1)
-    for x, k in (
-        (134, "arch"),
-        (244, "archneon"),
-        (354, "archmoss"),
-        (463, "archmoss"),
-    ):
-        prop(k, x + (0.5 if x < 400 else -1), GROUND, dy=1)
-    solid[44:84, 463] = 1
 
-    # --- portals: two-way, hub plaza <-> zone entrance
+        # Place 7-8 enemies per biome on solid ground
+        pool = FOE_POOL[name]
+        for idx, (fx, fy) in enumerate(foe_xs[:8]):
+            if solid[fy, fx - 1 : fx + 2].all() and not solid[fy - 2 : fy, fx].any():
+                add_foe(name, pool[idx % len(pool)], fx + 0.5, fy)
+
+        # Dense ground storytelling props
+        for x in range(x0 + 5, x0 + w - 4, 5):
+            xx = x + int(rng.integers(0, 3))
+            if (
+                solid[GROUND - 2 : GROUND, xx - 1 : xx + 2].any()
+                or not solid[GROUND, xx - 2 : xx + 3].all()
+            ):
+                continue
+            if abs(xx - (x0 + 9)) < 5:
+                continue
+            if name in RPROPS_DECO:
+                k, atl = RPROPS_DECO[name][int(rng.integers(len(RPROPS_DECO[name])))]
+                prop(k, xx + 0.5, GROUND, None, glow.get(k), dy=1, atlas=atl)
+            else:
+                k = str(rng.choice(WORLD_DECO[name]))
+                prop(k, xx + 0.5, GROUND, None, glow.get(k), dy=1)
+
+    end_x = 1170 + 148 - 1
+    prop("bench", end_x - 6, GROUND, None, (WARM, 130, 14, 1.2), dy=1)
+    prop("flower_pale", end_x - 9, GROUND, None, glow["flower_pale"], dy=1)
+    prop("arch", end_x - 1, GROUND, dy=1)
+    solid[26:84, end_x] = 1
+
+    # No warp portals — every zone is reached by walking seamlessly!
     portals = []
-    dest = {
-        "retro": (66, 64),
-        "maze": (102, 41),
-        "side": (139, GROUND),
-        "neon": (249, GROUND),
-        "fantasy": (359, GROUND),
-    }
-    for (z, (dx, dy)), hx in zip(dest.items(), (88, 95, 102, 109, 116)):
-        hy = 75
-        portals.append(
-            {
-                "k": f"p_{z}",
-                "x": hx * T,
-                "y": hy * T,
-                "to": z,
-                "tx": int(dx * T + 8),
-                "ty": int(dy * T - 2),
-            }
-        )
-        bx, by = {"retro": (60, 61), "maze": (98.5, 41)}.get(z, (dx + 4, dy))
-        portals.append(
-            {
-                "k": "p_hub",
-                "x": int(bx * T),
-                "y": int(by * T),
-                "to": "realm",  # the side-scrolling main world (maps/realm.json)
-                "tx": 0,
-                "ty": 0,
-            }
-        )
-        solid[hy - 1, hx - 1 : hx + 1] = 0
-    portals.append({"k": "p_hub", "x": 102 * T, "y": 80 * T, "to": "realm", "tx": 0, "ty": 0})
-    # portals must not be buried under trees or bushes
-    props = [
-        p
-        for p in props
-        if not any(
-            abs(p["x"] - q["x"]) < 40 and abs(p["y"] - q["y"]) < 30 for q in portals
-        )
-    ]
 
     pickups = [p for p in pickups if not solid[p["y"] // T, p["x"] // T]]
     world = {
@@ -1198,6 +1594,8 @@ def build_map(pos):
         ],
         "props": props,
         "lights": lights,
+        "lamps": lamps,
+        "foes": foes,
         "portals": portals,
         "pickups": pickups,
         "maze": maze,

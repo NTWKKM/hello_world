@@ -3,10 +3,12 @@ import { ZONES } from '../forms.js';
 import { Input } from '../input.js';
 import { Player } from '../player.js';
 import { Goals } from '../goals.js';
+import { WorldFoes } from '../world/foes.js';
 import { view } from '../view.js';
 
 const ZOOM = view.zoom;
 const $ = (id) => document.getElementById(id);
+const touch = matchMedia('(pointer:coarse)').matches;
 
 export class World extends Phaser.Scene {
   constructor() { super('World'); }
@@ -15,6 +17,10 @@ export class World extends Phaser.Scene {
     const w = this.cache.json.get('world');
     const T = w.tile;
     this.groundY = w.groundRow * T;
+    this.spawnPos = { x: w.spawn[0], y: w.spawn[1] };
+    this.checkpoint = { ...this.spawnPos };
+    this.visited = new Set();
+    this.mapOpen = false;
     this.zones = w.zones.map((z) => ({ ...z, look: ZONES[z.id] }));
     this.lights.enable().setAmbientColor(0xb0b0b8);
 
@@ -34,6 +40,7 @@ export class World extends Phaser.Scene {
     this.player = new Player(this, ...w.spawn);
     this.physics.add.collider(this.player.body, this.solid);
     this.goals = new Goals(this, w);
+    this.foes = new WorldFoes(this, w);
 
     const cam = this.cameras.main;
     cam.setZoom(ZOOM).setRoundPixels(true).setPostPipeline('HD2D');
@@ -43,20 +50,17 @@ export class World extends Phaser.Scene {
     this.ambient = new Phaser.Display.Color(176, 176, 184);
     this.enter(this.zoneAt(...w.spawn), true);
     this.snapCamera();
-    this.events.on('wake', (_, data) => this.arrive(data));
-    this.events.on('sleep', () => { clearTimeout(this.hudTimer); this.hint = null; $('hint').style.opacity = 0; });
-    this.arrive(this.scene.settings.data);
-  }
 
-  // Step out of a gate of the main world. The hub has no portal of its own to land on.
-  arrive({ to } = {}) {
-    this.warping = false;
-    if (!to) return;
-    const w = this.cache.json.get('world'), p = this.portals.find((q) => q.to === to);
-    this.player.teleport(...(p ? [p.tx, p.ty] : w.spawn));
-    this.enter(this.zones.find((z) => z.id === to), true);
-    this.snapCamera();
-    this.fx.flash = 1;
+    document.body.classList.add('combat');
+    this.updateCombatHud();
+    $('closemap').onclick = () => this.toggleMap(false);
+    $('reset').onclick = () => { this.toggleMap(false); this.fallen(); };
+    this.say(
+      touch
+        ? 'Explore 13 connected worlds! Tap ▦ for Map'
+        : 'Explore 13 connected worlds! WASD move · Space jump/wall-jump · J shoot · K dash · L heal · E lamp · M map',
+      7000,
+    );
   }
 
   // ---- building -----------------------------------------------------------
@@ -71,17 +75,39 @@ export class World extends Phaser.Scene {
         this.parallax.push({ t, rate: rate[i], z });
       }
     }
-    // A soft column of mist hides the hard edge between two backdrops.
-    for (const [x, c] of [[134, 0xcfe0d8], [244, 0x7a5a86], [354, 0x2c5f6b]]) {
-      this.add.image(x * 16, this.groundY, 'mist').setOrigin(0.5, 1).setDisplaySize(230, 352).setTint(c).setDepth(-5);
+    // Soft tall columns of mist blend the backdrop seam between adjacent side-scrolling zones.
+    const seams = [
+      [134, 0xcfe0d8], [282, 0x7a5a86], [430, 0x2c5f6b], [578, 0x62588a],
+      [726, 0x3b7a68], [874, 0x3b6896], [1022, 0x82445e], [1170, 0x9c4628],
+    ];
+    for (const [x, c] of seams) {
+      this.add.image(x * 16, this.groundY, 'mist').setOrigin(0.5, 1).setDisplaySize(260, 640).setTint(c).setDepth(-5);
     }
-    // Dark out-of-focus foreground shapes that slide faster than the world.
+    // Volumetric drifting Hollow Knight / Silksong fog ribbons (midground & soft foreground).
+    this.fog = Array.from({ length: 6 }, (_, i) => ({
+      img: this.add.image(0, 0, 'glow').setBlendMode('ADD').setDepth(i < 3 ? -4 : 8.2e5).setScale(4.6, 1.5),
+      seed: i * 137.5,
+      rate: i < 3 ? 0.35 : 0.72,
+    }));
+    // Dark out-of-focus foreground silhouettes framing the screen edges.
     this.fore = [];
-    const art = { side: ['bush', 'bushgb'], neon: ['lamp', 'neon2'], fantasy: ['bush', 'mush1', 'mush2'] };
+    const art = {
+      side:    ['props',  ['bush', 'bushgb', 'spire']],
+      neon:    ['props',  ['lamp', 'neon2', 'spire']],
+      fantasy: ['props',  ['bush', 'mush1', 'mush2', 'spire']],
+      wick:    ['rprops', ['banner', 'statue', 'chain']],
+      roots:   ['rprops', ['fern', 'vine', 'vine2']],
+      archive: ['rprops', ['shelf', 'statue', 'chain']],
+      keep:    ['rprops', ['gear', 'banner', 'chain']],
+      ash:     ['rprops', ['fern_ash', 'statue', 'chain']],
+    };
     for (const z of this.zones.filter((v) => v.mode === 'side')) {
-      for (let x = z.x + 200, i = 0; x < z.x + z.w - 160; x += 260, i++) {
-        const img = this.add.image(x, this.groundY + 124, 'props', art[z.id][i % art[z.id].length])
-          .setOrigin(0.5, 1).setScale(2.5).setTint(0x10121f).setDepth(9e5);
+      const [atlas, list] = art[z.id];
+      for (let x = z.x + 190, i = 0; x < z.x + z.w - 150; x += 250, i++) {
+        const k = list[i % list.length];
+        const topHang = k === 'chain' || k === 'vine' || k === 'vine2';
+        const img = this.add.image(x, topHang ? z.y + 40 : this.groundY + 124, atlas, k)
+          .setOrigin(0.5, topHang ? 0 : 1).setScale(topHang ? 2.0 : 2.5).setTint(0x090b14).setAlpha(0.88).setDepth(9e5);
         this.fore.push({ img, x, z });
       }
     }
@@ -89,10 +115,22 @@ export class World extends Phaser.Scene {
 
   buildProps(w) {
     const lit = (img) => img.setPipeline('Light2D');
+    this.sway = [];
     for (const p of w.props) {
-      const img = lit(this.add.image(p.x, p.y, 'props', p.k).setOrigin(0.5, 1).setDepth(p.y));
-      if (p.y !== this.groundY + 1) this.add.image(p.x, p.y - 2, 'shadow').setScale(img.width / 48, img.width / 130).setDepth(2);
-      else img.setDepth(5);
+      const img = lit(this.add.image(p.x, p.y, p.a || 'props', p.k).setOrigin(0.5, p.hang ? 0 : 1));
+      if (p.back) {
+        img.setDepth(-2).setTint(0xa8aec8);
+      } else if (p.hang) {
+        img.setDepth(4);
+        if (p.k === 'bell' || p.k === 'lantern_hang' || p.k === 'silkweb') {
+          this.sway.push({ img, seed: p.x * 0.03 + p.y * 0.01, amp: p.k === 'silkweb' ? 1.4 : 3.2 });
+        }
+      } else if (p.y === this.groundY + 1) {
+        img.setDepth(5);
+      } else {
+        img.setDepth(p.y);
+        this.add.image(p.x, p.y - 2, 'shadow').setScale(img.width / 48, img.width / 130).setDepth(2);
+      }
     }
     this.lamps = w.lights.map((l, i) => {
       const color = parseInt(l.c, 16);
@@ -100,13 +138,14 @@ export class World extends Phaser.Scene {
       const halo = this.add.image(l.x, l.y, 'glow').setBlendMode('ADD').setTint(color).setAlpha(0.16).setScale(l.r / 150).setDepth(8e5);
       return { light, halo, base: l.i * 0.42, seed: i * 1.7 };
     });
-    this.portals = w.portals.map((p) => {
-      const img = lit(this.add.image(p.x, p.y, 'props', p.k).setOrigin(0.5, 1).setDepth(p.y));
-      const tint = { p_hub: 0xffc46e, p_retro: 0xaac896, p_maze: 0x6e78ff, p_side: 0x78dc78, p_neon: 0xff50be, p_fantasy: 0x5ae6c8 }[p.k];
-      const halo = this.add.image(p.x, p.y - 30, 'glow').setBlendMode('ADD').setTint(tint).setScale(0.8).setDepth(p.y + 0.1);
-      this.tweens.add({ targets: halo, alpha: { from: 0.18, to: 0.42 }, scale: { from: 0.7, to: 0.95 }, duration: 1300, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
-      this.lights.addLight(p.x, p.y - 30, 90, tint, 0.45);
-      return { ...p, img };
+    // Interactive checkpoint lamps (light with E to heal & set respawn).
+    this.checkpoints = (w.lamps || []).map((l, i) => {
+      const isSide = l.y === this.groundY;
+      const img = lit(this.add.image(l.x, l.y + 1, 'rprops', 'lamp0').setOrigin(0.5, 1).setDepth(isSide ? 6 : l.y));
+      const light = this.lights.addLight(l.x, l.y - 46, 200, 0xffc46e, 0);
+      const halo = this.add.image(l.x, l.y - 46, 'glow').setBlendMode('ADD').setTint(0xffc46e).setAlpha(0).setScale(1.1).setDepth(8e5);
+      this.lamps.push({ light, halo, base: 0, seed: 80 + i * 2.1, checkpoint: true });
+      return { ...l, lit: false, img, light, halo, lampRef: this.lamps[this.lamps.length - 1] };
     });
   }
 
@@ -118,6 +157,10 @@ export class World extends Phaser.Scene {
       petals: this.add.particles(0, 0, 'dot', { emitZone, lifespan: 5200, frequency: 170, speedX: { min: -32, max: -12 }, speedY: { min: 8, max: 24 }, scale: { min: 0.7, max: 1.4 }, alpha: { start: 0.8, end: 0 }, tint: [0xffc9d6, 0xfff0c2, 0xffffff], emitting: false }),
       rain: this.add.particles(0, 0, 'rain', { emitZone: top, lifespan: 1150, frequency: 8, speedX: -70, speedY: { min: 520, max: 640 }, rotate: 7, alpha: { min: 0.15, max: 0.42 }, emitting: false }),
       fireflies: this.add.particles(0, 0, 'glow', { emitZone, lifespan: 4200, frequency: 130, speed: { min: 4, max: 20 }, scale: { min: 0.04, max: 0.1 }, alpha: { values: [0, 1, 0.4, 1, 0] }, tint: [0xd9ff9a, 0x8ff0c8, 0xfff2a0], blendMode: 'ADD', emitting: false }),
+      dust: this.add.particles(0, 0, 'dot', { emitZone, lifespan: 5600, frequency: 160, speedX: { min: -12, max: 4 }, speedY: { min: -4, max: 10 }, alpha: { values: [0, 0.55, 0] }, tint: [0xffe6c0, 0xc8b8ff], emitting: false }),
+      spores: this.add.particles(0, 0, 'glow', { emitZone, lifespan: 4500, frequency: 110, speed: { min: 4, max: 20 }, scale: { min: 0.03, max: 0.09 }, alpha: { values: [0, 1, 0.4, 1, 0] }, tint: [0xd9ff9a, 0x8ff0c8], blendMode: 'ADD', emitting: false }),
+      bubbles: this.add.particles(0, 0, 'glow', { emitZone, lifespan: 5000, frequency: 140, speedX: { min: -6, max: 6 }, speedY: { min: -34, max: -12 }, scale: { min: 0.02, max: 0.06 }, alpha: { values: [0, 0.9, 0] }, tint: [0xa8d8ff, 0xe0f4ff], blendMode: 'ADD', emitting: false }),
+      cinders: this.add.particles(0, 0, 'dot', { emitZone, lifespan: 3500, frequency: 55, speedX: { min: -24, max: 24 }, speedY: { min: -70, max: -20 }, scale: { start: 1.4, end: 0.3 }, alpha: { values: [0, 1, 0] }, tint: [0xff7a3c, 0xffc46e], blendMode: 'ADD', emitting: false }),
     };
     for (const e of Object.values(this.weather)) e.setDepth(8.5e5);
   }
@@ -130,9 +173,11 @@ export class World extends Phaser.Scene {
   enter(z, instant = false) {
     const from = this.zone;
     this.zone = z;
+    this.visited.add(z.id);
     this.player.setMode(z.mode);
     this.player.morph(z.id, instant);
     for (const [k, e] of Object.entries(this.weather)) e.emitting = z.look.fx === k;
+    for (const f of this.fog) f.img.setTint(z.look.mist ?? z.look.spark);
     if (from && !instant) {
       // Step clear of the border so standing on it cannot flicker between forms.
       const dx = this.player.x < z.x + 10 ? z.x + 10 - this.player.x : this.player.x > z.x + z.w - 10 ? z.x + z.w - 10 - this.player.x : 0;
@@ -151,22 +196,49 @@ export class World extends Phaser.Scene {
     this.hudTimer = setTimeout(() => { $('zone').style.opacity = 0; }, 2600);
   }
 
-  usePortal(p) {
-    if (this.warping) return;
-    this.warping = true;
-    const z = this.zones.find((v) => v.id === p.to);
-    this.tweens.add({
-      targets: this.fx, flash: 1, duration: 260, onComplete: () => {
-        if (p.to === 'realm') { this.scene.switch('Realm'); return; }
-        this.player.teleport(p.tx, p.ty);
-        this.enter(z, true);
-        this.snapCamera();
-        this.player.stretch = 0.25;
-        this.tweens.add({ targets: this.player, stretch: 1, duration: 480, ease: 'Back.Out' });
-        this.fx.flash = 1;
-        this.warping = false;
-      },
-    });
+  lightLamp(lamp) {
+    const fresh = !lamp.lit;
+    lamp.lit = true;
+    lamp.img.setFrame('lamp1');
+    lamp.lampRef.base = 0.95;
+    this.checkpoint = { x: lamp.x, y: lamp.y - 2 };
+    this.player.hp = this.player.maxHp;
+    this.player.oil = this.player.maxOil;
+    this.player.burst.particleTint = 0xffd58a;
+    this.player.burst.emitParticleAt(lamp.x, lamp.y - 44, 32);
+    this.fx.flash = 0.45;
+    this.fx.flashColor = [1, 0.92, 0.72];
+    const litCount = this.checkpoints.filter((l) => l.lit).length;
+    const left = this.checkpoints.length - litCount;
+    this.say(
+      fresh
+        ? left ? `Lamp lit! (${litCount}/${this.checkpoints.length}) — HP & Oil restored.` : 'Every lamp across all worlds burns bright!'
+        : 'Rested at lamp — HP & Oil restored.',
+      2800,
+    );
+    this.updateCombatHud();
+  }
+
+  updateCombatHud() {
+    const p = this.player;
+    $('hp').innerHTML = Array.from({ length: p.maxHp }, (_, i) => `<i${i < p.hp ? '' : ' class="off"'}></i>`).join('');
+    $('oil').firstChild.style.width = `${(p.oil / p.maxOil) * 100}%`;
+    const lit = this.checkpoints.filter((l) => l.lit).length;
+    $('purse').textContent = `Lamps ${lit}/${this.checkpoints.length}`;
+  }
+
+  fallen() {
+    this.fx.flash = 0.9;
+    this.fx.flashColor = [0.6, 0.12, 0.12];
+    this.player.hp = this.player.maxHp;
+    this.player.oil = Math.max(this.player.oil, 3);
+    this.foes.reviveAll();
+    this.player.teleport(this.checkpoint.x, this.checkpoint.y);
+    const z = this.zoneAt(this.checkpoint.x, this.checkpoint.y);
+    if (z && z !== this.zone) this.enter(z, true);
+    this.snapCamera();
+    this.updateCombatHud();
+    this.say('Returned to the last lamp.', 2200);
   }
 
   say(text, ms) { this.sayText = text; this.sayUntil = this.time.now + ms; }
@@ -194,19 +266,58 @@ export class World extends Phaser.Scene {
   // ---- frame --------------------------------------------------------------
   update(time, delta) {
     const dt = Math.min(delta, 50) / 1000, inp = this.inp.read(), p = this.player;
-    if (this.warping) { inp.left = inp.right = inp.up = inp.down = inp.jump = inp.jumpPressed = false; }
+    if (inp.mapPressed) this.toggleMap();
+    if (this.mapOpen) return;
     p.update(inp, dt);
     const z = this.zoneAt(p.x, p.y);
     if (z !== this.zone) this.enter(z);
 
-    const near = this.portals.find((q) => Math.abs(q.x - p.x) < 26 && Math.abs(q.y - p.y) < 24);
-    const hint = near ? `E — ${ZONES[near.to].name}` : '';
+    const lamp = this.checkpoints.find((l) => Math.abs(l.x - p.x) < 32 && Math.abs(l.y - p.y) < 32);
+    const hint = lamp ? (lamp.lit ? 'E — Rest at Lamp & Bench' : 'E — Light Lamp (Heal & Save)') : '';
     this.showHint(time < this.sayUntil ? this.sayText : hint);
-    if (near && inp.actPressed) this.usePortal(near);
+    if (lamp && inp.actPressed) this.lightLamp(lamp);
 
-    if (!this.warping) this.goals.update(dt, time, p, this.zone);
+    this.foes.update(dt, time, p);
+    this.goals.update(dt, time, p, this.zone);
     this.moveCamera(dt);
     this.animateWorld(time, dt);
+  }
+
+  toggleMap(open = !this.mapOpen) {
+    this.mapOpen = open;
+    $('map').classList.toggle('on', open);
+    if (!open) return;
+    const cv = $('map').querySelector('canvas'), ctx = cv.getContext('2d');
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    const w = this.cache.json.get('world'), worldW = w.w * w.tile, worldH = w.h * w.tile;
+    const pad = 42, sx = (cv.width - pad * 2) / worldW, sy = (cv.height - pad * 2) / worldH;
+    const sc = Math.min(sx, sy), ox = (cv.width - worldW * sc) / 2, oy = (cv.height - worldH * sc) / 2;
+    const mx = (x) => ox + x * sc, my = (y) => oy + y * sc;
+
+    for (const z of this.zones) {
+      const seen = this.visited.has(z.id);
+      const col = '#' + (z.look.spark ?? 0xd8ccb8).toString(16).padStart(6, '0');
+      ctx.fillStyle = seen ? `${col}30` : '#1a1d2e88';
+      ctx.strokeStyle = seen ? col : '#4a506a';
+      ctx.lineWidth = z === this.zone ? 3 : 1.5;
+      ctx.fillRect(mx(z.x), my(z.y), z.w * sc, z.h * sc);
+      ctx.strokeRect(mx(z.x), my(z.y), z.w * sc, z.h * sc);
+      ctx.fillStyle = seen ? '#fff4dc' : '#7b829e';
+      ctx.font = '11px ui-monospace, Menlo, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(seen ? z.look.name : '???', mx(z.x + z.w / 2), my(z.y + z.h / 2) + 4);
+    }
+    for (const l of this.checkpoints) {
+      ctx.fillStyle = l.lit ? '#ffd27a' : '#555b70';
+      ctx.beginPath();
+      ctx.arc(mx(l.x), my(l.y), l.lit ? 5 : 3.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(mx(this.player.x), my(this.player.y), 5.5, 0, Math.PI * 2);
+    ctx.fill();
+    $('keys').textContent = `Discovered ${this.visited.size}/${this.zones.length} worlds · WASD move · Space jump/wall-jump · J shoot · K dash · L heal · E lamp · M map`;
   }
 
   cameraGoal() {
@@ -243,10 +354,20 @@ export class World extends Phaser.Scene {
       f.img.x = f.x + (f.x - c.x) * 0.35;
       f.img.visible = this.zone === f.z && Math.abs(f.img.x - c.x) < view.w;
     }
+    for (const s of this.sway) {
+      s.img.angle = Math.sin(time / 950 + s.seed) * s.amp;
+    }
+    for (const f of this.fog) {
+      const show = this.zone.mode === 'side' || this.zone.id === 'garden';
+      f.img.visible = show;
+      if (!show) continue;
+      const dx = ((time * 0.012 * f.rate + f.seed * 7) % (view.w + 280)) - (view.w / 2 + 140);
+      f.img.setPosition(c.x + dx, c.y + Math.sin(f.seed) * (view.h * 0.34)).setAlpha(f.rate > 0.5 ? 0.08 : 0.14);
+    }
     for (const l of this.lamps) {
       const fl = 0.92 + 0.08 * Math.sin(time / 130 + l.seed) * Math.sin(time / 310 + l.seed * 2);
       l.light.setIntensity(l.base * fl);
-      l.halo.setAlpha(0.16 * fl);
+      l.halo.setAlpha((l.base > 0 ? 0.16 : 0) * fl);
     }
     for (const e of Object.values(this.weather)) e.setPosition(c.x, c.y);
     const a = Phaser.Display.Color.IntegerToColor(look.ambient), m = this.ambient;
@@ -255,6 +376,6 @@ export class World extends Phaser.Scene {
     this.fx.blend(look, k);
     const focus = 1 - (this.player.y - 24 - (c.y - view.h / 2)) / view.h;
     this.fx.focus += (Phaser.Math.Clamp(focus, 0.2, 0.8) - this.fx.focus) * k;
-    if (!this.warping) this.fx.flash *= Math.exp(-dt * 5);
+    this.fx.flash *= Math.exp(-dt * 5);
   }
 }
