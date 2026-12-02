@@ -3,18 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta name="description" content="hello_world: a pixel world where your character changes form in every zone.">
-<title>hello_world</title>
+<meta name="description" content="The Waning Kingdom: a dark-fantasy HD-2D pixel pilgrimage across 13 seamless zones.">
+<title>The Waning Kingdom — hello_world</title>
 <link rel="icon" href="assets/sprites/hd/base.png">
 <script type="importmap">{"imports":{"phaser":"https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.esm.min.js"}}</script>
 <style>
 html,body{margin:0;height:100%;background:#07080f;overflow:hidden;touch-action:none;font-family:ui-monospace,Menlo,monospace}
 #game{position:fixed;inset:0}
 #hud{position:fixed;left:0;right:0;top:max(14px,env(safe-area-inset-top));text-align:center;color:#fff;pointer-events:none;text-shadow:0 2px 0 #000a}
-#zone{font-size:21px;letter-spacing:.12em;text-transform:uppercase;opacity:0;transition:opacity .45s;text-shadow:0 2px 12px #000c,0 0 18px #ffffff44}
-#form{font-size:12px;opacity:.75;margin-top:4px}
-#score{position:fixed;right:16px;top:max(14px,env(safe-area-inset-top));text-align:right;color:#fff;font-size:14px;line-height:1.5;pointer-events:none;text-shadow:0 2px 0 #000a}
-#hint{position:fixed;left:0;right:0;bottom:24px;text-align:center;color:#fff;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;text-shadow:0 2px 0 #000a}
+#zone{font-size:21px;letter-spacing:.16em;text-transform:uppercase;opacity:0;transition:opacity .55s;text-shadow:0 2px 12px #000c,0 0 18px #ffd58a44}
+#zonesub{font-size:12px;letter-spacing:.06em;font-style:italic;color:#e8dcc4;opacity:0;transition:opacity .65s;margin-top:3px;text-shadow:0 2px 8px #000d}
+#form{font-size:11px;letter-spacing:.08em;opacity:.65;margin-top:4px;color:#d6cbb8}
+#score{position:fixed;right:16px;top:max(14px,env(safe-area-inset-top));text-align:right;color:#e8dcc4;font-size:13px;line-height:1.5;pointer-events:none;text-shadow:0 2px 0 #000a}
+#hint{position:fixed;left:0;right:0;bottom:24px;text-align:center;color:#f4e6cc;font-size:13px;letter-spacing:.04em;opacity:0;transition:opacity .25s;pointer-events:none;text-shadow:0 2px 6px #000c}
+#lore{position:fixed;left:50%;bottom:54px;transform:translateX(-50%);width:min(90vw,560px);padding:16px 22px;background:rgba(10,11,18,.92);border:1px solid rgba(226,198,144,.38);box-shadow:0 12px 36px rgba(0,0,0,.75),inset 0 0 24px rgba(255,213,138,.05);color:#efe4cf;text-align:center;opacity:0;pointer-events:none;transition:opacity .3s;z-index:3}
+#lore.on{opacity:1;pointer-events:auto}
+#lore h3{margin:0 0 8px;font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:#ffd58a;font-weight:600}
+#lore p{margin:0 0 6px;font-size:13px;line-height:1.65;color:#e4dac6}
+#lore small{display:block;margin-top:8px;font-size:11px;letter-spacing:.08em;color:#9b9488}
 #pad{display:none;position:fixed;inset:auto 0 0 0;height:190px;pointer-events:none}
 @media (pointer:coarse){#pad{display:block}#hint{bottom:200px}}
 #pad button{position:absolute;width:58px;height:58px;border-radius:16px;border:1px solid #ffffff40;background:#10142499;color:#fff;font:20px ui-monospace,monospace;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -34,20 +40,30 @@ body.realm #score{display:none}
 #oil b{display:block;height:100%;width:0;background:#ffd27a;transition:width .15s}
 #foe{position:fixed;left:20%;right:20%;bottom:56px;height:22px;display:none;color:#ffd9c0;font-size:13px;text-align:center;pointer-events:none}
 #foe div{height:5px;margin-top:5px;background:#0c0a14cc;border:1px solid #ffffff30}#foe b{display:block;height:100%;background:#e0562c}
-#map{position:fixed;inset:0;display:none;background:#07080fe8;color:#e8dcc4;text-align:center}
+#map{position:fixed;inset:0;display:none;background:#07080f;color:#e8dcc4;text-align:center;z-index:4}
 #map.on{display:block}
 #map canvas{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);width:min(92vw,960px);image-rendering:auto}
-#map p{position:absolute;left:0;right:0;bottom:26px;margin:0;font-size:13px;line-height:1.9}
-#map button{font:13px ui-monospace,monospace;color:#e8dcc4;background:none;border:1px solid #ffffff40;border-radius:6px;padding:6px 12px;margin:0 4px}
-@media (pointer:coarse){#map{z-index:2}#foe{bottom:300px}body.realm #hint{bottom:262px}}
+#map.journal canvas{display:none}
+#journal{display:none;position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);width:min(90vw,780px);max-height:66vh;overflow-y:auto;text-align:left;padding:14px 18px;border:1px solid rgba(226,198,144,.25);background:rgba(12,13,22,.92)}
+#map.journal #journal{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:12px}
+#journal article{padding:10px 12px;border:1px solid rgba(255,255,255,.1);background:rgba(18,20,32,.78)}
+#journal article.dim{opacity:.48}
+#journal h4{margin:0 0 4px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#ffd58a}
+#journal .jzone{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#9ea4bc;margin-bottom:6px}
+#journal p{position:static;margin:0 0 4px;font-size:12px;line-height:1.5;color:#e4dac6}
+#map > p{position:absolute;left:0;right:0;bottom:22px;margin:0;font-size:12px;line-height:1.9}
+#map button{font:12px ui-monospace,monospace;color:#e8dcc4;background:none;border:1px solid #ffffff40;border-radius:4px;padding:6px 12px;margin:0 4px;cursor:pointer}
+#map button.on{border-color:#ffd58a;color:#ffd58a}
+@media (pointer:coarse){#map{z-index:2}#foe{bottom:300px}body.realm #hint{bottom:262px}#lore{bottom:210px}}
 </style>
 </head>
 <body>
 <div id="game"></div>
-<div id="hud"><div id="zone"></div><div id="form"></div></div>
+<div id="hud"><div id="zone"></div><div id="zonesub"></div><div id="form"></div></div>
 <div id="score"></div>
 <div id="stat"><div id="hp"></div><div id="oil"><b></b></div><div id="purse"></div></div>
 <div id="foe"><span></span><div><b></b></div></div>
+<div id="lore"><h3></h3><div id="lorebody"></div><small>E / Move to close</small></div>
 <div id="hint"></div>
 <div id="pad">
 <button data-k="up" aria-label="Up">▲</button><button data-k="left" aria-label="Left">◀</button>
@@ -56,7 +72,7 @@ body.realm #score{display:none}
 <button data-k="hit" aria-label="Shoot">✦</button><button data-k="dash" aria-label="Dash">»</button>
 <button data-k="heal" aria-label="Heal">♥</button><button data-k="map" aria-label="Map">▦</button>
 </div>
-<div id="map"><canvas width="1200" height="560"></canvas><p><span id="keys"></span><br><button id="closemap">Close</button><button id="reset">Start over</button></p></div>
+<div id="map"><canvas width="1200" height="560"></canvas><div id="journal"></div><p><span id="keys"></span><br><button id="tabmap" class="on">Map</button><button id="tabjournal">Field Journal</button><button id="closemap">Close</button><button id="reset">Start over</button></p></div>
 <script type="module" src="src/main.js"></script>
 <script>
 // Not on localhost: a cached copy would hide edits while developing (add ?sw to test it there).

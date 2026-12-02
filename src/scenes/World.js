@@ -52,14 +52,19 @@ export class World extends Phaser.Scene {
     this.snapCamera();
 
     document.body.classList.add('combat');
+    this.loreOpen = false;
+    this.journalTab = false;
     this.updateCombatHud();
     $('closemap').onclick = () => this.toggleMap(false);
     $('reset').onclick = () => { this.toggleMap(false); this.fallen(); };
+    $('tabmap').onclick = () => this.setMapTab(false);
+    $('tabjournal').onclick = () => this.setMapTab(true);
+    $('lore').onclick = () => this.closeLore();
     this.say(
       touch
-        ? 'Explore 13 connected worlds! Tap ▦ for Map'
-        : 'Explore 13 connected worlds! WASD move · Space jump/wall-jump · J shoot · K dash · L heal · E lamp · M map',
-      7000,
+        ? 'The Waning Kingdom · Tap E at lamps & monoliths · ▦ Map & Journal'
+        : 'The Waning Kingdom · WASD move · Space jump · J bolt · K dash · L heal · E lamps & monoliths · M map & journal',
+      6500,
     );
   }
 
@@ -92,9 +97,9 @@ export class World extends Phaser.Scene {
     // Dark out-of-focus foreground silhouettes framing the screen edges.
     this.fore = [];
     const art = {
-      side:    ['props',  ['bush', 'bushgb', 'spire']],
+      side:    ['props',  ['cypress', 'waystone', 'spire']],
       neon:    ['props',  ['lamp', 'neon2', 'spire']],
-      fantasy: ['props',  ['bush', 'mush1', 'mush2', 'spire']],
+      fantasy: ['props',  ['titan_blade', 'mush1', 'mush2', 'spire']],
       wick:    ['rprops', ['banner', 'statue', 'chain']],
       roots:   ['rprops', ['fern', 'vine', 'vine2']],
       archive: ['rprops', ['shelf', 'statue', 'chain']],
@@ -147,6 +152,20 @@ export class World extends Phaser.Scene {
       this.lamps.push({ light, halo, base: 0, seed: 80 + i * 2.1, checkpoint: true });
       return { ...l, lit: false, img, light, halo, lampRef: this.lamps[this.lamps.length - 1] };
     });
+    // Interactive lore monoliths (inspect with E for subtle poetic inscriptions & Field Journal).
+    let found = [];
+    try { found = JSON.parse(localStorage.getItem('hello_world.relics') || '[]'); } catch { found = []; }
+    this.foundRelics = new Set(Array.isArray(found) ? found : []);
+    this.relics = (w.relics || []).map((r, i) => {
+      const isSide = r.y === this.groundY;
+      const seen = this.foundRelics.has(r.id);
+      const img = lit(this.add.image(r.x, r.y + 1, 'props', seen ? 'lore_stele1' : 'lore_stele0').setOrigin(0.5, 1).setDepth(isSide ? 6 : r.y));
+      if (!isSide) this.add.image(r.x, r.y - 2, 'shadow').setScale(0.7, 0.25).setDepth(2);
+      const light = this.lights.addLight(r.x, r.y - 38, 150, seen ? 0xffd58a : 0x98b4e6, seen ? 0.65 : 0.24);
+      const halo = this.add.image(r.x, r.y - 38, 'glow').setBlendMode('ADD').setTint(seen ? 0xffd58a : 0x98b4e6).setAlpha(seen ? 0.14 : 0.06).setScale(0.75).setDepth(8e5);
+      this.lamps.push({ light, halo, base: seen ? 0.65 : 0.24, seed: 140 + i * 3.1 });
+      return { ...r, seen, img, light, halo, lampRef: this.lamps[this.lamps.length - 1] };
+    });
   }
 
   buildWeather() {
@@ -191,9 +210,14 @@ export class World extends Phaser.Scene {
     this.goals.enter(z.id);
     $('zone').textContent = z.look.name;
     $('zone').style.opacity = 1;
+    $('zonesub').textContent = z.look.sub || '';
+    $('zonesub').style.opacity = z.look.sub ? 0.88 : 0;
     $('form').textContent = this.player.form.label;
     clearTimeout(this.hudTimer);
-    this.hudTimer = setTimeout(() => { $('zone').style.opacity = 0; }, 2600);
+    this.hudTimer = setTimeout(() => {
+      $('zone').style.opacity = 0;
+      $('zonesub').style.opacity = 0;
+    }, 3400);
   }
 
   lightLamp(lamp) {
@@ -224,7 +248,44 @@ export class World extends Phaser.Scene {
     $('hp').innerHTML = Array.from({ length: p.maxHp }, (_, i) => `<i${i < p.hp ? '' : ' class="off"'}></i>`).join('');
     $('oil').firstChild.style.width = `${(p.oil / p.maxOil) * 100}%`;
     const lit = this.checkpoints.filter((l) => l.lit).length;
-    $('purse').textContent = `Lamps ${lit}/${this.checkpoints.length}`;
+    const rel = this.relics ? this.relics.filter((r) => r.seen).length : 0;
+    $('purse').textContent = `Lamps ${lit}/${this.checkpoints.length} · Relics ${rel}/${this.relics?.length || 0}`;
+  }
+
+  inspectRelic(r) {
+    const fresh = !r.seen;
+    r.seen = true;
+    r.img.setFrame('lore_stele1');
+    r.light.setColor(0xffd58a);
+    r.halo.setTint(0xffd58a);
+    r.lampRef.base = 0.68;
+    if (fresh) {
+      this.foundRelics.add(r.id);
+      try { localStorage.setItem('hello_world.relics', JSON.stringify([...this.foundRelics])); } catch { /* private mode */ }
+      this.player.burst.particleTint = 0xffd58a;
+      this.player.burst.emitParticleAt(r.x, r.y - 36, 22);
+      this.fx.flash = 0.25;
+      this.fx.flashColor = [1, 0.92, 0.72];
+      this.updateCombatHud();
+    }
+    const lore = $('lore');
+    lore.querySelector('h3').textContent = r.title;
+    const body = $('lorebody');
+    body.replaceChildren();
+    for (const line of r.lines) {
+      const p = document.createElement('p');
+      p.textContent = line;
+      body.appendChild(p);
+    }
+    lore.classList.add('on');
+    this.loreOpen = true;
+    this.loreOpenedAt = this.time.now;
+  }
+
+  closeLore() {
+    if (!this.loreOpen) return;
+    $('lore').classList.remove('on');
+    this.loreOpen = false;
   }
 
   fallen() {
@@ -266,16 +327,31 @@ export class World extends Phaser.Scene {
   // ---- frame --------------------------------------------------------------
   update(time, delta) {
     const dt = Math.min(delta, 50) / 1000, inp = this.inp.read(), p = this.player;
-    if (inp.mapPressed) this.toggleMap();
+    if (inp.mapPressed) {
+      this.closeLore();
+      this.toggleMap();
+    }
     if (this.mapOpen) return;
+    if (this.loreOpen && time - this.loreOpenedAt > 220) {
+      if (inp.actPressed || Math.abs(inp.x) > 0.1 || Math.abs(inp.y) > 0.1 || inp.jumpPressed) {
+        this.closeLore();
+        if (inp.actPressed) return;
+      }
+    }
     p.update(inp, dt);
     const z = this.zoneAt(p.x, p.y);
     if (z !== this.zone) this.enter(z);
 
     const lamp = this.checkpoints.find((l) => Math.abs(l.x - p.x) < 32 && Math.abs(l.y - p.y) < 32);
-    const hint = lamp ? (lamp.lit ? 'E — Rest at Lamp & Bench' : 'E — Light Lamp (Heal & Save)') : '';
+    const relic = !lamp && this.relics.find((r) => Math.abs(r.x - p.x) < 34 && Math.abs(r.y - p.y) < 34);
+    const hint = lamp
+      ? (lamp.lit ? 'E — Rest at Lamp & Bench' : 'E — Light Lamp (Heal & Save)')
+      : relic
+        ? (relic.seen ? `E — Read “${relic.title}”` : 'E — Inspect Monolith')
+        : '';
     this.showHint(time < this.sayUntil ? this.sayText : hint);
     if (lamp && inp.actPressed) this.lightLamp(lamp);
+    else if (relic && inp.actPressed) this.inspectRelic(relic);
 
     this.foes.update(dt, time, p);
     this.goals.update(dt, time, p, this.zone);
@@ -283,12 +359,51 @@ export class World extends Phaser.Scene {
     this.animateWorld(time, dt);
   }
 
+  setMapTab(journal) {
+    this.journalTab = journal;
+    $('map').classList.toggle('journal', journal);
+    $('tabmap').classList.toggle('on', !journal);
+    $('tabjournal').classList.toggle('on', journal);
+    if (journal) this.renderJournal();
+  }
+
+  renderJournal() {
+    const el = $('journal');
+    el.replaceChildren();
+    for (const r of this.relics) {
+      const z = ZONES[r.z];
+      const art = document.createElement('article');
+      if (!r.seen) art.className = 'dim';
+      const jz = document.createElement('div');
+      jz.className = 'jzone';
+      jz.textContent = z ? z.name : r.z;
+      const h4 = document.createElement('h4');
+      h4.textContent = r.seen ? r.title : 'Unawakened Monolith';
+      art.append(jz, h4);
+      if (r.seen) {
+        for (const line of r.lines) {
+          const p = document.createElement('p');
+          p.textContent = line;
+          art.appendChild(p);
+        }
+      } else {
+        const p = document.createElement('p');
+        p.textContent = 'Seek the carved stele in this district to record its inscription.';
+        art.appendChild(p);
+      }
+      el.appendChild(art);
+    }
+  }
+
   toggleMap(open = !this.mapOpen) {
     this.mapOpen = open;
-    if (open) this.physics.world.pause();
+    if (open) { this.physics.world.pause(); this.showHint(''); }
     else this.physics.world.resume();
     $('map').classList.toggle('on', open);
     if (!open) return;
+    const found = this.relics.filter((r) => r.seen).length;
+    $('tabjournal').textContent = `Field Journal (${found}/${this.relics.length})`;
+    if (this.journalTab) this.renderJournal();
     const cv = $('map').querySelector('canvas'), ctx = cv.getContext('2d');
     ctx.clearRect(0, 0, cv.width, cv.height);
     const w = this.cache.json.get('world'), worldW = w.w * w.tile, worldH = w.h * w.tile;
@@ -309,6 +424,17 @@ export class World extends Phaser.Scene {
       ctx.textAlign = 'center';
       ctx.fillText(seen ? z.look.name : '???', mx(z.x + z.w / 2), my(z.y + z.h / 2) + 4);
     }
+    for (const r of this.relics) {
+      const rx = mx(r.x), ry = my(r.y);
+      ctx.fillStyle = r.seen ? '#88d4f2' : '#4a546e';
+      ctx.beginPath();
+      ctx.moveTo(rx, ry - 4.5);
+      ctx.lineTo(rx + 4.5, ry);
+      ctx.lineTo(rx, ry + 4.5);
+      ctx.lineTo(rx - 4.5, ry);
+      ctx.closePath();
+      ctx.fill();
+    }
     for (const l of this.checkpoints) {
       ctx.fillStyle = l.lit ? '#ffd27a' : '#555b70';
       ctx.beginPath();
@@ -319,7 +445,7 @@ export class World extends Phaser.Scene {
     ctx.beginPath();
     ctx.arc(mx(this.player.x), my(this.player.y), 5.5, 0, Math.PI * 2);
     ctx.fill();
-    $('keys').textContent = `Discovered ${this.visited.size}/${this.zones.length} worlds · WASD move · Space jump/wall-jump · J shoot · K dash · L heal · E lamp · M map`;
+    $('keys').textContent = `Discovered ${this.visited.size}/${this.zones.length} districts · Relics ${found}/${this.relics.length} · WASD move · Space jump · J bolt · K dash · L heal · E interact · M map`;
   }
 
   cameraGoal() {
