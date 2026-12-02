@@ -544,6 +544,23 @@ def fountain():
     return a.outline()
 
 
+def portal(col):
+    a = Art(48, 64)
+    outer, inner = a.disc(24, 34, 22, 30), a.disc(24, 35, 15, 23)
+    yy, xx = np.mgrid[:64, :48]
+    ang = np.arctan2(yy - 34, xx - 24)
+    seg = np.abs(np.sin(ang * 7)) < 0.18
+    a.paint(
+        outer,
+        shade(R["stone"], np.where(seg, 0.12, 0.6 - 0.3 * np.sin(ang)).clip(0, 1)),
+        np.where(seg, 2, 5.0),
+    )
+    sw = 0.5 + 0.5 * np.sin(np.hypot(xx - 24, yy - 35) * 0.55 + ang * 2)
+    a.paint(inner, np.array(col)[None, None] * (0.35 + 0.65 * sw[..., None]), 1)
+    a.paint(a.box(0, 58, 48, 63), shade(R["stone"], 0.4 + 0.4 * noise(64, 48, 1)), 4)
+    return a.outline()
+
+
 def arch(r):
     """Weathered pointed gothic gateway arch with keystone & warm sconce."""
     w, h = 44, 112
@@ -1210,6 +1227,12 @@ def build_props():
         "wisp1b": wisp((120, 212, 238), True),
         "wisp2b": wisp((175, 228, 145), True),
         **{k: pickup(k) for k in ("dot", "coin", "chip", "seed", "cart")},
+        "p_hub": portal(WARM),
+        "p_retro": portal((170, 200, 150)),
+        "p_maze": portal((110, 120, 255)),
+        "p_side": portal((120, 220, 120)),
+        "p_neon": portal(PINK),
+        "p_fantasy": portal((90, 230, 200)),
     }
     W = 768
     x = y = rowh = 0

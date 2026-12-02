@@ -72,7 +72,7 @@ body.realm #score{display:none}
 <button data-k="hit" aria-label="Shoot">✦</button><button data-k="dash" aria-label="Dash">»</button>
 <button data-k="heal" aria-label="Heal">♥</button><button data-k="map" aria-label="Map">▦</button>
 </div>
-<div id="map"><canvas width="1200" height="560"></canvas><div id="journal"></div><p><span id="keys"></span><br><button id="tabmap" class="on">Map</button><button id="tabjournal">Field Journal</button><button id="closemap">Close</button><button id="reset">Start over</button></p></div>
+<div id="map"><canvas width="1200" height="560"></canvas><div id="journal" tabindex="0" role="region" aria-label="Field Journal"></div><p><span id="keys"></span><br><button id="tabmap" class="on">Map</button><button id="tabjournal">Field Journal</button><button id="closemap">Close</button><button id="reset">Start over</button></p></div>
 <script type="module" src="src/main.js"></script>
 <script>
 // Not on localhost: a cached copy would hide edits while developing (add ?sw to test it there).
