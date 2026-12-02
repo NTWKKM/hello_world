@@ -2,7 +2,7 @@ import { Wisps } from './maze.js';
 
 const POINTS = { dot: 10, coin: 20, chip: 20, seed: 20, cart: 100, ember: 25 };
 const NAMES = {
-  maze: 'Dots', side: 'Coins', neon: 'Chips', fantasy: 'Seeds', garden: 'Seeds', handheld: 'Cartridges',
+  maze: 'Wisp Motes', side: 'Tallow Coins', neon: 'Stormglass', fantasy: 'Pale Seeds', garden: 'Pale Seeds', handheld: 'Tablets',
   wick: 'Embers', roots: 'Embers', archive: 'Embers', keep: 'Embers', ash: 'Embers',
 };
 const LIVES = 3, REACH = { dot: 16, coin: 22, chip: 22, seed: 22, cart: 20, ember: 22 };
