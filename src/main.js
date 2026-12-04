@@ -111,6 +111,14 @@ function finish() {
   $('endstats').textContent = `${taken.size} of ${PEARLS.length} pearls · ${m}:${String(s).padStart(2, '0')}`;
 }
 
+// Modal completion dialog: while open, everything else on the page is inert, so Tab stays inside #end.
+function showEnd(open) {
+  const end = $('end');
+  for (const el of document.body.children) if (el !== end && el.tagName !== 'SCRIPT') el.inert = open;
+  end.inert = !open;
+  end.classList.toggle('on', open);
+}
+
 function startOver() {
   Object.assign(save, structuredClone(EMPTY), { best: save.best });
   store();
@@ -118,8 +126,7 @@ function startOver() {
   props.shells.forEach((s, i) => { s.on = i === 0; });
   body = makeBody(SPAWN.x, SPAWN.y);
   ending = 0; finished = false;
-  $('end').classList.remove('on');
-  $('end').inert = true;
+  showEnd(false);
   renderer.domElement.focus();   // hand the keyboard back to the game
   zone = null;
 }
@@ -171,8 +178,7 @@ function frame(now) {
   if (ending) {
     ending += dt;
     if (ending > 2.6 && !$('end').classList.contains('on')) {
-      $('end').inert = false;
-      $('end').classList.add('on');
+      showEnd(true);
       $('again').focus();
     }
     if (Math.random() < dt * 40) life.bubble(SHRINE.x + (Math.random() - 0.5) * 5, SHRINE.y, 1, 0.4);
