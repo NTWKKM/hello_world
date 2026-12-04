@@ -18,6 +18,11 @@ for (const b of document.querySelectorAll('#pad button')) {
 }
 
 let prev = {};
+// A jump press stays pending until a fixed physics step consumes it, so a render frame
+// that runs zero steps (high refresh rate) does not drop the press.
+let jumpPending = false;
+export function consumeJump() { jumpPending = false; }
+
 export function readInput() {
   const k = (...codes) => codes.some((c) => keys.has(c));
   const gp = navigator.getGamepads?.().find(Boolean);
@@ -31,6 +36,8 @@ export function readInput() {
     menu: k('Escape', 'KeyR') || btn(9),
   };
   for (const n of ['jump', 'act', 'menu']) s[`${n}Pressed`] = s[n] && !prev[n];
-  prev = s;
+  prev = { jump: s.jump, act: s.act, menu: s.menu };
+  if (s.jumpPressed) jumpPending = true;
+  s.jumpPressed = jumpPending;
   return s;
 }

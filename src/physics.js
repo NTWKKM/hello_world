@@ -36,22 +36,24 @@ export function step(b, inp, dt, level, t) {
   if (!wasWater && b.water) { b.vy *= 0.35; b.events.push('splash'); }
   if (wasWater && !b.water && b.vy > 0) { b.airJumps = 1; b.events.push('breach'); }
 
-  b.buf = inp.jumpPressed ? P.buffer : b.buf - dt;
+  let pressed = !!inp.jumpPressed;
+  b.buf = pressed ? P.buffer : b.buf - dt;
   b.drop -= dt;
   if (b.ground) { b.coyote = P.coyote; refill(b); } else b.coyote -= dt;
   const dir = (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
   if (dir) b.facing = dir;
 
-  // Down + Jump on a one-way platform drops through it.
+  // Down + Jump on a one-way platform drops through it; the drop uses up this press,
+  // so it cannot also fire an air jump or a swim stroke below.
   if (b.buf > 0 && inp.down && b.ground?.oneway) {
-    b.drop = 0.25; b.buf = 0; b.ground = null; b.vy = -2;
+    b.drop = 0.25; b.buf = 0; b.ground = null; b.vy = -2; pressed = false;
   }
 
   if (!b.water || breaching) {
     b.vx = approach(b.vx, dir * P.run, (b.ground ? 70 : 40) * dt);
     if (b.buf > 0 && (b.ground || b.coyote > 0)) {
       b.vy = P.jump; b.buf = 0; b.coyote = 0; b.ground = null; b.cut = true; b.events.push('jump');
-    } else if (inp.jumpPressed && b.airJumps > 0 && !b.ground) {
+    } else if (pressed && b.airJumps > 0 && !b.ground) {
       b.vy = P.airJump; b.airJumps--; b.buf = 0; b.cut = true; b.events.push('airjump');
     }
     if (!inp.jump && b.cut && b.vy > 0) { b.vy *= 0.45; b.cut = false; }
@@ -67,7 +69,7 @@ export function step(b, inp, dt, level, t) {
     b.vx = approach(b.vx, dir * P.swim, 16 * dt);
     if (b.buf > 0 && b.ground) {
       b.vy = P.seaJump; b.buf = 0; b.ground = null; b.events.push('seajump');
-    } else if (inp.jumpPressed && b.strokes > 0) {
+    } else if (pressed && b.strokes > 0) {
       b.vy = Math.max(b.vy, 0) * 0.3 + P.stroke; b.strokes--; b.buf = 0; b.events.push('stroke');
     }
     b.vy += (P.gWater - (inp.down ? 9 : 0)) * dt;

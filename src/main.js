@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { buildLevel, updateMovers, zoneAt, PEARLS, SHELLS, SHRINE, SPAWN } from './level.js';
 import { makeBody, step, P } from './physics.js';
-import { readInput } from './input.js';
+import { readInput, consumeJump } from './input.js';
 import { U } from './gfx/sea.js';
 import { buildEnv } from './gfx/env.js';
 import { buildTerrain } from './gfx/terrain.js';
@@ -20,6 +20,10 @@ const EMPTY = { shell: 0, pearls: [], time: 0, done: false, best: null };
 const save = { ...structuredClone(EMPTY) };
 try { Object.assign(save, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { /* private mode */ }
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* private mode */ } };
+// save.time ticks every frame but store() runs only on events: write it out when the page
+// goes away too, so the clock survives closing or backgrounding the tab.
+addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') store(); });
+addEventListener('pagehide', store);
 
 // ---- renderer, scene, camera ---------------------------------------------------
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -29,6 +33,8 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.95;
+renderer.domElement.tabIndex = -1;                      // focusable from script only
+renderer.domElement.style.outline = 'none';
 $('game').appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
@@ -113,6 +119,8 @@ function startOver() {
   body = makeBody(SPAWN.x, SPAWN.y);
   ending = 0; finished = false;
   $('end').classList.remove('on');
+  $('end').inert = true;
+  renderer.domElement.focus();   // hand the keyboard back to the game
   zone = null;
 }
 $('again').onclick = startOver;
@@ -124,17 +132,16 @@ function frame(now) {
   const dt = Math.min((now - last) / 1000, 0.05);
   last = now;
   const inp = readInput();
-  if (ending) { for (const k of ['left', 'right', 'down', 'jump', 'jumpPressed']) inp[k] = false; }
+  if (ending) { consumeJump(); for (const k of ['left', 'right', 'down', 'jump', 'jumpPressed']) inp[k] = false; }
   if (inp.menuPressed && !ending) $('reset').click();
 
   acc += dt;
-  let first = true;
   while (acc >= DT) {
     acc -= DT;
     t += DT;
     updateMovers(level, t);
-    step(body, { ...inp, jumpPressed: inp.jumpPressed && first }, DT, level, t);
-    first = false;
+    step(body, inp, DT, level, t);
+    if (inp.jumpPressed) { consumeJump(); inp.jumpPressed = false; }   // one step per press
     for (const e of body.events) {
       if (e === 'splash') life.bubble(body.x, body.y + 0.6, 14, 0.9);
       if (e === 'stroke' || e === 'seajump') life.bubble(body.x - body.facing * 0.3, body.y + 0.8, 5, 0.4);
@@ -163,7 +170,11 @@ function frame(now) {
   if (!finished && Math.abs(cx - SHRINE.x) < 2.5 && Math.abs(body.y - SHRINE.y) < 6) { finished = true; finish(); }
   if (ending) {
     ending += dt;
-    if (ending > 2.6) $('end').classList.add('on');
+    if (ending > 2.6 && !$('end').classList.contains('on')) {
+      $('end').inert = false;
+      $('end').classList.add('on');
+      $('again').focus();
+    }
     if (Math.random() < dt * 40) life.bubble(SHRINE.x + (Math.random() - 0.5) * 5, SHRINE.y, 1, 0.4);
   }
 

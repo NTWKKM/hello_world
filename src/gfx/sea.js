@@ -118,7 +118,7 @@ export function sea(mat, { caustics = true, absorb = 1, sway = 0, under = false 
           if (vWPos.y < 0.4 && uCaust > 0.5 && vWPos.x < uCaveX + 2.0) {
             float up = clamp(vWNor.y * 0.75 + 0.25, 0.0, 1.0);
             float c = caustic(vWPos.xz * 0.45 + vec2(vWPos.y * 0.07), uTime * 0.55);
-            outgoingLight += diffuseColor.rgb * c * 1.4 * up * exp(-d * 0.075) * smoothstep(uCaveX + 2.0, uCaveX - 4.0, vWPos.x);
+            outgoingLight += diffuseColor.rgb * c * 1.4 * up * exp(-d * 0.075) * (1.0 - smoothstep(uCaveX - 4.0, uCaveX + 2.0, vWPos.x));
           }
           #else
           outgoingLight *= ab;

@@ -20,9 +20,25 @@ const FILES = [
   'assets/sprites/hd/side.json',
   'assets/sprites/hd/side.png',
 ];
+// three.js core and every addon module the game imports, transitive imports included
+// (EffectComposer pulls in MaskPass, Pass and CopyShader, and so on).
+const THREE_FILES = [
+  'build/three.module.js',
+  'examples/jsm/postprocessing/EffectComposer.js',
+  'examples/jsm/postprocessing/RenderPass.js',
+  'examples/jsm/postprocessing/UnrealBloomPass.js',
+  'examples/jsm/postprocessing/ShaderPass.js',
+  'examples/jsm/postprocessing/OutputPass.js',
+  'examples/jsm/postprocessing/Pass.js',
+  'examples/jsm/postprocessing/MaskPass.js',
+  'examples/jsm/shaders/CopyShader.js',
+  'examples/jsm/shaders/LuminosityHighPassShader.js',
+  'examples/jsm/shaders/OutputShader.js',
+  'examples/jsm/utils/BufferGeometryUtils.js',
+].map((p) => THREE_CDN + p);
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll([...FILES, ...THREE_FILES])).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {
@@ -36,12 +52,17 @@ self.addEventListener('fetch', (e) => {
   const { request } = e;
   if (request.method !== 'GET') return;
   if (request.url.startsWith(THREE_CDN)) {
-    // three.js and its addons: cached on first use, so a second visit works offline.
+    // three.js and its addons: precached at install, so the game runs offline once the
+    // worker is installed. Served cache-first; any CDN file missing from the list is
+    // fetched and cached on first use.
     e.respondWith(caches.open(CACHE).then(async (c) => {
       const hit = await c.match(request);
       if (hit) return hit;
       const res = await fetch(request);
-      if (res.ok) c.put(request, res.clone());
+      if (res.ok) {
+        e.waitUntil(c.put(request, res.clone())
+          .catch((err) => console.warn('sw: could not cache', request.url, err)));
+      }
       return res;
     }));
   } else if (request.url.startsWith(self.registration.scope)) {
