@@ -177,12 +177,15 @@ function frame(now) {
   if (inp.menuPressed && !ending) $('reset').click();
 
   acc += dt;
+  // step() clears events every substep, so a lava touch is kept for the frame here.
+  let burned = false;
   while (acc >= DT) {
     acc -= DT;
     t += DT;
     updateMovers(level, t);
     step(body, inp, DT, level, t);
     if (inp.jumpPressed) { consumeJump(); inp.jumpPressed = false; }   // one step per press
+    if (body.events.includes('burn')) burned = true;
     for (const e of body.events) {
       if (e === 'splash') life.bubble(body.x, body.y + 0.6, 14, 0.9);
       if (e === 'stroke' || e === 'seajump') life.bubble(body.x - body.facing * 0.3, body.y + 0.8, 5, 0.4);
@@ -212,7 +215,7 @@ function frame(now) {
   if (!finished && Math.abs(cx - CROWN.x) < 2.5 && Math.abs(body.y - CROWN.y) < 4) { finished = true; finish(); }
 
   // Lava and the void below the realms send the player back to the last shell.
-  if (!ending && (body.events.includes('burn') || (body.x > REALM_X && body.y < VOID_Y))) respawn();
+  if (!ending && (burned || (body.x > REALM_X && body.y < VOID_Y))) respawn();
 
   // Crossing into another look (another character art) plays the transformation.
   const f = lookAt(body.x);

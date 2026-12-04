@@ -177,7 +177,8 @@ export const ZONES = [
   { x: REALM_X, name: 'Cloudreach', sub: 'Above the sea, the wind keeps a shore of its own', form: 'sky', look: 'sky' },
   { x: 604, name: 'Ember Hollow', sub: 'A mountain heart that never cooled', form: 'ember', look: 'ember' },
   { x: 748, name: 'Aurora Steppe', sub: 'Snow that hums under a singing sky', form: 'frost', look: 'frost' },
-  { x: 868, name: 'The Aurora Crown', sub: 'Where every tide ends as light', form: 'frost', look: 'crown' },
+  // Starts on the snow at 870, not in the gap before it: the transformation holds the hero still.
+  { x: 870, name: 'The Aurora Crown', sub: 'Where every tide ends as light', form: 'frost', look: 'crown' },
 ];
 
 // Forms: what the player can do in each world. Physics reads these; the hero draws them.

@@ -203,8 +203,9 @@ export function buildRealms(scene, level, props) {
       for (let j = 0; j < N; j++) {
         let x = pos[j * 3], y = pos[j * 3 + 1];
         y -= dt * (1.1 + (j % 5) * 0.15); x += Math.sin(t * 0.7 + j) * dt * 0.6;
-        if (x < cx - 35) x += 70; else if (x > cx + 35) x -= 70;
-        if (y < cy - 20) y += 40; else if (y > cy + 20) y -= 40;
+        // Wrap into the camera's box in one step, however far it moved (teleports, respawns).
+        x = cx - 35 + ((((x - cx + 35) % 70) + 70) % 70);
+        y = cy - 20 + ((((y - cy + 20) % 40) + 40) % 40);
         pos[j * 3] = x; pos[j * 3 + 1] = y;
       }
       geo.attributes.position.needsUpdate = true;

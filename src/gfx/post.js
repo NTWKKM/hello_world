@@ -59,10 +59,12 @@ export function buildPost(renderer, scene, camera) {
         // Fantasy: a warm sixteen-ish colour look.
         vec3 f = poster(clamp(c * vec3(1.06, 1.0, 0.9) + d * 0.06, 0.0, 1.0), 5.0);
         // Game Boy: brightness to four greens, dithered.
-        float gl = l + d * 0.08;
-        // Thresholds sit midway between the four greens' own brightness (0.17, 0.33, 0.6, 0.66),
+        // Dither stays under +-0.019, less than half the 0.055 gap between the two upper greens,
+        // so it can shade between levels but never push a painted green across a midpoint.
+        float gl = l + d * 0.04;
+        // Thresholds sit midway between the four greens' own luma (0.153, 0.303, 0.566, 0.621),
         // so the Game Boy colours painted in pixel.js map to themselves.
-        vec3 g = gl < 0.25 ? vec3(0.059, 0.22, 0.059) : gl < 0.47 ? vec3(0.188, 0.384, 0.188) : gl < 0.63 ? vec3(0.545, 0.675, 0.059) : vec3(0.608, 0.737, 0.059);
+        vec3 g = gl < 0.228 ? vec3(0.059, 0.22, 0.059) : gl < 0.434 ? vec3(0.188, 0.384, 0.188) : gl < 0.594 ? vec3(0.545, 0.675, 0.059) : vec3(0.608, 0.737, 0.059);
         // Cyberpunk: split colour edges, posterised, with scanlines.
         vec3 cy = vec3(texture2D(tDiffuse, uv + vec2(cell.x, 0.0)).r, c.g, texture2D(tDiffuse, uv - vec2(cell.x, 0.0)).b);
         cy = poster(cy * vec3(1.05, 0.95, 1.1), 4.0) * (0.82 + 0.18 * step(0.5, fract(pp.y * 0.5)));
