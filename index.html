@@ -3,76 +3,60 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta name="description" content="The Waning Kingdom: a dark-fantasy HD-2D pixel pilgrimage across 13 seamless zones.">
-<title>The Waning Kingdom — hello_world</title>
+<meta name="description" content="Tidewake: a calm 3D platformer from a lighthouse bluff down through the sea to the Pearl Shrine.">
+<title>Tidewake — hello_world</title>
 <link rel="icon" href="assets/sprites/hd/base.png">
-<script type="importmap">{"imports":{"phaser":"https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.esm.min.js"}}</script>
+<script type="importmap">{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+}}</script>
 <style>
-html,body{margin:0;height:100%;background:#07080f;overflow:hidden;touch-action:none;font-family:ui-monospace,Menlo,monospace}
+html,body{margin:0;height:100%;background:#06121c;overflow:hidden;touch-action:none;font-family:ui-rounded,"SF Pro Rounded",system-ui,sans-serif;color:#f2f7f8}
 #game{position:fixed;inset:0}
-#hud{position:fixed;left:0;right:0;top:max(14px,env(safe-area-inset-top));text-align:center;color:#fff;pointer-events:none;text-shadow:0 2px 0 #000a}
-#zone{font-size:21px;letter-spacing:.16em;text-transform:uppercase;opacity:0;transition:opacity .55s;text-shadow:0 2px 12px #000c,0 0 18px #ffd58a44}
-#zonesub{font-size:12px;letter-spacing:.06em;font-style:italic;color:#e8dcc4;opacity:0;transition:opacity .65s;margin-top:3px;text-shadow:0 2px 8px #000d}
-#form{font-size:11px;letter-spacing:.08em;opacity:.65;margin-top:4px;color:#d6cbb8}
-#score{position:fixed;right:16px;top:max(14px,env(safe-area-inset-top));text-align:right;color:#e8dcc4;font-size:13px;line-height:1.5;pointer-events:none;text-shadow:0 2px 0 #000a}
-#hint{position:fixed;left:0;right:0;bottom:24px;text-align:center;color:#f4e6cc;font-size:13px;letter-spacing:.04em;opacity:0;transition:opacity .25s;pointer-events:none;text-shadow:0 2px 6px #000c}
-#lore{position:fixed;left:50%;bottom:54px;transform:translateX(-50%);width:min(90vw,560px);padding:16px 22px;background:rgba(10,11,18,.92);border:1px solid rgba(226,198,144,.38);box-shadow:0 12px 36px rgba(0,0,0,.75),inset 0 0 24px rgba(255,213,138,.05);color:#efe4cf;text-align:center;opacity:0;pointer-events:none;transition:opacity .3s;z-index:3}
-#lore.on{opacity:1;pointer-events:auto}
-#lore h3{margin:0 0 8px;font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:#ffd58a;font-weight:600}
-#lore p{margin:0 0 6px;font-size:13px;line-height:1.65;color:#e4dac6}
-#lore small{display:block;margin-top:8px;font-size:11px;letter-spacing:.08em;color:#9b9488}
-#pad{display:none;position:fixed;inset:auto 0 0 0;height:190px;pointer-events:none}
-@media (pointer:coarse){#pad{display:block}#hint{bottom:200px}}
-#pad button{position:absolute;width:58px;height:58px;border-radius:16px;border:1px solid #ffffff40;background:#10142499;color:#fff;font:20px ui-monospace,monospace;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none}
-#pad button.on{background:#ffffff40}
-[data-k=up]{left:78px;bottom:126px}[data-k=left]{left:16px;bottom:68px}[data-k=right]{left:140px;bottom:68px}[data-k=down]{left:78px;bottom:12px}
-[data-k=jump]{right:18px;bottom:40px;width:72px!important;height:72px!important}[data-k=act]{right:104px;bottom:20px}
-[data-k=hit]{right:18px;bottom:122px}[data-k=dash]{right:104px;bottom:92px}[data-k=heal]{right:104px;bottom:160px}[data-k=map]{right:18px;bottom:190px}
-[data-k=hit],[data-k=dash],[data-k=heal],[data-k=map],#stat{display:none}
-body.realm [data-k=hit],body.realm [data-k=dash],body.realm [data-k=heal],body.realm [data-k=map],body.realm #stat{display:block}
-body.combat [data-k=hit],body.combat [data-k=dash],body.combat [data-k=heal],body.combat [data-k=map],body.combat #stat{display:block}
-body.realm #score{display:none}
-#stat{position:fixed;left:18px;top:max(14px,env(safe-area-inset-top));color:#ffe6b8;font-size:13px;line-height:1.6;pointer-events:none;text-shadow:0 2px 0 #000a}
-#hp{display:flex;gap:5px;height:20px;align-items:center}
-#hp i{width:11px;height:16px;border-radius:60% 60% 50% 50%;background:#ffb347;box-shadow:0 0 8px #ff8a30,inset 0 -5px 0 #fff0c0}
-#hp i.off{background:#1c1a28;box-shadow:inset 0 0 0 1px #ffffff30}
-#oil{width:132px;height:6px;margin:5px 0 4px;background:#0c0a14cc;border:1px solid #ffffff30}
-#oil b{display:block;height:100%;width:0;background:#ffd27a;transition:width .15s}
-#foe{position:fixed;left:20%;right:20%;bottom:56px;height:22px;display:none;color:#ffd9c0;font-size:13px;text-align:center;pointer-events:none}
-#foe div{height:5px;margin-top:5px;background:#0c0a14cc;border:1px solid #ffffff30}#foe b{display:block;height:100%;background:#e0562c}
-#map{position:fixed;inset:0;display:none;background:#07080f;color:#e8dcc4;text-align:center;z-index:4}
-#map.on{display:block}
-#map canvas{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);width:min(92vw,960px);image-rendering:auto}
-#map.journal canvas{display:none}
-#journal{display:none;position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);width:min(90vw,780px);max-height:66vh;overflow-y:auto;text-align:left;padding:14px 18px;border:1px solid rgba(226,198,144,.25);background:rgba(12,13,22,.92)}
-#map.journal #journal{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:12px}
-#journal article{padding:10px 12px;border:1px solid rgba(255,255,255,.1);background:rgba(18,20,32,.78)}
-#journal article.dim{opacity:.48}
-#journal h4{margin:0 0 4px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#ffd58a}
-#journal .jzone{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#9ea4bc;margin-bottom:6px}
-#journal p{position:static;margin:0 0 4px;font-size:12px;line-height:1.5;color:#e4dac6}
-#map > p{position:absolute;left:0;right:0;bottom:22px;margin:0;font-size:12px;line-height:1.9}
-#map button{font:12px ui-monospace,monospace;color:#e8dcc4;background:none;border:1px solid #ffffff40;border-radius:4px;padding:6px 12px;margin:0 4px;cursor:pointer}
-#map button.on{border-color:#ffd58a;color:#ffd58a}
-@media (pointer:coarse){#map{z-index:2}#foe{bottom:300px}body.realm #hint{bottom:262px}#lore{bottom:210px}}
+#game canvas{display:block}
+#hud{position:fixed;left:0;right:0;top:max(18px,env(safe-area-inset-top));text-align:center;pointer-events:none}
+#zone{font-size:24px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;opacity:0;transition:opacity .8s;text-shadow:0 2px 14px #02121ccc}
+#zonesub{font-size:13px;letter-spacing:.06em;font-style:italic;opacity:0;transition:opacity 1s;margin-top:4px;color:#d9eef2;text-shadow:0 2px 10px #02121c}
+#stat{position:fixed;left:18px;top:max(16px,env(safe-area-inset-top));font-size:14px;line-height:1.7;pointer-events:none;text-shadow:0 1px 6px #02121c}
+#stat b{display:inline-block;width:12px;height:12px;margin-right:7px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,#f3d8e6 60%,#c9a0b8);box-shadow:0 0 10px #ffe0f0;vertical-align:-1px}
+#clock{opacity:.7;font-variant-numeric:tabular-nums}
+#strokes{display:flex;gap:6px;margin-top:4px;opacity:0;transition:opacity .3s}
+#strokes i{width:12px;height:12px;border-radius:50%;border:2px solid #dff7ff;box-sizing:border-box;background:#bff2ff66}
+#strokes i.off{opacity:.22;background:none}
+#hint{position:fixed;left:0;right:0;bottom:28px;text-align:center;font-size:14px;letter-spacing:.03em;opacity:0;transition:opacity .4s;pointer-events:none;text-shadow:0 1px 8px #02121c;padding:0 16px}
+#reset{position:fixed;right:16px;top:max(14px,env(safe-area-inset-top));font:12px inherit;color:#e8f6f8;background:#06202c80;border:1px solid #ffffff38;border-radius:999px;padding:6px 12px;cursor:pointer}
+#end{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at center,#0a2a3acc,#020a12f0);opacity:0;pointer-events:none;transition:opacity 1.2s;z-index:5;text-align:center}
+#end.on{opacity:1;pointer-events:auto}
+#end h1{margin:0 0 8px;font-size:clamp(28px,5vw,46px);font-weight:600;letter-spacing:.16em;text-transform:uppercase}
+#end p{margin:6px 0;color:#cfe6ea}
+#end button{margin-top:22px;font:15px inherit;color:#062030;background:#e8fbff;border:0;border-radius:999px;padding:10px 22px;cursor:pointer}
+#loading{position:fixed;inset:0;display:grid;place-items:center;font-size:14px;letter-spacing:.2em;text-transform:uppercase;color:#9fd6e0;background:#06121c;z-index:6}
+#pad{display:none;position:fixed;inset:auto 0 0 0;height:170px;pointer-events:none}
+@media (pointer:coarse){#pad{display:block}#hint{bottom:182px}}
+@media (max-width:560px){#hud{top:calc(max(18px,env(safe-area-inset-top)) + 64px)}#zone{font-size:19px}}
+#pad button{position:absolute;width:62px;height:62px;border-radius:50%;border:1px solid #ffffff50;background:#06202c70;color:#fff;font-size:22px;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;backdrop-filter:blur(4px)}
+#pad button.on{background:#ffffff45}
+[data-k=left]{left:18px;bottom:46px}[data-k=right]{left:96px;bottom:46px}[data-k=down]{right:112px;bottom:24px}
+[data-k=jump]{right:22px;bottom:52px;width:80px!important;height:80px!important}
 </style>
 </head>
 <body>
 <div id="game"></div>
-<div id="hud"><div id="zone"></div><div id="zonesub"></div><div id="form"></div></div>
-<div id="score"></div>
-<div id="stat"><div id="hp"></div><div id="oil"><b></b></div><div id="purse"></div></div>
-<div id="foe"><span></span><div><b></b></div></div>
-<div id="lore"><h3></h3><div id="lorebody"></div><small>E / Move to close</small></div>
+<div id="loading">Filling the sea…</div>
+<div id="hud"><div id="zone"></div><div id="zonesub"></div></div>
+<div id="stat"><div><b></b><span id="pearls"></span></div><div id="clock"></div><div id="strokes" aria-label="Swim strokes left"></div></div>
+<button id="reset" type="button">Start over</button>
 <div id="hint"></div>
+<div id="end" role="dialog" aria-modal="true" aria-label="Journey complete" tabindex="-1" inert><div>
+  <h1>The tide remembers</h1>
+  <p>You brought the light down to the Pearl Shrine.</p>
+  <p id="endstats"></p>
+  <button id="again" type="button">Dive again</button>
+</div></div>
 <div id="pad">
-<button data-k="up" aria-label="Up">▲</button><button data-k="left" aria-label="Left">◀</button>
-<button data-k="right" aria-label="Right">▶</button><button data-k="down" aria-label="Down">▼</button>
-<button data-k="act" aria-label="Interact">E</button><button data-k="jump" aria-label="Jump">⤒</button>
-<button data-k="hit" aria-label="Shoot">✦</button><button data-k="dash" aria-label="Dash">»</button>
-<button data-k="heal" aria-label="Heal">♥</button><button data-k="map" aria-label="Map">▦</button>
+<button data-k="left" aria-label="Left">◀</button><button data-k="right" aria-label="Right">▶</button>
+<button data-k="down" aria-label="Down">▼</button><button data-k="jump" aria-label="Jump or swim">⤒</button>
 </div>
-<div id="map"><canvas width="1200" height="560"></canvas><div id="journal" tabindex="0" role="region" aria-label="Field Journal"></div><p><span id="keys"></span><br><button id="tabmap" class="on">Map</button><button id="tabjournal">Field Journal</button><button id="closemap">Close</button><button id="reset">Start over</button></p></div>
 <script type="module" src="src/main.js"></script>
 <script>
 // Not on localhost: a cached copy would hide edits while developing (add ?sw to test it there).
