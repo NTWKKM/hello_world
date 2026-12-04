@@ -1,6 +1,8 @@
 // Platformer controller: land running and jumping, floating at the surface, and floaty
-// underwater movement with a limited number of swim strokes. Pure JS so Node can test it.
-import { wave } from './level.js';
+// underwater movement with a limited number of swim strokes. Above the sea the form of the
+// current realm adds its ability: glide (sky), a third jump (ember), ice running (frost).
+// Pure JS so Node can test it.
+import { wave, formAt, FORMS } from './level.js';
 
 export const P = {
   w: 0.62, h: 1.5,
@@ -14,17 +16,20 @@ export function makeBody(x, y) {
   return {
     x, y, vx: 0, vy: 0, facing: 1, ground: null, water: false, float: false,
     coyote: 0, buf: 0, airJumps: 1, strokes: P.strokes, cut: false, drop: 0, events: [],
+    form: formAt(x), glide: false,
   };
 }
 
 const approach = (v, to, d) => (v < to ? Math.min(v + d, to) : Math.max(v - d, to));
 const overlaps = (b, s) => b.x + P.w / 2 > s.x0 && b.x - P.w / 2 < s.x1 && b.y + P.h > s.y0 && b.y < s.y1;
 
-function refill(b) { b.airJumps = 1; b.strokes = P.strokes; }
+function refill(b) { b.airJumps = FORMS[b.form].airJumps; b.strokes = P.strokes; }
 
 export function step(b, inp, dt, level, t) {
   b.events.length = 0;
   if (b.ground?.mover) { b.x += b.ground.dx; b.y += b.ground.dy; }
+  b.form = formAt(b.x);
+  const form = FORMS[b.form];
 
   const surf = wave(b.x, t);
   const cy = b.y + P.h / 2;
@@ -50,7 +55,12 @@ export function step(b, inp, dt, level, t) {
   }
 
   if (!b.water || breaching) {
-    b.vx = approach(b.vx, dir * P.run, (b.ground ? 70 : 40) * dt);
+    // On ice a Frostbound runner builds speed slowly up to a higher top speed, and keeps it
+    // in the air: the long leaps of the Aurora Steppe need that run-up.
+    const ice = b.ground?.kind === 'ice';
+    const top = ice && form.iceRun ? form.iceRun : P.run;
+    const keep = !b.ground && dir && Math.sign(b.vx) === dir && Math.abs(b.vx) > top;
+    if (!keep) b.vx = approach(b.vx, dir * top, (b.ground ? (ice ? (dir ? 14 : 5) : 70) : 40) * dt);
     if (b.buf > 0 && (b.ground || b.coyote > 0)) {
       b.vy = P.jump; b.buf = 0; b.coyote = 0; b.ground = null; b.cut = true; b.events.push('jump');
     } else if (pressed && b.airJumps > 0 && !b.ground) {
@@ -59,6 +69,9 @@ export function step(b, inp, dt, level, t) {
     if (!inp.jump && b.cut && b.vy > 0) { b.vy *= 0.45; b.cut = false; }
     if (b.vy <= 0) b.cut = false;
     b.vy = Math.max(b.vy + P.gAir * dt, P.maxFall);
+    // Featherwake: holding Jump while falling spreads the wings.
+    b.glide = !!(form.glide && inp.jump && !b.ground && b.vy < form.glide);
+    if (b.glide) b.vy = form.glide;
   } else if (b.float) {
     refill(b);
     b.vx = approach(b.vx, dir * P.swim, 18 * dt);
@@ -79,7 +92,8 @@ export function step(b, inp, dt, level, t) {
 
   for (const v of level.vents) {
     if (b.x > v.x0 && b.x < v.x1 && b.y + P.h > v.y0 && b.y < v.y1) {
-      b.vy = Math.min(b.vy + P.ventLift * dt, P.ventMax);
+      b.vy = Math.min(b.vy + (v.lift ?? P.ventLift) * dt, v.max ?? P.ventMax);
+      b.glide = false;
       refill(b);
     }
   }
@@ -102,6 +116,7 @@ function move(b, level, dx, dy) {
     if (!overlaps(b, s)) continue;
     if (dy <= 0) { b.y = s.y1; b.ground = s; } else b.y = s.y0 - P.h;
     b.vy = 0;
+    if (s.kind === 'lava') b.events.push('burn');
   }
   if (dy > 0 || b.drop > 0) return;
 

@@ -190,7 +190,7 @@ export function buildLife(scene, level) {
     stepPool(bubbles, dt, t, true);
     stepPool(sparks, dt, t, false);
     // Vents keep bubbling.
-    for (const v of level.vents) if (Math.random() < dt * 30) life.bubble(v.x0 + Math.random() * (v.x1 - v.x0), v.y0 + 0.3, 1, 0.2);
+    for (const v of level.vents) if (v.y1 < 0 && Math.random() < dt * 30) life.bubble(v.x0 + Math.random() * (v.x1 - v.x0), v.y0 + 0.3, 1, 0.2);
     // The wreck leaks a thin chain of bubbles.
     if (Math.random() < dt * 3) life.bubble(281 + Math.random() * 6, -16.5, 1, 0.5);
 

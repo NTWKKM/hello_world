@@ -11,6 +11,14 @@ export const U = {
   uWaterDen: { value: 0.036 },
   uSunDir: { value: new THREE.Vector3(0.32, 0.4, -0.86).normalize() },
   uCaveX: { value: 172 },
+  // Theme: the realms above blend these toward their own sky, air and light (see realms.js).
+  uAirDen: { value: 0.0016 },
+  uZen: { value: new THREE.Color(0.08, 0.25, 0.6) },
+  uHor: { value: new THREE.Color(0.62, 0.74, 0.82) },
+  uLow: { value: new THREE.Color(0.12, 0.3, 0.38) },
+  uSunCol: { value: new THREE.Color(1.0, 0.72, 0.42) },
+  uStars: { value: 0 },
+  uAurora: { value: 0 },
 };
 
 export const GLSL_CAUSTIC = /* glsl */`
@@ -29,7 +37,7 @@ float caustic(vec2 p, float t) {
 }`;
 
 export const GLSL_FOG = /* glsl */`
-uniform vec3 uAir; uniform vec3 uShallow; uniform vec3 uDeep; uniform float uWaterDen;
+uniform vec3 uAir; uniform vec3 uShallow; uniform vec3 uDeep; uniform float uWaterDen; uniform float uAirDen;
 vec3 seaFog(vec3 col, vec3 wp) {
   vec3 cp = cameraPosition;
   float dist = length(wp - cp);
@@ -41,20 +49,39 @@ vec3 seaFog(vec3 col, vec3 wp) {
   float depth = -0.5 * (min(wp.y, 0.0) + min(cp.y, 0.0));
   vec3 wc = mix(uShallow, uDeep, 1.0 - exp(-depth * 0.055));
   col = mix(col, wc, 1.0 - exp(-wd * uWaterDen));
-  col = mix(col, uAir, 1.0 - exp(-ad * 0.0016));
+  col = mix(col, uAir, 1.0 - exp(-ad * uAirDen));
   return col;
 }`;
 
+// Needs uTime declared before it. Stars and aurora are off (0) by the sea.
 export const GLSL_SKY = /* glsl */`
-uniform vec3 uSunDir;
+uniform vec3 uSunDir; uniform vec3 uZen; uniform vec3 uHor; uniform vec3 uLow; uniform vec3 uSunCol;
+uniform float uStars; uniform float uAurora;
+float skyHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 vec3 skyColor(vec3 d) {
   float y = d.y;
-  vec3 zen = vec3(0.08, 0.25, 0.6);
-  vec3 hor = vec3(0.62, 0.74, 0.82);
-  vec3 c = mix(hor, zen, pow(clamp(y, 0.0, 1.0), 0.5));
+  vec3 c = mix(uHor, uZen, pow(clamp(y, 0.0, 1.0), 0.5));
   float s = max(dot(d, uSunDir), 0.0);
-  c += vec3(1.0, 0.72, 0.42) * (pow(s, 6.0) * 0.4 + pow(s, 900.0) * 14.0);
-  if (y < 0.0) c = mix(hor, vec3(0.12, 0.3, 0.38), clamp(-y * 5.0, 0.0, 1.0));
+  c += uSunCol * (pow(s, 6.0) * 0.4 + pow(s, 900.0) * 14.0);
+  if (uStars > 0.0 && y > 0.0) {
+    vec3 q = floor(d * 260.0);
+    float h = skyHash(q);
+    float tw = 0.6 + 0.4 * sin(uTime * 3.0 + h * 40.0);
+    c += vec3(0.85, 0.9, 1.0) * step(0.9975, h) * tw * uStars * smoothstep(0.0, 0.25, y) * 2.5;
+  }
+  if (uAurora > 0.0 && y > 0.05) {
+    float a = atan(d.x, -d.z);
+    float band = 0.0;
+    for (int i = 0; i < 3; i++) {
+      float fi = float(i);
+      float yc = 0.28 + fi * 0.09 + 0.06 * sin(a * (3.0 + fi) + uTime * (0.15 + fi * 0.05));
+      float w = 0.025 + 0.02 * sin(a * 7.0 + uTime * 0.3 + fi);
+      band += exp(-pow((y - yc) / w, 2.0)) * (0.55 + 0.45 * sin(a * 23.0 + uTime * 0.8 + fi * 2.0));
+    }
+    vec3 ac = mix(vec3(0.15, 1.0, 0.55), vec3(0.6, 0.35, 1.0), smoothstep(0.25, 0.5, y));
+    c += ac * band * uAurora * 0.9;
+  }
+  if (y < 0.0) c = mix(uHor, uLow, clamp(-y * 5.0, 0.0, 1.0));
   return c;
 }`;
 

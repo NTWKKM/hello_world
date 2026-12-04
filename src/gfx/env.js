@@ -16,9 +16,9 @@ export function buildEnv(scene) {
     new THREE.SphereGeometry(900, 32, 16),
     new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false,
-      uniforms: { uSunDir: U.uSunDir },
+      uniforms: U,
       vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); vec4 p = modelViewMatrix*vec4(position,1.0); gl_Position = projectionMatrix*p; gl_Position.z = gl_Position.w; }',
-      fragmentShader: `varying vec3 vD; ${GLSL_SKY} void main(){ gl_FragColor = vec4(skyColor(normalize(vD)), 1.0); }`,
+      fragmentShader: `uniform float uTime; varying vec3 vD; ${GLSL_SKY} void main(){ gl_FragColor = vec4(skyColor(normalize(vD)), 1.0); }`,
     }),
   );
   sky.renderOrder = -10;
@@ -137,6 +137,7 @@ export function buildEnv(scene) {
     islands.add(m);
   }
   scene.add(islands);
+  env.islands = islands;
 
   // ---- clouds -------------------------------------------------------------------
   const cloudTex = canvasTex(256, 128, (c, w, h) => {
@@ -162,6 +163,7 @@ export function buildEnv(scene) {
   // ---- lights -------------------------------------------------------------------
   const hemi = new THREE.HemisphereLight(0xd8ecff, 0x3b4a4f, 1.25);
   const sun = new THREE.DirectionalLight(0xffe0bc, 2.6);
+  env.light = { hemi: 1.25, sun: 2.6 };            // base intensities; realms.js retunes them
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 20, bottom: -20, near: 1, far: 140 });
@@ -174,6 +176,10 @@ export function buildEnv(scene) {
 
   env.update = (t, cam, focus) => {
     sky.position.copy(cam.position);
+    // High in the realms the sea and its scenery are far below and out of frame.
+    const low = cam.position.y < 60;
+    ocean.visible = back.visible = floor.visible = islands.visible = low;
+    for (const c of env.clouds) c.visible = low;
     ocean.position.x = Math.round(cam.position.x / 4) * 4;
     back.position.x = floor.position.x = cam.position.x;
     for (const c of env.clouds) {
@@ -186,8 +192,8 @@ export function buildEnv(scene) {
     sun.target.position.set(focus.x, focus.y, 0);
     const depth = Math.max(0, -focus.y);
     const cave = focus.x > 170 && focus.y < -3 ? 0.4 : 1;
-    sun.intensity = 2.6 * Math.exp(-depth * 0.03) * cave;
-    hemi.intensity = 1.25 * (0.35 + 0.65 * Math.exp(-depth * 0.04));
+    sun.intensity = env.light.sun * Math.exp(-depth * 0.03) * cave;
+    hemi.intensity = env.light.hemi * (0.35 + 0.65 * Math.exp(-depth * 0.04));
     lamp.position.set(focus.x, focus.y + 1.3, 2.2);
     lamp.intensity = Math.min(1, depth / 14) * 55;
   };

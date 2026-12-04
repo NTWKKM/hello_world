@@ -1,16 +1,20 @@
 // Rock, sand and coral blocks for every solid box, plus background ridges for depth.
 import * as THREE from 'three';
 import { sea, fbm, rng } from './sea.js';
+import { isPixelSolid } from './pixel.js';
 
 const Z_BACK = -6, Z_FRONT = 2.6;          // visual depth of play-plane blocks
 
 const TOP = {
   grass: 0x6f9a4a, cave: 0x6f9a4a, sand: 0xd9c38f, coral: 0xe48a7a, rock: 0x8f8a82, crate: 0x9b7448, hull: 0x5a3f2a, abyss: 0x45558a,
+  cloud: 0xfbfcff, basalt: 0x3a2f2c, snow: 0xf4f8fc, ice: 0xc6ecfb,
 };
+// Realm kinds keep their own side colour instead of the sea's depth bands.
+const SIDE = { cloud: 0xe4ebf5, basalt: 0x2a2220, snow: 0x9aa7ba, ice: 0x8cc8e6 };
 const SIDE_AIR = 0x7d776e, SIDE_SEA = 0x56656b, SIDE_DEEP = 0x2e3656;
 
 // Displaces a box along a direction that depends only on position, so faces stay joined.
-function rockGeometry(s, seed, { amp = 0.45, topAmp = 0.08, zBack = Z_BACK, zFront = Z_FRONT } = {}) {
+export function rockGeometry(s, seed, { amp = 0.45, topAmp = 0.08, zBack = Z_BACK, zFront = Z_FRONT } = {}) {
   const w = s.x1 - s.x0, h = s.y1 - s.y0, d = zFront - zBack;
   const g = new THREE.BoxGeometry(w, h, d, Math.max(2, Math.ceil(w / 1.1)), Math.max(2, Math.ceil(Math.min(h, 40) / 1.2)), 6);
   const cx = (s.x0 + s.x1) / 2, cy = (s.y0 + s.y1) / 2, cz = (zBack + zFront) / 2;
@@ -32,6 +36,9 @@ function rockGeometry(s, seed, { amp = 0.45, topAmp = 0.08, zBack = Z_BACK, zFro
     else tmp.set(wy > 0.5 ? SIDE_AIR : wy > -24 ? SIDE_SEA : SIDE_DEEP);
     if (s.kind === 'abyss' && !isTop) tmp.set(SIDE_DEEP);
     if (s.kind === 'coral' && !isTop) tmp.set(0xc0706a);
+    if (SIDE[s.kind] !== undefined && !isTop) tmp.set(SIDE[s.kind]);
+    // Basalt glows where it meets the lava, fading upward.
+    if (s.kind === 'basalt' && !isTop && wy < 193) tmp.lerp(new THREE.Color(0xff5a1a), Math.min(1, (193 - wy) / 6) * 0.8);
     const v = 0.85 + 0.3 * (fbm(wx * 0.8, wy * 1.6, wz * 0.8) * 0.5 + 0.5);
     tmp.multiplyScalar(v);
     col.push(tmp.r, tmp.g, tmp.b);
@@ -46,9 +53,11 @@ export function buildTerrain(scene, level) {
   const mat = sea(new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95, metalness: 0 }));
   const group = new THREE.Group();
   level.solids.forEach((s, i) => {
-    if (s.kind === 'crate' || s.kind === 'hull') return;          // drawn by props
+    if (s.kind === 'crate' || s.kind === 'hull' || isPixelSolid(s)) return;   // drawn by props / pixel.js
     // The cave roof reaches far back so the grotto reads as enclosed from inside.
-    const opts = s.kind === 'cave' ? { amp: 0.9, topAmp: 0.5, zBack: -48 } : {};
+    const opts = s.kind === 'cave' ? { amp: 0.9, topAmp: 0.5, zBack: -48 }
+      : s.kind === 'cloud' ? { amp: 0.8, topAmp: 0.18, zBack: -4.5, zFront: 2.4 }
+        : s.kind === 'ice' ? { amp: 0.25, topAmp: 0.02 } : {};
     const m = new THREE.Mesh(rockGeometry(s, i * 13.7, opts), mat);
     m.castShadow = s.y1 > -6 && s.kind !== 'cave';
     m.receiveShadow = true;
