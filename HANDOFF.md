@@ -4,6 +4,10 @@ The game is single-player. An online layer (ghosts of other visitors, nicknames,
 `d7d1a37` and then removed. No Firebase project was ever created and nothing was deployed, so
 there is no server, account or data to clean up. This file keeps the approach for a later attempt.
 
+The Phaser game it was written for has since been replaced by Tidewake (three.js). The hook below
+listened to Phaser's `poststep`; today it would hang off the frame loop in `src/main.js`, and rooms
+would follow `zoneAt()` in `src/level.js`.
+
 ## Getting the code back
 
 Commit `d7d1a37` has the full client, rules, emulator tests and setup steps:
