@@ -1,6 +1,8 @@
-// Tidewake: a calm 2.5D platformer from a lighthouse bluff down to the Pearl Shrine.
+// Tidewake: a calm 2.5D platformer from a lighthouse bluff down to the Pearl Shrine, then up the
+// Lightwell beside it into the realms above: Cloudreach, Ember Hollow, the Aurora Steppe.
+// One continuous world: no teleports, no doors.
 import * as THREE from 'three';
-import { buildLevel, updateMovers, zoneAt, PEARLS, SHELLS, SHRINE, SPAWN } from './level.js';
+import { buildLevel, updateMovers, zoneAt, lookAt, FORMS, PEARLS, SHELLS, SPAWN, REALM_X, VOID_Y, CROWN, WELL } from './level.js';
 import { makeBody, step, P } from './physics.js';
 import { readInput, consumeJump } from './input.js';
 import { U } from './gfx/sea.js';
@@ -8,7 +10,8 @@ import { buildEnv } from './gfx/env.js';
 import { buildTerrain } from './gfx/terrain.js';
 import { buildProps } from './gfx/props.js';
 import { buildLife } from './gfx/life.js';
-import { buildHero } from './gfx/hero.js';
+import { buildHero, LOOKS } from './gfx/hero.js';
+import { buildRealms } from './gfx/realms.js';
 import { buildPost } from './gfx/post.js';
 
 const $ = (id) => document.getElementById(id);
@@ -44,6 +47,7 @@ const env = buildEnv(scene);
 const { bedAt } = buildTerrain(scene, level);
 const props = buildProps(scene, level, bedAt);
 const life = buildLife(scene, level);
+const realms = buildRealms(scene, level, props);
 const hero = await buildHero(scene);
 const post = buildPost(renderer, scene, camera);
 
@@ -65,6 +69,10 @@ const taken = props.pearls.taken;
 for (const i of save.pearls) taken.add(i);
 props.shells.forEach((s, i) => { s.on = i <= save.shell; s.open = s.on ? 1 : 0; });
 let t = 0, acc = 0, last = performance.now(), zone = null, ending = 0, finished = false;
+// flash: a soft white-out that fades after a respawn;
+// morph: seconds left of a transformation, during which the player holds still.
+let flash = 0, morph = 0;
+hero.setLook(lookAt(body.x));
 const camPos = new THREE.Vector3(body.x, body.y + 2, 18), look = new THREE.Vector3(body.x, body.y, 0);
 camera.position.copy(camPos);
 
@@ -98,8 +106,23 @@ const HINTS = [
   [164, touch ? 'Gullhorn Isle blocks the surface. Hold ▼ to dive into its sea cave.' : 'Gullhorn Isle blocks the surface. Hold S / Down to dive into its sea cave.'],
   [262, 'The turtle swims the wreck\'s stern. Hop on.'],
   [338, 'The jellyfish are gentle. Bounce from bell to bell.'],
+  [404, 'Past the shrine, light rises out of the sea. Step into it and let it carry you up.'],
+  [528, 'Step into the updraft and let the wind carry you up.'],
+  [614, 'The lava will not hurt you, but it sends you back to your last shell.'],
+  [644, 'Drop onto the geyser: it throws you high.'],
+  [782, 'Run the whole ice sheet, then leap.'],
 ];
+// Shown when the hero takes a new look (and with it, maybe, a new ability).
+const FORM_HINT = {
+  sea: 'Tidecaller again: under water, Jump swims.',
+  sky: touch ? 'Featherwake: hold ⤒ while falling to glide.' : 'Featherwake: hold Jump while falling to glide.',
+  ember: 'Emberheart: you can jump three times before you land.',
+  frost: 'Frostbound: on ice you run faster. Build speed, then leap.',
+  crown: 'Neon Wake: the last light takes a new shape. The Crown is near.',
+};
 const hintsShown = new Set();
+// Waking at a later shell: hints for places already behind the player stay quiet.
+for (const [x] of HINTS) if (x < body.x) hintsShown.add(x);
 
 function finish() {
   if (ending) return;
@@ -125,7 +148,9 @@ function startOver() {
   taken.clear();
   props.shells.forEach((s, i) => { s.on = i === 0; });
   body = makeBody(SPAWN.x, SPAWN.y);
-  ending = 0; finished = false;
+  ending = 0; finished = false; flash = 0; morph = 0;
+  hero.setLook('sea');
+  realms.snap();
   showEnd(false);
   renderer.domElement.focus();   // hand the keyboard back to the game
   zone = null;
@@ -133,22 +158,34 @@ function startOver() {
 $('again').onclick = startOver;
 $('reset').onclick = () => { if (confirm('Start the dive over? Pearls and shells are cleared.')) startOver(); };
 
+// ---- respawns --------------------------------------------------
+function respawn() {
+  const at = spawnAt(save.shell);
+  body = makeBody(at.x, at.y);
+  flash = 0.45;
+  realms.burst(at.x, at.y + 1, LOOKS[hero.look].aura, 40);
+  hint('The shell catches you. Try again.', 2200);
+}
+
 // ---- loop ----------------------------------------------------------------------
 const DT = 1 / 120;
 function frame(now) {
   const dt = Math.min((now - last) / 1000, 0.05);
   last = now;
   const inp = readInput();
-  if (ending) { consumeJump(); for (const k of ['left', 'right', 'down', 'jump', 'jumpPressed']) inp[k] = false; }
+  if (ending || morph > 0) { consumeJump(); for (const k of ['left', 'right', 'down', 'jump', 'jumpPressed']) inp[k] = false; }
   if (inp.menuPressed && !ending) $('reset').click();
 
   acc += dt;
+  // step() clears events every substep, so a lava touch is kept for the frame here.
+  let burned = false;
   while (acc >= DT) {
     acc -= DT;
     t += DT;
     updateMovers(level, t);
     step(body, inp, DT, level, t);
     if (inp.jumpPressed) { consumeJump(); inp.jumpPressed = false; }   // one step per press
+    if (body.events.includes('burn')) burned = true;
     for (const e of body.events) {
       if (e === 'splash') life.bubble(body.x, body.y + 0.6, 14, 0.9);
       if (e === 'stroke' || e === 'seajump') life.bubble(body.x - body.facing * 0.3, body.y + 0.8, 5, 0.4);
@@ -174,14 +211,28 @@ function frame(now) {
     life.sparkle(x, y + 0.6, 24);
     hint('The shell remembers you. You will wake here.', 2400);
   });
-  if (!finished && Math.abs(cx - SHRINE.x) < 2.5 && Math.abs(body.y - SHRINE.y) < 6) { finished = true; finish(); }
+  // The Aurora Crown ends the journey.
+  if (!finished && Math.abs(cx - CROWN.x) < 2.5 && Math.abs(body.y - CROWN.y) < 4) { finished = true; finish(); }
+
+  // Lava and the void below the realms send the player back to the last shell.
+  if (!ending && (burned || (body.x > REALM_X && body.y < VOID_Y))) respawn();
+
+  // Crossing into another look (another character art) plays the transformation.
+  const f = lookAt(body.x);
+  if (f !== hero.look && morph <= 0) {
+    morph = 1.1;
+    hero.morph(f);
+    realms.burst(body.x, body.y + 1, LOOKS[f].aura, 70);
+    hint(FORM_HINT[f], 5200);
+  }
+  if (morph > 0) { morph -= dt; body.vx *= Math.exp(-dt * 10); }
   if (ending) {
     ending += dt;
     if (ending > 2.6 && !$('end').classList.contains('on')) {
       showEnd(true);
       $('again').focus();
     }
-    if (Math.random() < dt * 40) life.bubble(SHRINE.x + (Math.random() - 0.5) * 5, SHRINE.y, 1, 0.4);
+    if (Math.random() < dt * 20) life.sparkle(CROWN.x + (Math.random() - 0.5) * 6, CROWN.y + 3 + Math.random() * 3, 2);
   }
 
   // Zone banner and one-time hints.
@@ -192,13 +243,19 @@ function frame(now) {
   // Camera: lead in the facing direction, a little lower under water to show the seabed.
   // Keep the camera clearly above or below the surface: at grazing angles the water turns
   // into a white Fresnel mirror.
-  const lead = body.facing * 2.2 + body.vx * 0.18;
-  const dist = body.water ? 19 : 17.5;
-  let camY = body.y + 2.8;
+  // Riding the Lightwell, look out over the open side (the sea, then the clouds), not at the stack.
+  const inWell = body.x > WELL.x0 - 1 && body.x < WELL.x1 + 0.5 && body.y > -12 && body.y < WELL.y1;
+  const lead = inWell ? -4.5 : body.facing * 2.2 + body.vx * 0.18;
+  // In Ember Hollow the camera stands back and looks lower, so the lava lake is in frame.
+  const hollow = Math.max(0, Math.min(1, (body.x - 606) / 8, (752 - body.x) / 8));
+  const dist = (body.water ? 19 : 17.5) + hollow * 4;
+  let camY = body.y + 2.8 - hollow * 2.2;
   if (body.water && !body.float) camY = Math.min(body.y + 2.4, -1.8);
   else if (body.float || (camY > -1.8 && camY < 2.5 && body.x > 44)) camY = Math.max(camY, 4.2);
-  camPos.lerp(new THREE.Vector3(body.x + lead, camY, dist), 1 - Math.exp(-dt * 3.2));
-  look.lerp(new THREE.Vector3(body.x + lead * 0.8, body.y + 0.4, 0), 1 - Math.exp(-dt * 4));
+  // Follow tighter when moving fast (the Lightwell ride), so the player stays in frame.
+  const follow = 3.2 + Math.min(6, Math.abs(body.vy) * 0.25);
+  camPos.lerp(new THREE.Vector3(body.x + lead, camY, dist), 1 - Math.exp(-dt * follow));
+  look.lerp(new THREE.Vector3(body.x + lead * 0.8, body.y + 0.4 - hollow * 3, 0), 1 - Math.exp(-dt * (follow + 0.8)));
   camera.position.copy(camPos);
   camera.lookAt(look);
 
@@ -206,6 +263,7 @@ function frame(now) {
   U.uTime.value = t;
   hero.update(body, t, dt);
   env.update(t, camera, { x: body.x, y: body.y });
+  realms.update(t, dt, camera, { x: body.x, y: body.y }, env, renderer);
   for (const m of props.movers) {
     m.g.position.set(m.m.cx, m.m.top, m.m.kind === 'buoy' ? -0.3 : 0);
   }
@@ -217,16 +275,21 @@ function frame(now) {
   const under = camera.position.y < 0 ? 1 : 0;
   post.wobble.uniforms.uUnder.value += (under - post.wobble.uniforms.uUnder.value) * Math.min(1, dt * 3);
   post.wobble.uniforms.uTime.value = t;
-  post.wobble.uniforms.uFlash.value = ending ? Math.max(0, Math.sin(Math.min(ending, 2.6) / 2.6 * Math.PI)) * 0.8 : 0;
-  post.bloom.strength = 0.35 + Math.min(0.55, Math.max(0, -body.y) / 50);
+  flash = Math.max(0, flash - dt * 0.9);
+  const endFlash = ending ? Math.max(0, Math.sin(Math.min(ending, 2.6) / 2.6 * Math.PI)) * 0.8 : 0;
+  post.wobble.uniforms.uFlash.value = Math.max(endFlash, Math.min(1, flash));
+  post.bloom.strength = 0.35 + Math.min(0.55, Math.max(0, -body.y) / 50) + realms.bloom;
+  const w8 = realms.weights;
+  post.pixel.uniforms.uW.value.set(w8.sky, w8.ember, w8.frost, w8.crown);
   hud();
   post.composer.render();
   requestAnimationFrame(frame);
 }
 
 if (!save.shell && !save.pearls.length) hint(touch ? 'Walk right, toward the sea.' : '← → / A D move · Space jump (twice in the air) · S drop · R restart', 7000);
+else if (hero.look !== 'sea') hint(FORM_HINT[hero.look], 6000);
 $('loading').remove();
 requestAnimationFrame(frame);
 
 // Debug handle for the console and automated checks.
-window.__tide = { get body() { return body; }, level, save, camera, scene, teleport(x, y) { body = makeBody(x, y); camPos.set(x, y + 2.4, 18); look.set(x, y, 0); } };
+window.__tide = { get body() { return body; }, level, save, camera, scene, hero, realms, FORMS, teleport(x, y) { body = makeBody(x, y); camPos.set(x, y + 2.4, 18); look.set(x, y, 0); } };

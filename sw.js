@@ -15,10 +15,16 @@ const FILES = [
   'src/gfx/props.js',
   'src/gfx/life.js',
   'src/gfx/hero.js',
+  'src/gfx/realms.js',
+  'src/gfx/pixel.js',
   'src/gfx/post.js',
   'assets/sprites/hd/base.png',
   'assets/sprites/hd/side.json',
   'assets/sprites/hd/side.png',
+  'assets/sprites/hd/chibi.json',
+  'assets/sprites/hd/chibi.png',
+  'assets/sprites/hd/top_down.json',
+  'assets/sprites/hd/top_down.png',
 ];
 // three.js core and every addon module the game imports, transitive imports included
 // (EffectComposer pulls in MaskPass, Pass and CopyShader, and so on).
