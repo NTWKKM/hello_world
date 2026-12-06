@@ -214,13 +214,22 @@ function respawn() {
 
 // ---- loop ----------------------------------------------------------------------
 const DT = 1 / 120;
+let wasResetOpen = false;
 function frame(now) {
   const dt = Math.min((now - last) / 1000, 0.05);
   last = now;
   const inp = readInput();
   const paused = resetDialog.open || endDialog.open;
   if (paused || ending || morph > 0) { consumeJump(); for (const k of ['left', 'right', 'down', 'jump', 'jumpPressed']) inp[k] = false; }
-  if (inp.menuPressed && !ending && !paused) $('reset').click();
+  if (inp.menuPressed && !ending && !paused && !wasResetOpen) $('reset').click();
+  wasResetOpen = resetDialog.open;
+  if (resetDialog.open) {
+    acc = 0;
+    hud();
+    post.composer.render();
+    requestAnimationFrame(frame);
+    return;
+  }
 
   acc += dt;
   // step() clears events every substep, so a lava touch is kept for the frame here.

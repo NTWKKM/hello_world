@@ -5,6 +5,7 @@ const JUMP = ['Space', 'KeyW', 'ArrowUp', 'KeyZ', 'KeyK'];
 
 addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement) return;
+  if (e.code === 'Space' && e.target instanceof Element && e.target.closest('dialog')) return;
   keys.add(e.code);
   if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
 });

@@ -62,7 +62,12 @@ dialog p{margin:8px 0;color:#cfe6ee;line-height:1.55;font-size:14.5px}
 #loading.out{opacity:0;pointer-events:none}
 #pad{display:none;position:fixed;inset:auto 0 0 0;height:170px;pointer-events:none;z-index:2}
 @media (pointer:coarse){#pad{display:block}#hint{bottom:182px}}
-@media (max-width:560px){#hud{top:calc(max(18px,env(safe-area-inset-top)) + 74px)}}
+@media (max-width:560px){
+  #actions{left:12px;right:12px;top:max(12px,env(safe-area-inset-top));justify-content:flex-end;flex-wrap:wrap}
+  #stat{left:12px;right:12px;top:calc(max(12px,env(safe-area-inset-top)) + 44px);align-items:flex-start}
+  #stat .pill{max-width:100%;flex-wrap:wrap}
+  #hud{top:calc(max(12px,env(safe-area-inset-top)) + 132px)}
+}
 #pad button{position:absolute;width:62px;height:62px;border-radius:50%;border:1px solid rgba(220,244,255,.28);background:rgba(6,24,38,.56);color:#fff;font-size:22px;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 #pad button.on{background:rgba(160,238,255,.34);border-color:rgba(220,248,255,.65)}
 [data-k=left]{left:18px;bottom:46px}[data-k=right]{left:96px;bottom:46px}[data-k=down]{right:112px;bottom:24px}

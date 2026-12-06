@@ -271,7 +271,7 @@ export function buildEnv(scene, renderer) {
         L.position.set(a.x, a.y, a.z);
         L.color.set(a.color);
         L.distance = a.distance;
-        L.intensity = a.intensity + (a.pulse ? Math.sin(t * a.pulse + k * 2) * a.pulseAmp : 0);
+        L.intensity = Math.max(0, a.intensity + (a.pulse ? Math.sin(t * a.pulse + k * 2) * a.pulseAmp : 0));
       } else {
         L.intensity = 0;
       }
