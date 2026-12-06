@@ -16,7 +16,6 @@ const FILES = [
   'src/gfx/life.js',
   'src/gfx/hero.js',
   'src/gfx/realms.js',
-  'src/gfx/pixel.js',
   'src/gfx/post.js',
   'assets/sprites/hd/base.png',
   'assets/sprites/hd/side.json',

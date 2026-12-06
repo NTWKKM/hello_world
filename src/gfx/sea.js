@@ -5,18 +5,19 @@ import * as THREE from 'three';
 
 export const U = {
   uTime: { value: 0 },
-  uAir: { value: new THREE.Color(0xb4cfdc) },
-  uShallow: { value: new THREE.Color(0x0e6f86) },
-  uDeep: { value: new THREE.Color(0x051a38) },
-  uWaterDen: { value: 0.036 },
-  uSunDir: { value: new THREE.Vector3(0.32, 0.4, -0.86).normalize() },
+  uAir: { value: new THREE.Color(0xdcc0a0) },
+  uShallow: { value: new THREE.Color(0x147a8c) },
+  uDeep: { value: new THREE.Color(0x0b1f3a) },
+  uWaterDen: { value: 0.032 },
+  uSunDir: { value: new THREE.Vector3(0.32, 0.36, -0.88).normalize() },
   uCaveX: { value: 172 },
   // Theme: the realms above blend these toward their own sky, air and light (see realms.js).
-  uAirDen: { value: 0.0016 },
-  uZen: { value: new THREE.Color(0.08, 0.25, 0.6) },
-  uHor: { value: new THREE.Color(0.62, 0.74, 0.82) },
-  uLow: { value: new THREE.Color(0.12, 0.3, 0.38) },
-  uSunCol: { value: new THREE.Color(1.0, 0.72, 0.42) },
+  uAirDen: { value: 0.0018 },
+  uZen: { value: new THREE.Color(0.14, 0.24, 0.46) },
+  uHor: { value: new THREE.Color(0.92, 0.72, 0.52) },
+  uLow: { value: new THREE.Color(0.28, 0.26, 0.34) },
+  uSunCol: { value: new THREE.Color(1.0, 0.86, 0.62) },
+  uRimCol: { value: new THREE.Color(0xffdfa8) },
   uStars: { value: 0 },
   uAurora: { value: 0 },
 };
@@ -60,42 +61,54 @@ uniform float uStars; uniform float uAurora;
 float skyHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 vec3 skyColor(vec3 d) {
   float y = d.y;
-  vec3 c = mix(uHor, uZen, pow(clamp(y, 0.0, 1.0), 0.5));
+  vec3 c = mix(uHor, uZen, pow(clamp(y, 0.0, 1.0), 0.48));
+  c += uHor * exp(-abs(y) * 9.0) * 0.14;
   float s = max(dot(d, uSunDir), 0.0);
-  c += uSunCol * (pow(s, 6.0) * 0.4 + pow(s, 900.0) * 14.0);
-  if (uStars > 0.0 && y > 0.0) {
-    vec3 q = floor(d * 260.0);
+  c += uSunCol * (pow(s, 5.0) * 0.42 + pow(s, 48.0) * 0.55 + pow(s, 850.0) * 14.0);
+  if (uStars > 0.0 && y > -0.05) {
+    vec3 q = floor(d * 290.0);
     float h = skyHash(q);
-    float tw = 0.6 + 0.4 * sin(uTime * 3.0 + h * 40.0);
-    c += vec3(0.85, 0.9, 1.0) * step(0.9975, h) * tw * uStars * smoothstep(0.0, 0.25, y) * 2.5;
+    float tw = 0.55 + 0.45 * sin(uTime * 2.8 + h * 50.0);
+    float star = step(0.9968, h) * tw * uStars * smoothstep(-0.02, 0.24, y);
+    vec3 sc = mix(vec3(0.82, 0.9, 1.0), vec3(1.0, 0.92, 0.8), fract(h * 31.7));
+    c += sc * star * 2.4;
   }
-  if (uAurora > 0.0 && y > 0.05) {
+  if (uAurora > 0.0 && y > 0.02) {
     float a = atan(d.x, -d.z);
-    float band = 0.0;
-    for (int i = 0; i < 3; i++) {
+    vec3 aur = vec3(0.0);
+    for (int i = 0; i < 4; i++) {
       float fi = float(i);
-      float yc = 0.28 + fi * 0.09 + 0.06 * sin(a * (3.0 + fi) + uTime * (0.15 + fi * 0.05));
-      float w = 0.025 + 0.02 * sin(a * 7.0 + uTime * 0.3 + fi);
-      band += exp(-pow((y - yc) / w, 2.0)) * (0.55 + 0.45 * sin(a * 23.0 + uTime * 0.8 + fi * 2.0));
+      float wave1 = sin(a * (2.6 + fi * 1.1) + uTime * (0.14 + fi * 0.04) + fi * 1.7);
+      float wave2 = sin(a * (6.2 + fi * 1.7) - uTime * (0.22 + fi * 0.05));
+      float yc = 0.18 + fi * 0.085 + 0.055 * wave1 + 0.022 * wave2;
+      float curtain = smoothstep(yc - 0.035, yc + 0.01, y) * exp(-max(0.0, y - yc) * (6.8 - fi * 0.6));
+      float rays = 0.52 + 0.48 * sin(a * (28.0 + fi * 7.0) + uTime * (0.65 + fi * 0.15) + wave1 * 3.0);
+      vec3 ribbonCol = mix(
+        mix(vec3(0.12, 0.98, 0.64), vec3(0.18, 0.85, 1.0), fi / 3.0),
+        vec3(0.68, 0.30, 1.0),
+        smoothstep(yc, yc + 0.22, y)
+      );
+      aur += ribbonCol * curtain * rays * (0.42 - fi * 0.05);
     }
-    vec3 ac = mix(vec3(0.15, 1.0, 0.55), vec3(0.6, 0.35, 1.0), smoothstep(0.25, 0.5, y));
-    c += ac * band * uAurora * 0.9;
+    c += aur * uAurora * smoothstep(0.02, 0.14, y);
   }
-  if (y < 0.0) c = mix(uHor, uLow, clamp(-y * 5.0, 0.0, 1.0));
+  if (y < 0.0) c = mix(uHor, uLow, clamp(-y * 4.5, 0.0, 1.0));
   return c;
 }`;
 
 // Options: caustics (lit materials), absorb 0..1 (how much depth darkens it),
 // sway (kelp-like bending, grows with local y), under (discard above the water).
-export function sea(mat, { caustics = true, absorb = 1, sway = 0, under = false } = {}) {
-  const lit = mat.isMeshStandardMaterial || mat.isMeshLambertMaterial;
+export function sea(mat, { caustics = true, absorb = 1, sway = 0, under = false, rim = 0.28, glitter = 0 } = {}) {
+  const lit = mat.isMeshStandardMaterial || mat.isMeshLambertMaterial || mat.isMeshPhysicalMaterial;
   mat.defines = { ...(mat.defines || {}), ...(lit ? { SEA_LIT: '' } : {}), ...(under ? { SEA_UNDER: '' } : {}) };
-  mat.customProgramCacheKey = () => `sea${caustics ? 1 : 0}${absorb}${sway}${under}${lit}`;
+  mat.customProgramCacheKey = () => `sea3_${caustics ? 1 : 0}_${absorb}_${sway}_${under}_${lit}_${rim}_${glitter}`;
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
     sh.uniforms.uAbsorb = { value: absorb };
     sh.uniforms.uSway = { value: sway };
     sh.uniforms.uCaust = { value: caustics ? 1 : 0 };
+    sh.uniforms.uRim = { value: rim };
+    sh.uniforms.uGlitter = { value: glitter };
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
         uniform float uTime; uniform float uSway; varying vec3 vWPos; varying vec3 vWNor;`)
@@ -128,16 +141,19 @@ export function sea(mat, { caustics = true, absorb = 1, sway = 0, under = false 
         }`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
-        uniform float uTime; uniform float uAbsorb; uniform float uCaust; uniform float uCaveX; varying vec3 vWPos; varying vec3 vWNor;
+        uniform float uTime; uniform float uAbsorb; uniform float uCaust; uniform float uCaveX;
+        uniform float uRim; uniform float uGlitter; uniform vec3 uRimCol;
+        varying vec3 vWPos; varying vec3 vWNor;
         ${GLSL_CAUSTIC}
-        ${GLSL_FOG}`)
+        ${GLSL_FOG}
+        float glitHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }`)
       .replace('#include <opaque_fragment>', `
         #ifdef SEA_UNDER
         if (vWPos.y > 0.05) discard;
         #endif
         {
           float d = max(0.0, -vWPos.y);
-          vec3 ab = mix(vec3(1.0), vec3(0.5, 0.8, 0.92), clamp(d / 28.0, 0.0, 1.0)) * exp(-d * 0.018);
+          vec3 ab = mix(vec3(1.0), vec3(0.48, 0.80, 0.94), clamp(d / 28.0, 0.0, 1.0)) * exp(-d * 0.017);
           ab = mix(vec3(1.0), ab, uAbsorb);
           #ifdef SEA_LIT
           vec3 em = totalEmissiveRadiance;
@@ -145,7 +161,21 @@ export function sea(mat, { caustics = true, absorb = 1, sway = 0, under = false 
           if (vWPos.y < 0.4 && uCaust > 0.5 && vWPos.x < uCaveX + 2.0) {
             float up = clamp(vWNor.y * 0.75 + 0.25, 0.0, 1.0);
             float c = caustic(vWPos.xz * 0.45 + vec2(vWPos.y * 0.07), uTime * 0.55);
-            outgoingLight += diffuseColor.rgb * c * 1.4 * up * exp(-d * 0.075) * (1.0 - smoothstep(uCaveX - 4.0, uCaveX + 2.0, vWPos.x));
+            outgoingLight += diffuseColor.rgb * c * 1.45 * up * exp(-d * 0.072) * (1.0 - smoothstep(uCaveX - 4.0, uCaveX + 2.0, vWPos.x));
+          }
+          if (uRim > 0.001) {
+            vec3 viewDir = normalize(cameraPosition - vWPos);
+            vec3 nrm = normalize(vWNor);
+            float fres = pow(1.0 - max(dot(nrm, viewDir), 0.0), 2.8);
+            float upBias = clamp(nrm.y * 0.6 + 0.5, 0.0, 1.0);
+            outgoingLight += uRimCol * fres * uRim * upBias * ab;
+            if (uGlitter > 0.001 && nrm.y > 0.55) {
+              vec3 cell = floor(vWPos * 14.0);
+              float h = glitHash(cell);
+              vec3 H = normalize(viewDir + normalize(vec3(0.3, 0.7, 0.5)));
+              float spark = step(0.962, h) * pow(max(dot(nrm, H), 0.0), 6.0) * (0.55 + 0.45 * sin(uTime * 3.5 + h * 90.0));
+              outgoingLight += uRimCol * spark * uGlitter * 1.65 * ab;
+            }
           }
           #else
           outgoingLight *= ab;
@@ -188,12 +218,34 @@ export function noise3(x, y, z) {
 export const fbm = (x, y, z) => noise3(x, y, z) * 0.6 + noise3(x * 2.1, y * 2.1, z * 2.1) * 0.28 + noise3(x * 4.3, y * 4.3, z * 4.3) * 0.12;
 
 // Canvas texture helper.
-export function canvasTex(w, h, draw, { repeat = false } = {}) {
+export function canvasTex(w, h, draw, { repeat = false, srgb = true } = {}) {
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
   draw(c.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
+  t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
   if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
   return t;
+}
+
+// Tileable procedural bump texture so rock, ice, snow, and wood catch real IBL & specular.
+export function bumpTex(size = 128, { freq = 6, ridge = false, seed = 1 } = {}) {
+  return canvasTex(size, size, (ctx, w, h) => {
+    const img = ctx.createImageData(w, h);
+    const d = img.data;
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const a = (x / w) * Math.PI * 2, b = (y / h) * Math.PI * 2;
+        const nx = Math.cos(a) * freq * 0.25 + seed, ny = Math.sin(a) * freq * 0.25;
+        const nz = Math.cos(b) * freq * 0.25 + Math.sin(b) * freq * 0.25;
+        let v = fbm(nx, ny, nz) * 0.5 + 0.5;
+        if (ridge) v = 1 - Math.abs(v * 2 - 1);
+        const g = Math.max(0, Math.min(255, Math.round(v * 255)));
+        const idx = (y * w + x) * 4;
+        d[idx] = d[idx + 1] = d[idx + 2] = g;
+        d[idx + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+  }, { repeat: true, srgb: false });
 }
