@@ -8,8 +8,36 @@ const waveUniforms = () => ({
   uWS: { value: WAVES.map((w) => new THREE.Vector2(w.w, w.p)) },
 });
 
-export function buildEnv(scene) {
+export function buildEnv(scene, renderer) {
   const env = {};
+
+  // ---- procedural PMREM IBL so metals, pearls, ice & water reflect rich gradients ----
+  if (renderer) {
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const envScene = new THREE.Scene();
+    const dome = new THREE.Mesh(
+      new THREE.SphereGeometry(20, 24, 16),
+      new THREE.ShaderMaterial({
+        side: THREE.BackSide,
+        vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+        fragmentShader: /* glsl */`
+          varying vec3 vP;
+          void main() {
+            float y = vP.y;
+            vec3 sky = mix(vec3(0.90, 0.70, 0.52), vec3(0.22, 0.34, 0.58), clamp(y, 0.0, 1.0));
+            vec3 ground = mix(vec3(0.44, 0.30, 0.24), vec3(0.14, 0.14, 0.24), clamp(-y, 0.0, 1.0));
+            vec3 c = y >= 0.0 ? sky : ground;
+            c += vec3(1.5, 1.15, 0.75) * pow(max(dot(vP, normalize(vec3(0.4, 0.65, 0.6))), 0.0), 8.0);
+            c += vec3(0.5, 0.85, 1.0) * pow(max(dot(vP, normalize(vec3(-0.6, 0.25, -0.5))), 0.0), 8.0);
+            gl_FragColor = vec4(c, 1.0);
+          }`,
+      }),
+    );
+    envScene.add(dome);
+    scene.environment = pmrem.fromScene(envScene, 0.04).texture;
+    scene.environmentIntensity = 0.48;
+    pmrem.dispose();
+  }
 
   // ---- sky dome -------------------------------------------------------------
   const sky = new THREE.Mesh(
@@ -75,10 +103,12 @@ export function buildEnv(scene) {
           float fres = 0.02 + 0.98 * pow(1.0 - max(dot(N, V), 0.0), 5.0);
           vec3 R = reflect(-V, N);
           vec3 skyc = skyColor(R);
-          vec3 body = mix(vec3(0.02, 0.16, 0.22), vec3(0.05, 0.33, 0.38), clamp(vH * 1.5 + 0.5, 0.0, 1.0));
-          float spec = pow(max(dot(R, uSunDir), 0.0), 600.0) * 3.0;
-          float foam = smoothstep(0.26, 0.42, vH + 0.06 * sin(q.x * 4.0 + q.y * 3.0 + uTime));
-          col = mix(body, skyc, fres * 0.8) + spec * vec3(1.0, 0.85, 0.6) + foam * 0.35;
+          vec3 body = mix(vec3(0.015, 0.14, 0.22), vec3(0.04, 0.36, 0.44), clamp(vH * 1.5 + 0.5, 0.0, 1.0));
+          float sss = pow(max(dot(V, -uSunDir + N * 0.45), 0.0), 4.0) * (0.45 + 0.55 * clamp(vH * 2.0 + 0.4, 0.0, 1.0));
+          body += vec3(0.05, 0.42, 0.48) * sss;
+          float spec = pow(max(dot(R, uSunDir), 0.0), 520.0) * 3.4;
+          float foam = smoothstep(0.24, 0.40, vH + 0.06 * sin(q.x * 4.0 + q.y * 3.0 + uTime));
+          col = mix(body, skyc, fres * 0.82) + spec * uSunCol * 1.2 + foam * vec3(0.88, 0.96, 1.0) * 0.4;
           a = mix(0.82, 0.98, fres);
           col = seaFog(col, vec3(vWPos.x, max(vWPos.y, 0.001), vWPos.z));
         } else {
@@ -109,24 +139,25 @@ export function buildEnv(scene) {
   env.floor = floor;
   scene.add(back, floor);
 
-  // ---- distant islands and sea stacks ----------------------------------------
+  // ---- Journey-style distant monolithic dunes, spires & the Sacred Split Peak ---
   const r = rng(7);
-  const islandMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1 });
-  sea(islandMat, { caustics: false });
+  const islandMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: false, roughness: 0.92, metalness: 0.02 });
+  sea(islandMat, { caustics: false, rim: 0.38 });
   const islands = new THREE.Group();
-  const spots = [[-120, -260, 60, 34], [60, -340, 110, 46], [240, -300, 70, 28], [420, -380, 140, 52], [600, -280, 60, 24], [-20, -170, 26, 14], [170, -190, 22, 18], [330, -150, 18, 24]];
+  const spots = [[-130, -270, 78, 36], [55, -350, 130, 48], [235, -310, 90, 32], [415, -390, 150, 56], [590, -290, 75, 28], [-25, -175, 34, 16], [175, -195, 30, 20], [335, -160, 26, 26]];
   for (const [x, z, rad, h] of spots) {
-    const ig = new THREE.ConeGeometry(rad, h * 2, 14, 6, true);
+    const ig = new THREE.ConeGeometry(rad, h * 2, 24, 8, true);
     ig.translate(0, h - 4, 0);
     const p = ig.attributes.position;
     const col = [];
-    const green = new THREE.Color(0x4f7a46), cliff = new THREE.Color(0x8a8276), sand = new THREE.Color(0xd8c9a0);
+    const warmTop = new THREE.Color(0xe6ba88), mid = new THREE.Color(0xc28a68), base = new THREE.Color(0x6e5668);
     for (let i = 0; i < p.count; i++) {
       const vx = p.getX(i), vy = p.getY(i), vz = p.getZ(i);
-      const n = fbm(vx * 0.05 + x, vy * 0.05, vz * 0.05 + z);
-      const s = 1 + n * 0.35;
-      p.setXYZ(i, vx * s, Math.max(-6, vy + n * h * 0.3), vz * s);
-      const c = vy < 1 ? sand : (n > -0.05 && vy > h * 0.3 ? green : cliff);
+      const n = fbm(vx * 0.03 + x, vy * 0.03, vz * 0.03 + z);
+      const s = 1 + n * 0.22;
+      p.setXYZ(i, vx * s, Math.max(-6, vy + n * h * 0.16), vz * s);
+      const k = Math.max(0, Math.min(1, (vy + 4) / (h * 1.4)));
+      const c = new THREE.Color().copy(base).lerp(mid, Math.min(1, k * 1.6)).lerp(warmTop, Math.max(0, k * 1.4 - 0.4));
       col.push(c.r, c.g, c.b);
     }
     ig.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
@@ -135,6 +166,23 @@ export function buildEnv(scene) {
     m.position.set(x, 0, z);
     m.rotation.y = r() * 6;
     islands.add(m);
+  }
+  // Iconic Journey-inspired distant Sacred Peak with a luminous cleft beacon on the far horizon
+  {
+    const peak = new THREE.Group();
+    const peakMat = sea(new THREE.MeshStandardMaterial({ color: 0x7a5c6c, roughness: 0.95 }), { caustics: false, rim: 0.5 });
+    const leftH = new THREE.Mesh(new THREE.ConeGeometry(62, 130, 5).scale(0.85, 1, 0.5), peakMat);
+    leftH.position.set(-22, 54, 0); leftH.rotation.z = 0.09;
+    const rightH = new THREE.Mesh(new THREE.ConeGeometry(58, 122, 5).scale(0.85, 1, 0.5), peakMat);
+    rightH.position.set(20, 50, -6); rightH.rotation.z = -0.1;
+    const beam = new THREE.Mesh(
+      new THREE.CylinderGeometry(3.2, 7.5, 220, 12, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0xfff0cc, transparent: true, opacity: 0.34, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }),
+    );
+    beam.position.set(-1, 145, -3);
+    peak.add(leftH, rightH, beam);
+    peak.position.set(220, 0, -560);
+    islands.add(peak);
   }
   scene.add(islands);
   env.islands = islands;
@@ -160,42 +208,74 @@ export function buildEnv(scene) {
     env.clouds.push(m);
   }
 
-  // ---- lights -------------------------------------------------------------------
+  // ---- lights (pooled to keep fragment shader light count lean) -----------------
   const hemi = new THREE.HemisphereLight(0xd8ecff, 0x3b4a4f, 1.25);
   const sun = new THREE.DirectionalLight(0xffe0bc, 2.6);
   env.light = { hemi: 1.25, sun: 2.6 };            // base intensities; realms.js retunes them
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 20, bottom: -20, near: 1, far: 140 });
-  sun.shadow.bias = -0.0006;
-  sun.shadow.normalBias = 0.03;
+  sun.shadow.bias = -0.0005;
+  sun.shadow.normalBias = 0.028;
   scene.add(hemi, sun, sun.target);
-  const lamp = new THREE.PointLight(0x9fe9ff, 0, 20, 1.2);
-  scene.add(lamp);
-  Object.assign(env, { hemi, sun, lamp });
+  const lamp = new THREE.PointLight(0x9fe9ff, 0, 22, 1.25);
+  const accentA = new THREE.PointLight(0xffb468, 0, 28, 1.3);
+  const accentB = new THREE.PointLight(0x7ae8ff, 0, 28, 1.3);
+  scene.add(lamp, accentA, accentB);
+  const lightAnchors = [];
+  env.addLightAnchor = (anchor) => { lightAnchors.push(anchor); return anchor; };
+  Object.assign(env, { hemi, sun, lamp, accents: [accentA, accentB] });
 
-  env.update = (t, cam, focus) => {
+  const TEXEL = 52 / 2048;
+  env.update = (t, dt, cam, focus) => {
     sky.position.copy(cam.position);
     // High in the realms the sea and its scenery are far below and out of frame.
     const low = cam.position.y < 60;
     ocean.visible = back.visible = floor.visible = islands.visible = low;
     for (const c of env.clouds) c.visible = low;
-    ocean.position.x = Math.round(cam.position.x / 4) * 4;
-    back.position.x = floor.position.x = cam.position.x;
-    for (const c of env.clouds) {
-      c.position.x += c.userData.speed * 0.016;
-      if (c.position.x > cam.position.x + 520) c.position.x -= 1000;
+    if (low) {
+      ocean.position.x = Math.round(cam.position.x / 4) * 4;
+      back.position.x = floor.position.x = cam.position.x;
+      for (const c of env.clouds) {
+        c.position.x += c.userData.speed * dt;
+        if (c.position.x > cam.position.x + 520) c.position.x -= 1000;
+      }
     }
-    // The visible sun sits behind the scene for the glitter path; the key light comes from the
-    // front-left so the play-plane faces are lit.
-    sun.position.set(focus.x - 28, focus.y + 52, 40);
-    sun.target.position.set(focus.x, focus.y, 0);
+    // Snap sun to shadow-map texel grid to eliminate shadow-edge shimmer during movement.
+    const sx = Math.round(focus.x / TEXEL) * TEXEL;
+    const sy = Math.round(focus.y / TEXEL) * TEXEL;
+    sun.position.set(sx - 28, sy + 52, 40);
+    sun.target.position.set(sx, sy, 0);
     const depth = Math.max(0, -focus.y);
-    const cave = focus.x > 170 && focus.y < -3 ? 0.4 : 1;
+    const cave = focus.x > 170 && focus.y < -3 ? 0.42 : 1;
     sun.intensity = env.light.sun * Math.exp(-depth * 0.03) * cave;
-    hemi.intensity = env.light.hemi * (0.35 + 0.65 * Math.exp(-depth * 0.04));
+    hemi.intensity = env.light.hemi * (0.38 + 0.62 * Math.exp(-depth * 0.04));
     lamp.position.set(focus.x, focus.y + 1.3, 2.2);
-    lamp.intensity = Math.min(1, depth / 14) * 55;
+    lamp.intensity = Math.min(1, depth / 14) * 52;
+
+    // Assign the 2 closest active light anchors to the pooled accent lights.
+    let best0 = null, d0 = Infinity, best1 = null, d1 = Infinity;
+    for (let i = 0; i < lightAnchors.length; i++) {
+      const a = lightAnchors[i];
+      if (a.intensity <= 0.05) continue;
+      const dx = a.x - focus.x, dy = a.y - focus.y;
+      const d2 = dx * dx + dy * dy;
+      if (d2 > (a.distance + 32) * (a.distance + 32)) continue;
+      if (d2 < d0) { best1 = best0; d1 = d0; best0 = a; d0 = d2; }
+      else if (d2 < d1) { best1 = a; d1 = d2; }
+    }
+    const chosen = [best0, best1];
+    for (let k = 0; k < 2; k++) {
+      const L = env.accents[k], a = chosen[k];
+      if (a) {
+        L.position.set(a.x, a.y, a.z);
+        L.color.set(a.color);
+        L.distance = a.distance;
+        L.intensity = a.intensity + (a.pulse ? Math.sin(t * a.pulse + k * 2) * a.pulseAmp : 0);
+      } else {
+        L.intensity = 0;
+      }
+    }
   };
   return env;
 }

@@ -30,7 +30,7 @@ function pool(scene, n, { map, size, color, blending = THREE.NormalBlending, und
   return { pts, pos, n, live: Array.from({ length: n }, () => ({ t: -1 })), next: 0 };
 }
 
-export function buildLife(scene, level) {
+export function buildLife(scene, level, env) {
   const r = rng(99);
   const life = {};
 
@@ -57,19 +57,19 @@ export function buildLife(scene, level) {
   }
   scene.add(fish);
   const glowFish = schools.at(-1);
-  glowFish.light = new THREE.PointLight(0x7afff0, 8, 12, 1.5);
-  scene.add(glowFish.light);
+  glowFish.anchor = env ? env.addLightAnchor({ x: glowFish.x, y: glowFish.y, z: glowFish.z + 2, color: 0x7afff0, intensity: 16, distance: 16, pulse: 2.5, pulseAmp: 3 }) : null;
 
-  // ---- gulls ----------------------------------------------------------------------
-  const gullMat = new THREE.MeshBasicMaterial({ color: 0xf6f3ee, side: THREE.DoubleSide });
+  // ---- Journey-style flowing luminous cloth-ribbon flyers (replaces literal gulls) ----
+  const gullMat = sea(new THREE.MeshStandardMaterial({ color: 0xd64636, emissive: 0x7c2014, emissiveIntensity: 0.45, roughness: 0.55, side: THREE.DoubleSide }), { caustics: false, rim: 0.6 });
+  const trimMat = new THREE.MeshBasicMaterial({ color: 0xffe4a0, toneMapped: false, side: THREE.DoubleSide });
   const gulls = [];
   for (let i = 0; i < 9; i++) {
     const g = new THREE.Group();
-    const wl = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.22).translate(0.45, 0, 0).rotateX(-Math.PI / 2), gullMat);
+    const wl = new THREE.Mesh(new THREE.PlaneGeometry(1.25, 0.34).translate(0.62, 0, 0).rotateX(-Math.PI / 2), gullMat);
     const wr = wl.clone(); wr.scale.x = -1;
-    const b = new THREE.Mesh(new THREE.SphereGeometry(0.13, 6, 4).scale(2.4, 1, 1), gullMat);
-    g.add(wl, wr, b);
-    g.userData = { cx: 20 + r() * 80, cy: 9 + r() * 10, cz: -6 - r() * 14, rad: 6 + r() * 10, sp: 0.25 + r() * 0.25, ph: r() * 6, wl, wr };
+    const tail = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 1.35).translate(0, 0, -0.68).rotateX(-Math.PI / 2), trimMat);
+    g.add(wl, wr, tail);
+    g.userData = { cx: 18 + r() * 84, cy: 9 + r() * 10, cz: -6 - r() * 14, rad: 7 + r() * 11, sp: 0.22 + r() * 0.22, ph: r() * 6, wl, wr };
     g.rotation.order = 'YXZ';
     scene.add(g);
     gulls.push(g);
@@ -117,7 +117,8 @@ export function buildLife(scene, level) {
         it.x += it.vx * dt; it.y += it.vy * dt;
       }
       if (it.t >= it.life) { it.t = -1; p.pos[i * 3 + 1] = -9999; continue; }
-      p.pos.set([it.x, it.y, it.z], i * 3);
+      const o = i * 3;
+      p.pos[o] = it.x; p.pos[o + 1] = it.y; p.pos[o + 2] = it.z;
     }
     p.pts.geometry.attributes.position.needsUpdate = true;
   };
@@ -149,6 +150,16 @@ export function buildLife(scene, level) {
   }
 
   life.update = (t, dt, cam, hero) => {
+    // Always step sparkles (used by pearls & shells in every realm)
+    stepPool(sparks, dt, t, false);
+
+    // Cull all underwater/coastal life & particle CPU work while high in the upper realms.
+    const low = cam.position.y < 58;
+    fish.visible = snow.visible = bubbles.pts.visible = low;
+    for (const g of gulls) g.visible = low;
+    for (const m of rays) m.visible = low;
+    if (!low) return;
+
     // Fish: each school drifts on a slow loop; members keep their offsets with a little wiggle.
     let i = 0;
     for (const mb of members) {
@@ -156,14 +167,13 @@ export function buildLife(scene, level) {
       const k = t * 0.12 * mb.sp + s.x;
       const cx = s.x + Math.sin(k) * s.span, cy = s.y + Math.sin(k * 1.7) * 1.5, cz = s.z + Math.cos(k * 0.8) * 2;
       const dir = Math.cos(k) >= 0 ? 1 : -1;
-      // Gently part around the diver.
       let px = cx + mb.ox + Math.sin(t * 1.3 + mb.ph) * 0.4, py = cy + mb.oy + Math.sin(t * 2 + mb.ph) * 0.2;
       const dx = px - hero.x, dy = py - hero.y - 0.8;
       const d2 = dx * dx + dy * dy;
       if (d2 < 9 && cz + mb.oz > -3) { const f = (9 - d2) / 9 * 1.5; px += dx * f / 3; py += dy * f / 3; }
       E.set(0, dir > 0 ? 0 : Math.PI, Math.sin(t * 9 + mb.ph) * 0.12);
       fish.setMatrixAt(i++, M4.compose(V.set(px, Math.min(py, -0.6), cz + mb.oz), Q.setFromEuler(E), S.setScalar(mb.sc)));
-      if (s.glow) s.light.position.set(cx, cy, cz + 2);
+      if (s.glow && s.anchor) { s.anchor.x = cx; s.anchor.y = cy; s.anchor.z = cz + 2; }
     }
     fish.instanceMatrix.needsUpdate = true;
 
@@ -188,10 +198,7 @@ export function buildLife(scene, level) {
     snowGeo.attributes.position.needsUpdate = true;
 
     stepPool(bubbles, dt, t, true);
-    stepPool(sparks, dt, t, false);
-    // Vents keep bubbling.
     for (const v of level.vents) if (v.y1 < 0 && Math.random() < dt * 30) life.bubble(v.x0 + Math.random() * (v.x1 - v.x0), v.y0 + 0.3, 1, 0.2);
-    // The wreck leaks a thin chain of bubbles.
     if (Math.random() < dt * 3) life.bubble(281 + Math.random() * 6, -16.5, 1, 0.5);
 
     rayMat.uniforms.uTime.value = t;

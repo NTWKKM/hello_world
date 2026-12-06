@@ -31,47 +31,64 @@ function instanced(geo, mat, items, scene, { shadow = true } = {}) {
   return im;
 }
 
-export function buildProps(scene, level, bedAt) {
+export function buildProps(scene, level, bedAt, env) {
   const r = rng(11);
-  const out = { anim: [] };
+  const out = { anim: [], seaAnim: [] };
   const wood = lit({ map: woodTex, color: 0xffffff, roughness: 0.9 });
 
-  // ---- lighthouse -------------------------------------------------------------
+  // ---- Journey Sandstone Beacon Obelisk & Sanctuary Ruins (replaces literal lighthouse/cottage) ----
   {
-    const pts = [];
-    for (let i = 0; i <= 12; i++) { const y = i * 1.2; pts.push(new THREE.Vector2(2.1 - i * 0.07, y)); }
-    const tower = new THREE.LatheGeometry(pts, 20);
-    const p = tower.attributes.position, col = [];
-    for (let i = 0; i < p.count; i++) { C.set(Math.floor(p.getY(i) / 2.4) % 2 ? 0xc8433a : 0xf2ede2); col.push(C.r, C.g, C.b); }
-    tower.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    const stone = lit({ color: 0xd8b48e, roughness: 0.82 }, { caustics: false, rim: 0.36 });
+    const darkStone = lit({ color: 0x5c4a52, roughness: 0.86 }, { caustics: false, rim: 0.3 });
+    const runeGold = new THREE.MeshStandardMaterial({ color: 0xfff0c4, emissive: 0xffc668, emissiveIntensity: 2.2, roughness: 0.2 });
+    const clothMat = lit({ color: 0xc83a2e, emissive: 0x5a120a, emissiveIntensity: 0.25, roughness: 0.7, side: THREE.DoubleSide }, { sway: 0.85, caustics: false, rim: 0.45 });
+
     const lh = new THREE.Group();
-    const tm = new THREE.Mesh(tower, lit({ vertexColors: true, roughness: 0.7 }, { caustics: false }));
-    tm.castShadow = tm.receiveShadow = true;
-    const deck = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 1.9, 0.3, 20), lit({ color: 0x2f3336 }));
-    deck.position.y = 14.5;
-    const glass = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 1.6, 12), new THREE.MeshStandardMaterial({ color: 0xfff1c0, emissive: 0xffd27a, emissiveIntensity: 3 }));
-    glass.position.y = 15.4;
-    const roof = new THREE.Mesh(new THREE.ConeGeometry(1.5, 1.4, 12), lit({ color: 0x2f3336 }));
-    roof.position.y = 16.9;
-    const beamGeo = new THREE.ConeGeometry(4, 60, 24, 1, true).rotateZ(Math.PI / 2).translate(30, 0, 0);
+    // Sleek monolithic tapered sandstone obelisk
+    const obelisk = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 2.0, 15.6, 6).translate(0, 7.8, 0), stone);
+    obelisk.castShadow = obelisk.receiveShadow = true;
+    const band1 = new THREE.Mesh(new THREE.CylinderGeometry(1.42, 1.48, 0.32, 6), runeGold);
+    band1.position.y = 6.2;
+    const band2 = new THREE.Mesh(new THREE.CylinderGeometry(1.18, 1.24, 0.28, 6), runeGold);
+    band2.position.y = 10.6;
+    const crownRing = new THREE.Mesh(new THREE.TorusGeometry(2.1, 0.09, 10, 36), runeGold);
+    crownRing.position.y = 16.4;
+    const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.95, 0), runeGold);
+    orb.position.y = 16.4;
+    const beamGeo = new THREE.ConeGeometry(4.5, 68, 24, 1, true).rotateZ(Math.PI / 2).translate(34, 0, 0);
     const beamMat = new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
       vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
-      fragmentShader: 'varying vec3 vP; void main(){ float f = 1.0 - clamp(vP.x/60.0, 0.0, 1.0); gl_FragColor = vec4(vec3(1.0,0.86,0.55)*0.22*f*f, 1.0); }',
+      fragmentShader: 'varying vec3 vP; void main(){ float f = 1.0 - clamp(vP.x/68.0, 0.0, 1.0); gl_FragColor = vec4(vec3(1.0,0.84,0.52)*0.22*f*f, 1.0); }',
     });
     const beam = new THREE.Mesh(beamGeo, beamMat);
-    beam.position.y = 15.4;
-    lh.add(tm, deck, glass, roof, beam);
-    lh.position.set(-2, 6, -3.2);
+    beam.position.y = 16.4;
+    lh.add(obelisk, band1, band2, crownRing, orb, beam);
+    lh.position.set(-2, 6, -3.6);
     scene.add(lh);
-    out.anim.push((t) => { beam.rotation.y = t * 0.6; });
-    // Keeper's cottage
-    const hut = new THREE.Mesh(new THREE.BoxGeometry(4, 2.6, 3), lit({ color: 0xe6dccb }));
-    hut.position.set(-10, 7.3, -3.5);
-    const hr = new THREE.Mesh(new THREE.ConeGeometry(3.3, 1.8, 4).rotateY(Math.PI / 4), lit({ color: 0x5b6f86 }));
-    hr.position.set(-10, 9.5, -3.5);
-    hut.castShadow = hr.castShadow = true;
-    scene.add(hut, hr);
+    out.seaAnim.push((t) => {
+      beam.rotation.y = t * 0.45;
+      crownRing.rotation.set(Math.sin(t * 0.5) * 0.35, t * 0.6, 0);
+      orb.rotation.y = -t * 0.8;
+    });
+
+    // Abstract Ruined Sanctuary Arch & fluttering red Journey cloth ribbons (replaces cottage)
+    const arch = new THREE.Group();
+    const p1 = new THREE.Mesh(new THREE.BoxGeometry(0.85, 4.6, 1.1).translate(0, 2.3, 0), stone);
+    p1.position.set(-2.2, 0, 0);
+    const p2 = new THREE.Mesh(new THREE.BoxGeometry(0.85, 3.8, 1.1).translate(0, 1.9, 0), stone);
+    p2.position.set(2.2, 0, 0);
+    const topBar = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.65, 1.25), darkStone);
+    topBar.position.set(0, 4.5, 0);
+    topBar.rotation.z = -0.06;
+    const banner = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 3.4, 1, 10).translate(0, -1.7, 0), clothMat);
+    banner.position.set(-0.9, 4.2, 0.1);
+    const banner2 = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 2.6, 1, 8).translate(0, -1.3, 0), clothMat);
+    banner2.position.set(0.8, 4.0, -0.1);
+    arch.add(p1, p2, topBar, banner, banner2);
+    arch.position.set(-10, 6, -3.6);
+    arch.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    scene.add(arch);
   }
 
   // ---- pier: planks, posts, crates ------------------------------------------
@@ -103,7 +120,7 @@ export function buildProps(scene, level, bedAt) {
     flag.position.set(mast.position.x, 12.1, -0.7);
     mast.castShadow = basket.castShadow = true;
     scene.add(mast, basket, flag);
-    out.anim.push((t) => { flag.rotation.y = Math.sin(t * 3) * 0.3; flag.scale.y = 1 + Math.sin(t * 6) * 0.05; });
+    out.seaAnim.push((t) => { flag.rotation.y = Math.sin(t * 3) * 0.3; flag.scale.y = 1 + Math.sin(t * 6) * 0.05; });
     // A moored sailboat beside the pier.
     const boat = new THREE.Group();
     const hullShape = new THREE.Shape();
@@ -134,7 +151,7 @@ export function buildProps(scene, level, bedAt) {
       const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffe08a }));
       lamp.position.set(0, 1.85, -0.6);
       g.add(body, band, cage, lamp);
-      out.anim.push((t) => { lamp.visible = Math.sin(t * 3 + m.id) > -0.2; g.rotation.z = Math.sin(t * 1.3 + m.id) * 0.08; });
+      out.seaAnim.push((t) => { lamp.visible = Math.sin(t * 3 + m.id) > -0.2; g.rotation.z = Math.sin(t * 1.3 + m.id) * 0.08; });
     } else if (m.kind === 'turtle') {
       const shell = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), lit({ color: 0x5b7a3c, flatShading: true }));
       shell.scale.set(m.w / 2 + 0.1, 0.75, 1.3);
@@ -152,45 +169,40 @@ export function buildProps(scene, level, bedAt) {
         flips.push(f); g.add(f);
       }
       g.add(shell, belly, head);
-      out.anim.push((t) => {
+      out.seaAnim.push((t) => {
         flips.forEach((f, i) => { f.rotation.x = Math.sin(t * 3 + i * 1.6) * 0.5; });
         const dir = Math.sign(Math.sin((t / m.period) * Math.PI * 2)) || 1;
         g.scale.x = dir;
       });
     } else if (m.kind === 'jelly') {
-      const mat = new THREE.MeshStandardMaterial({ color: m.hue, emissive: m.hue, emissiveIntensity: 1.6, transparent: true, opacity: 0.72, roughness: 0.3, side: THREE.DoubleSide });
-      sea(mat, { caustics: false, absorb: 0.2 });
+      const mat = new THREE.MeshStandardMaterial({ color: m.hue, emissive: m.hue, emissiveIntensity: 1.5, transparent: true, opacity: 0.78, roughness: 0.22, metalness: 0.1, side: THREE.DoubleSide });
+      sea(mat, { caustics: false, absorb: 0.2, rim: 0.65 });
       const bell = new THREE.Mesh(new THREE.SphereGeometry(1.05, 22, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat);
       bell.position.y = -0.55;
       bell.scale.y = 0.75;
-      const core = new THREE.Mesh(new THREE.SphereGeometry(0.4, 12, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(m.hue).multiplyScalar(2.2) }));
+      const core = new THREE.Mesh(new THREE.SphereGeometry(0.4, 12, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(m.hue).multiplyScalar(2.0), toneMapped: false }));
       core.position.y = -0.35;
+      // Glowing 3D tapered tendrils instead of 1px lines
       const tent = [];
-      const tmat = new THREE.LineBasicMaterial({ color: m.hue, transparent: true, opacity: 0.8 });
-      for (let k = 0; k < 9; k++) {
-        const pts = new Float32Array(14 * 3);
-        const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pts, 3));
-        const line = new THREE.Line(geo, tmat);
-        const a = (k / 9) * Math.PI * 2;
-        line.userData = { ox: Math.cos(a) * 0.75, oz: Math.sin(a) * 0.75 };
-        tent.push(line); g.add(line);
+      const tmat = new THREE.MeshBasicMaterial({ color: m.hue, transparent: true, opacity: 0.68, blending: THREE.AdditiveBlending, depthWrite: false });
+      const tGeo = new THREE.CylinderGeometry(0.042, 0.008, 3.1, 5, 1).translate(0, -1.55, 0);
+      for (let k = 0; k < 7; k++) {
+        const a = (k / 7) * Math.PI * 2;
+        const tMesh = new THREE.Mesh(tGeo, tmat);
+        tMesh.position.set(Math.cos(a) * 0.68, -0.6, Math.sin(a) * 0.68);
+        tMesh.userData = { ph: a * 2 + m.phase };
+        tent.push(tMesh); g.add(tMesh);
       }
-      const glow = new THREE.PointLight(m.hue, 6, 9, 1.6);
-      glow.position.y = -0.5;
-      g.add(bell, core, glow);
+      if (env) env.addLightAnchor({ x: m.x, y: m.y - 0.5, z: 1.2, color: m.hue, intensity: 14, distance: 12, pulse: 2.2, pulseAmp: 3 });
+      g.add(bell, core);
       m.squash = 0;
-      out.anim.push((t, dt) => {
+      out.seaAnim.push((t, dt) => {
         m.squash = Math.max(0, (m.squash || 0) - dt * 2.5);
         const pulse = Math.sin(t * 2.2 + m.phase) * 0.06 - m.squash * 0.3;
         bell.scale.set(1 - pulse, 0.75 + pulse * 1.5, 1 - pulse);
-        for (const line of tent) {
-          const p = line.geometry.attributes.position;
-          for (let j = 0; j < 14; j++) {
-            const k = j / 13;
-            p.setXYZ(j, line.userData.ox * (1 - k * 0.3) + Math.sin(t * 2 + j * 0.5 + line.userData.oz * 3) * 0.25 * k,
-              -0.7 - k * 3.2, line.userData.oz * (1 - k * 0.3) + Math.cos(t * 1.7 + j * 0.4) * 0.2 * k);
-          }
-          p.needsUpdate = true;
+        for (const tm of tent) {
+          tm.rotation.z = Math.sin(t * 2.1 + tm.userData.ph) * 0.16;
+          tm.rotation.x = Math.cos(t * 1.7 + tm.userData.ph) * 0.12;
         }
       });
     }
@@ -226,11 +238,8 @@ export function buildProps(scene, level, bedAt) {
     cabin.position.set((cab.x0 + cab.x1) / 2, (cab.y0 + cab.y1) / 2, -0.6);
     cabin.castShadow = cabin.receiveShadow = true;
     scene.add(cabin);
-    // A lantern still burning in the cabin lights the deck.
-    const lantern = new THREE.PointLight(0xffb060, 40, 24, 1.3);
-    lantern.position.set((cab.x0 + cab.x1) / 2, cab.y1 + 1, 2);
-    scene.add(lantern);
-    out.anim.push((t) => { lantern.intensity = 36 + Math.sin(t * 7) * 3 + Math.sin(t * 13) * 2; });
+    // Pooled warm lantern light in the cabin
+    if (env) env.addLightAnchor({ x: (cab.x0 + cab.x1) / 2, y: cab.y1 + 1, z: 2, color: 0xffb060, intensity: 40, distance: 26, pulse: 7, pulseAmp: 4 });
     for (let i = 0; i < 3; i++) {
       const win = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.9), new THREE.MeshBasicMaterial({ color: 0xffc070 }));
       win.position.set(cab.x0 + 1 + i * 2, cab.y0 + 2, 1.42);
@@ -255,19 +264,18 @@ export function buildProps(scene, level, bedAt) {
       const p = sail.geometry.attributes.position;
       for (let k = 0; k < p.count; k++) if (p.getY(k) < -2.2 && r() < 0.5) p.setY(k, p.getY(k) + 1.2 * r());
       scene.add(sail);
-      out.anim.push((t) => { sail.rotation.x = Math.sin(t * 0.7 + i) * 0.12; });
+      out.seaAnim.push((t) => { sail.rotation.x = Math.sin(t * 0.7 + i) * 0.12; });
     });
-    // Hanging lanterns in front of the masts keep the wreck readable in the dark grotto.
+    // Hanging lanterns in front of the masts (using pooled light anchors)
     mastsX.forEach((mx, i) => {
-      const glass = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 1.5, 0.7) }));
+      const glass = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 1.5, 0.7), toneMapped: false }));
       const y = yards[i].y - 0.9;
       glass.position.set(mx + 0.9, y, 0.9);
       const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.75, 4), wood);
       rope.position.set(mx + 0.9, y + 0.48, 0.9);
-      const l = new THREE.PointLight(0xffb468, 28, 22, 1.2);
-      l.position.set(mx + 0.9, y - 0.2, 2.2);
-      scene.add(glass, rope, l);
-      out.anim.push((t) => { glass.position.x = mx + 0.9 + Math.sin(t * 0.9 + i) * 0.1; l.intensity = 26 + Math.sin(t * 9 + i * 3) * 2; });
+      scene.add(glass, rope);
+      if (env) env.addLightAnchor({ x: mx + 0.9, y: y - 0.2, z: 2.2, color: 0xffb468, intensity: 30, distance: 24, pulse: 9, pulseAmp: 3 });
+      out.seaAnim.push((t) => { glass.position.x = mx + 0.9 + Math.sin(t * 0.9 + i) * 0.1; });
     });
     // A broken third mast lying across the sand.
     const broken = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.3, 12, 8), wood);
@@ -364,22 +372,24 @@ export function buildProps(scene, level, bedAt) {
     instanced(tube, glowMat, lists.glow, scene, { shadow: false });
   }
 
-  // ---- pearls -----------------------------------------------------------------------
+  // ---- pearls (instanced nacre spheres + single instanced glow halo mesh) -------------
   {
     const geo = new THREE.SphereGeometry(0.28, 16, 12);
-    const mat = new THREE.MeshStandardMaterial({ color: 0xfff6f0, emissive: 0xffe6f2, emissiveIntensity: 1.6, roughness: 0.15, metalness: 0.3 });
-    sea(mat, { caustics: false, absorb: 0.1 });
+    const mat = new THREE.MeshStandardMaterial({ color: 0xfff8f4, emissive: 0xffe0f0, emissiveIntensity: 1.5, roughness: 0.12, metalness: 0.45 });
+    sea(mat, { caustics: false, absorb: 0.1, rim: 0.6 });
     const im = new THREE.InstancedMesh(geo, mat, PEARLS.length);
     im.frustumCulled = false;
     scene.add(im);
-    const halo = canvasTex(64, 64, (c) => {
-      const g = c.createRadialGradient(32, 32, 0, 32, 32, 32);
-      g.addColorStop(0, 'rgba(255,240,250,0.9)'); g.addColorStop(0.3, 'rgba(255,220,240,0.3)'); g.addColorStop(1, 'rgba(255,220,240,0)');
-      c.fillStyle = g; c.fillRect(0, 0, 64, 64);
+
+    const haloGeo = new THREE.SphereGeometry(0.62, 12, 8);
+    const haloMat = new THREE.MeshBasicMaterial({
+      color: 0xffd8ec, transparent: true, opacity: 0.24, depthWrite: false, blending: THREE.AdditiveBlending,
     });
-    const haloMat = new THREE.SpriteMaterial({ map: halo, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
-    const halos = PEARLS.map(([x, y]) => { const s = new THREE.Sprite(haloMat); s.position.set(x, y, 0); s.scale.setScalar(1.6); scene.add(s); return s; });
-    out.pearls = { im, halos, taken: new Set(), pop: new Map() };
+    const haloIM = new THREE.InstancedMesh(haloGeo, haloMat, PEARLS.length);
+    haloIM.frustumCulled = false;
+    scene.add(haloIM);
+
+    out.pearls = { im, haloIM, taken: new Set(), pop: new Map() };
     out.anim.push((t, dt) => {
       PEARLS.forEach(([x, y], i) => {
         let s = out.pearls.taken.has(i) ? 0 : 1;
@@ -391,11 +401,11 @@ export function buildProps(scene, level, bedAt) {
         }
         const yy = y + Math.sin(t * 2 + i) * 0.12;
         im.setMatrixAt(i, M4.compose(V.set(x, yy, 0), Q.setFromEuler(E.set(0, t + i, 0)), S.setScalar(s)));
-        halos[i].visible = s > 0;
-        halos[i].position.y = yy;
-        halos[i].scale.setScalar(1.4 + Math.sin(t * 3 + i) * 0.2);
+        const hs = s > 0 ? s * (1.0 + Math.sin(t * 3 + i) * 0.14) : 0;
+        haloIM.setMatrixAt(i, M4.compose(V.set(x, yy, 0), Q.identity(), S.setScalar(hs)));
       });
       im.instanceMatrix.needsUpdate = true;
+      haloIM.instanceMatrix.needsUpdate = true;
     });
   }
 
@@ -454,32 +464,45 @@ export function buildProps(scene, level, bedAt) {
       pl.position.set(Math.cos(a) * 6.5, 2.5 + (i % 2), Math.sin(a) * 3 - 2.5);
       pillars.push(pl);
     }
-    const light = new THREE.PointLight(0xffd8f0, 26, 30, 1.2);
-    light.position.y = 4.4;
-    g.add(ring, pearl, light, ...pillars);
+    if (env) env.addLightAnchor({ x: SHRINE.x, y: SHRINE.y + 4.4, z: 1.5, color: 0xffd8f0, intensity: 36, distance: 32, pulse: 2.0, pulseAmp: 5 });
+    g.add(ring, pearl, ...pillars);
     g.position.set(SHRINE.x, SHRINE.y, -0.5);
     scene.add(g);
     out.shrine = { g, ring, pearl };
-    out.anim.push((t) => { ring.rotation.y = t * 0.6; ring.rotation.x = Math.sin(t * 0.4) * 0.3; pearl.position.y = 4.4 + Math.sin(t * 1.3) * 0.25; });
+    out.seaAnim.push((t) => { ring.rotation.y = t * 0.6; ring.rotation.x = Math.sin(t * 0.4) * 0.3; pearl.position.y = 4.4 + Math.sin(t * 1.3) * 0.25; });
   }
 
-  // ---- signs ------------------------------------------------------------------------
-  const sign = (x, y, text) => {
-    const tex = canvasTex(256, 128, (c, w, h) => {
-      c.fillStyle = '#6b4a2e'; c.fillRect(0, 0, w, h);
-      c.strokeStyle = '#3b2616'; c.lineWidth = 8; c.strokeRect(4, 4, w - 8, h - 8);
-      c.fillStyle = '#f3e6cc'; c.font = 'bold 34px ui-monospace, Menlo, monospace'; c.textAlign = 'center'; c.textBaseline = 'middle';
-      text.split('\n').forEach((ln, i, a) => c.fillText(ln, w / 2, h / 2 + (i - (a.length - 1) / 2) * 38));
+  // ---- Journey Rune Stele Monoliths (abstract glowing directional glyphs, no English text) ----
+  const runeStele = (x, y, dir) => {
+    const tex = canvasTex(128, 256, (c, w, h) => {
+      c.fillStyle = '#4c3e44'; c.fillRect(0, 0, w, h);
+      c.strokeStyle = '#ffdf9a'; c.lineWidth = 5; c.lineCap = 'round'; c.lineJoin = 'round';
+      // Sacred circle + geometric chevron pointing right or down
+      c.beginPath(); c.arc(w / 2, h * 0.34, 26, 0, Math.PI * 2); c.stroke();
+      c.beginPath();
+      if (dir === 'right') {
+        c.moveTo(w * 0.34, h * 0.56); c.lineTo(w * 0.66, h * 0.68); c.lineTo(w * 0.34, h * 0.80);
+      } else {
+        c.moveTo(w * 0.30, h * 0.56); c.lineTo(w * 0.50, h * 0.78); c.lineTo(w * 0.70, h * 0.56);
+      }
+      c.stroke();
     });
-    const board = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 0.9), lit({ map: tex }, { caustics: false }));
-    board.position.set(x, y + 1.5, -1.2);
-    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 1.6, 6), wood);
-    post.position.set(x, y + 0.8, -1.25);
-    scene.add(board, post);
+    const mat = lit({ map: tex, emissive: 0xffc870, emissiveMap: tex, emissiveIntensity: 0.55, roughness: 0.82 }, { caustics: false, rim: 0.35 });
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(0.95, 2.2, 0.36), mat);
+    slab.position.set(x, y + 1.05, -1.3);
+    slab.castShadow = slab.receiveShadow = true;
+    scene.add(slab);
   };
-  sign(10.5, 6, 'TO THE\nSEA  →');
-  sign(96.5, 2.4, 'DIVE ↓');
-  sign(258, -8, 'WRECK ↓');
+  runeStele(10.5, 6, 'right');
+  runeStele(96.5, 2.4, 'down');
+  runeStele(258, -8, 'down');
+
+  out.update = (t, dt, cam) => {
+    for (const fn of out.anim) fn(t, dt);
+    if (!cam || cam.position.y < 58) {
+      for (const fn of out.seaAnim) fn(t, dt);
+    }
+  };
 
   return out;
 }

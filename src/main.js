@@ -19,7 +19,7 @@ const touch = matchMedia('(pointer:coarse)').matches;
 
 // ---- save ----------------------------------------------------------------------
 const KEY = 'hello_world.tide';
-const EMPTY = { shell: 0, pearls: [], time: 0, done: false, best: null };
+const EMPTY = { shell: 0, pearls: [], time: 0, done: false, best: null, mc: 'classic' };
 const save = { ...structuredClone(EMPTY) };
 try { Object.assign(save, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { /* private mode */ }
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* private mode */ } };
@@ -43,12 +43,12 @@ $('game').appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, 0.1, 2000);
 const level = buildLevel();
-const env = buildEnv(scene);
+const env = buildEnv(scene, renderer);
 const { bedAt } = buildTerrain(scene, level);
-const props = buildProps(scene, level, bedAt);
-const life = buildLife(scene, level);
-const realms = buildRealms(scene, level, props);
-const hero = await buildHero(scene);
+const props = buildProps(scene, level, bedAt, env);
+const life = buildLife(scene, level, env);
+const realms = buildRealms(scene, level, props, env);
+const hero = await buildHero(scene, save.mc || 'classic');
 const post = buildPost(renderer, scene, camera);
 
 const fitCamera = () => {
@@ -64,7 +64,11 @@ fitCamera();
 
 // ---- state ---------------------------------------------------------------------
 const spawnAt = (i) => (i > 0 ? { x: SHELLS[i][0], y: SHELLS[i][1] } : SPAWN);
-let body = makeBody(spawnAt(save.shell).x, spawnAt(save.shell).y);
+const atParam = new URLSearchParams(location.search).get('at');
+const startPos = atParam && /^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/.test(atParam)
+  ? (() => { const [x, y] = atParam.split(',').map(Number); return { x, y }; })()
+  : spawnAt(save.shell);
+let body = makeBody(startPos.x, startPos.y);
 const taken = props.pearls.taken;
 for (const i of save.pearls) taken.add(i);
 props.shells.forEach((s, i) => { s.on = i <= save.shell; s.open = s.on ? 1 : 0; });
@@ -74,25 +78,36 @@ let t = 0, acc = 0, last = performance.now(), zone = null, ending = 0, finished 
 let flash = 0, morph = 0;
 hero.setLook(lookAt(body.x));
 const camPos = new THREE.Vector3(body.x, body.y + 2, 18), look = new THREE.Vector3(body.x, body.y, 0);
+const camGoal = new THREE.Vector3(), lookGoal = new THREE.Vector3();
 camera.position.copy(camPos);
 
 // ---- HUD -----------------------------------------------------------------------
+const fmtTime = (sec) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
+const updateFormBadge = (name) => {
+  const L = LOOKS[name] || LOOKS.sea;
+  $('formName').textContent = L.name;
+  const hex = `#${L.aura.toString(16).padStart(6, '0')}`;
+  $('formOrb').style.background = hex;
+  $('formOrb').style.boxShadow = `0 0 10px ${hex}`;
+};
+updateFormBadge(hero.look);
+
 let hudTimer = 0, hintTimer = 0;
 function banner(z) {
   $('zone').textContent = z.name; $('zonesub').textContent = z.sub;
-  $('zone').style.opacity = $('zonesub').style.opacity = 1;
+  $('zone').classList.add('on'); $('zonesub').classList.add('on');
   clearTimeout(hudTimer);
-  hudTimer = setTimeout(() => { $('zone').style.opacity = $('zonesub').style.opacity = 0; }, 3800);
+  hudTimer = setTimeout(() => { $('zone').classList.remove('on'); $('zonesub').classList.remove('on'); }, 3800);
 }
 function hint(text, ms = 3200) {
-  $('hint').textContent = text; $('hint').style.opacity = 1;
+  $('hint').textContent = text; $('hint').classList.add('on');
   clearTimeout(hintTimer);
-  hintTimer = setTimeout(() => { $('hint').style.opacity = 0; }, ms);
+  hintTimer = setTimeout(() => { $('hint').classList.remove('on'); }, ms);
 }
 function hud() {
   $('pearls').textContent = `${taken.size} / ${PEARLS.length}`;
-  const m = Math.floor(save.time / 60), s = Math.floor(save.time % 60);
-  $('clock').textContent = `${m}:${String(s).padStart(2, '0')}`;
+  $('clock').textContent = fmtTime(save.time);
+  $('best').textContent = save.best != null ? `· Best ${fmtTime(save.best)}` : '';
   const dots = $('strokes').children;
   for (let i = 0; i < dots.length; i++) dots[i].classList.toggle('off', i >= body.strokes);
   $('strokes').style.opacity = body.water && !body.float ? 1 : 0;
@@ -130,33 +145,63 @@ function finish() {
   save.done = true;
   save.best = save.best == null ? save.time : Math.min(save.best, save.time);
   store();
-  const m = Math.floor(save.time / 60), s = Math.floor(save.time % 60);
-  $('endstats').textContent = `${taken.size} of ${PEARLS.length} pearls · ${m}:${String(s).padStart(2, '0')}`;
+  $('endstats').textContent = `${taken.size} of ${PEARLS.length} pearls · ${fmtTime(save.time)} · Best ${fmtTime(save.best)}`;
 }
 
-// Modal completion dialog: while open, everything else on the page is inert, so Tab stays inside #end.
+const endDialog = $('end');
+const resetDialog = $('confirmReset');
 function showEnd(open) {
-  const end = $('end');
-  for (const el of document.body.children) if (el !== end && el.tagName !== 'SCRIPT') el.inert = open;
-  end.inert = !open;
-  end.classList.toggle('on', open);
+  if (open && !endDialog.open) endDialog.showModal();
+  else if (!open && endDialog.open) endDialog.close();
 }
 
 function startOver() {
-  Object.assign(save, structuredClone(EMPTY), { best: save.best });
+  Object.assign(save, structuredClone(EMPTY), { best: save.best, mc: save.mc || 'classic' });
   store();
   taken.clear();
   props.shells.forEach((s, i) => { s.on = i === 0; });
   body = makeBody(SPAWN.x, SPAWN.y);
   ending = 0; finished = false; flash = 0; morph = 0;
   hero.setLook('sea');
+  updateFormBadge('sea');
+  hintsShown.clear();
+  clearTimeout(hintTimer);
+  $('hint').classList.remove('on');
   realms.snap();
   showEnd(false);
   renderer.domElement.focus();   // hand the keyboard back to the game
   zone = null;
 }
-$('again').onclick = startOver;
-$('reset').onclick = () => { if (confirm('Start the dive over? Pearls and shells are cleared.')) startOver(); };
+endDialog.addEventListener('close', () => {
+  const val = endDialog.returnValue;
+  endDialog.returnValue = '';
+  if (val === 'again') startOver();
+});
+resetDialog.addEventListener('close', () => {
+  const val = resetDialog.returnValue;
+  resetDialog.returnValue = '';
+  if (val === 'confirm') startOver();
+  else renderer.domElement.focus();
+});
+const updateMcButton = () => {
+  $('mcToggle').textContent = hero.style === 'classic' ? 'MC: Classic' : 'MC: Nomad';
+};
+updateMcButton();
+const toggleMc = () => {
+  const next = hero.style === 'classic' ? 'nomad' : 'classic';
+  hero.setStyle(next);
+  save.mc = next;
+  store();
+  updateMcButton();
+  realms.burst(body.x, body.y + 1, LOOKS[hero.look].aura, 32);
+  renderer.domElement.focus();
+};
+$('mcToggle').onclick = toggleMc;
+addEventListener('keydown', (e) => {
+  if (e.code === 'KeyC' && !e.repeat && !resetDialog.open && !endDialog.open) toggleMc();
+});
+
+$('reset').onclick = () => { if (!resetDialog.open) resetDialog.showModal(); };
 
 // ---- respawns --------------------------------------------------
 function respawn() {
@@ -173,8 +218,9 @@ function frame(now) {
   const dt = Math.min((now - last) / 1000, 0.05);
   last = now;
   const inp = readInput();
-  if (ending || morph > 0) { consumeJump(); for (const k of ['left', 'right', 'down', 'jump', 'jumpPressed']) inp[k] = false; }
-  if (inp.menuPressed && !ending) $('reset').click();
+  const paused = resetDialog.open || endDialog.open;
+  if (paused || ending || morph > 0) { consumeJump(); for (const k of ['left', 'right', 'down', 'jump', 'jumpPressed']) inp[k] = false; }
+  if (inp.menuPressed && !ending && !paused) $('reset').click();
 
   acc += dt;
   // step() clears events every substep, so a lava touch is kept for the frame here.
@@ -217,21 +263,19 @@ function frame(now) {
   // Lava and the void below the realms send the player back to the last shell.
   if (!ending && (burned || (body.x > REALM_X && body.y < VOID_Y))) respawn();
 
-  // Crossing into another look (another character art) plays the transformation.
+  // Crossing into another look plays the 3D transformation.
   const f = lookAt(body.x);
   if (f !== hero.look && morph <= 0) {
     morph = 1.1;
     hero.morph(f);
+    updateFormBadge(f);
     realms.burst(body.x, body.y + 1, LOOKS[f].aura, 70);
     hint(FORM_HINT[f], 5200);
   }
   if (morph > 0) { morph -= dt; body.vx *= Math.exp(-dt * 10); }
   if (ending) {
     ending += dt;
-    if (ending > 2.6 && !$('end').classList.contains('on')) {
-      showEnd(true);
-      $('again').focus();
-    }
+    if (ending > 2.6 && !endDialog.open) showEnd(true);
     if (Math.random() < dt * 20) life.sparkle(CROWN.x + (Math.random() - 0.5) * 6, CROWN.y + 3 + Math.random() * 3, 2);
   }
 
@@ -250,37 +294,45 @@ function frame(now) {
   const hollow = Math.max(0, Math.min(1, (body.x - 606) / 8, (752 - body.x) / 8));
   const dist = (body.water ? 19 : 17.5) + hollow * 4;
   let camY = body.y + 2.8 - hollow * 2.2;
-  if (body.water && !body.float) camY = Math.min(body.y + 2.4, -1.8);
-  else if (body.float || (camY > -1.8 && camY < 2.5 && body.x > 44)) camY = Math.max(camY, 4.2);
+  // Smooth continuous waterline framing (avoids abrupt 6m vertical jumps on dive/surface)
+  if (body.x > 44 && body.y < 3.5) {
+    const subK = Math.max(0, Math.min(1, (-body.y - 0.5) / 2.2));
+    const aboveY = Math.max(camY, 3.8);
+    const underY = Math.min(body.y + 2.3, -1.8);
+    camY = aboveY * (1 - subK) + underY * subK;
+  }
   // Follow tighter when moving fast (the Lightwell ride), so the player stays in frame.
   const follow = 3.2 + Math.min(6, Math.abs(body.vy) * 0.25);
-  camPos.lerp(new THREE.Vector3(body.x + lead, camY, dist), 1 - Math.exp(-dt * follow));
-  look.lerp(new THREE.Vector3(body.x + lead * 0.8, body.y + 0.4 - hollow * 3, 0), 1 - Math.exp(-dt * (follow + 0.8)));
+  camGoal.set(body.x + lead, camY, dist);
+  lookGoal.set(body.x + lead * 0.8, body.y + 0.4 - hollow * 3, 0);
+  camPos.lerp(camGoal, 1 - Math.exp(-dt * follow));
+  look.lerp(lookGoal, 1 - Math.exp(-dt * (follow + 0.8)));
   camera.position.copy(camPos);
   camera.lookAt(look);
 
   // World animation.
   U.uTime.value = t;
   hero.update(body, t, dt);
-  env.update(t, camera, { x: body.x, y: body.y });
+  env.update(t, dt, camera, { x: body.x, y: body.y });
   realms.update(t, dt, camera, { x: body.x, y: body.y }, env, renderer);
   for (const m of props.movers) {
     m.g.position.set(m.m.cx, m.m.top, m.m.kind === 'buoy' ? -0.3 : 0);
   }
-  props.boat.position.y = Math.sin(t * 1.2) * 0.25 + 0.1;
-  props.boat.rotation.z = Math.sin(t * 0.9) * 0.05;
-  for (const fn of props.anim) fn(t, dt);
+  if (camera.position.y < 58) {
+    props.boat.position.y = Math.sin(t * 1.2) * 0.25 + 0.1;
+    props.boat.rotation.z = Math.sin(t * 0.9) * 0.05;
+  }
+  props.update(t, dt, camera);
   life.update(t, dt, camera, body);
 
   const under = camera.position.y < 0 ? 1 : 0;
   post.wobble.uniforms.uUnder.value += (under - post.wobble.uniforms.uUnder.value) * Math.min(1, dt * 3);
   post.wobble.uniforms.uTime.value = t;
+  post.wobble.uniforms.uGrade.value.copy(realms.grade);
   flash = Math.max(0, flash - dt * 0.9);
   const endFlash = ending ? Math.max(0, Math.sin(Math.min(ending, 2.6) / 2.6 * Math.PI)) * 0.8 : 0;
   post.wobble.uniforms.uFlash.value = Math.max(endFlash, Math.min(1, flash));
-  post.bloom.strength = 0.35 + Math.min(0.55, Math.max(0, -body.y) / 50) + realms.bloom;
-  const w8 = realms.weights;
-  post.pixel.uniforms.uW.value.set(w8.sky, w8.ember, w8.frost, w8.crown);
+  post.bloom.strength = 0.34 + Math.min(0.42, Math.max(0, -body.y) / 55) + realms.bloom;
   hud();
   post.composer.render();
   requestAnimationFrame(frame);
@@ -288,7 +340,9 @@ function frame(now) {
 
 if (!save.shell && !save.pearls.length) hint(touch ? 'Walk right, toward the sea.' : '← → / A D move · Space jump (twice in the air) · S drop · R restart', 7000);
 else if (hero.look !== 'sea') hint(FORM_HINT[hero.look], 6000);
-$('loading').remove();
+const loader = $('loading');
+loader.classList.add('out');
+setTimeout(() => loader.remove(), 700);
 requestAnimationFrame(frame);
 
 // Debug handle for the console and automated checks.
