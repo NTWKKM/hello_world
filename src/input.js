@@ -1,44 +1,128 @@
-// Keyboard, on-screen pad and gamepad merged into one state, with "pressed this frame" edges.
-const keys = new Set();
-const pad = {};
-const JUMP = ['Space', 'KeyW', 'ArrowUp', 'KeyZ', 'KeyK'];
-
-addEventListener('keydown', (e) => {
-  if (e.target instanceof HTMLInputElement) return;
-  if (e.code === 'Space' && e.target instanceof Element && e.target.closest('dialog')) return;
-  keys.add(e.code);
-  if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
-});
-addEventListener('keyup', (e) => keys.delete(e.code));
-addEventListener('blur', () => { keys.clear(); for (const k in pad) pad[k] = false; });
-
-for (const b of document.querySelectorAll('#pad button')) {
-  const set = (v) => (e) => { e.preventDefault(); pad[b.dataset.k] = v; b.classList.toggle('on', v); };
-  b.addEventListener('pointerdown', set(true));
-  for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, set(false));
-}
-
-let prev = {};
-// A jump press stays pending until a fixed physics step consumes it, so a render frame
-// that runs zero steps (high refresh rate) does not drop the press.
-let jumpPending = false;
-export function consumeJump() { jumpPending = false; }
-
-export function readInput() {
-  const k = (...codes) => codes.some((c) => keys.has(c));
-  const gp = navigator.getGamepads?.().find(Boolean);
-  const ax = gp ? gp.axes[0] : 0, ay = gp ? gp.axes[1] : 0, btn = (i) => !!gp?.buttons[i]?.pressed;
-  const s = {
-    left: k('KeyA', 'ArrowLeft') || !!pad.left || ax < -0.4 || btn(14),
-    right: k('KeyD', 'ArrowRight') || !!pad.right || ax > 0.4 || btn(15),
-    down: k('KeyS', 'ArrowDown') || !!pad.down || ay > 0.5 || btn(13),
-    jump: k(...JUMP) || !!pad.jump || btn(0),
-    act: k('KeyE', 'Enter') || btn(3),
-    menu: k('Escape', 'KeyR') || btn(9),
+/**
+ * Unified input handler for Keyboard, Gamepad, and Touch buttons.
+ */
+export function createInput() {
+  const keys = new Set();
+  const touch = {
+    left: false,
+    right: false,
+    down: false,
+    jump: false,
+    dash: false,
   };
-  for (const n of ['jump', 'act', 'menu']) s[`${n}Pressed`] = s[n] && !prev[n];
-  prev = { jump: s.jump, act: s.act, menu: s.menu };
-  if (s.jumpPressed) jumpPending = true;
-  s.jumpPressed = jumpPending;
-  return s;
+
+  let prevJump = false;
+  let prevPause = false;
+  let prevRestart = false;
+
+  const onKeyDown = (e) => {
+    const code = e.code;
+    if (
+      code === 'ArrowLeft' ||
+      code === 'ArrowRight' ||
+      code === 'ArrowUp' ||
+      code === 'ArrowDown' ||
+      code === 'Space'
+    ) {
+      e.preventDefault();
+    }
+    keys.add(code);
+  };
+
+  const onKeyUp = (e) => {
+    keys.delete(e.code);
+  };
+
+  const onBlur = () => {
+    keys.clear();
+    touch.left = false;
+    touch.right = false;
+    touch.down = false;
+    touch.jump = false;
+    touch.dash = false;
+  };
+
+  window.addEventListener('keydown', onKeyDown, { passive: false });
+  window.addEventListener('keyup', onKeyUp);
+  window.addEventListener('blur', onBlur);
+
+  function bindTouchButton(el, action) {
+    if (!el) return;
+    const set = (val) => (e) => {
+      e.preventDefault();
+      touch[action] = val;
+      el.classList.toggle('active', val);
+    };
+    el.addEventListener('pointerdown', set(true), { passive: false });
+    el.addEventListener('pointerup', set(false), { passive: false });
+    el.addEventListener('pointercancel', set(false), { passive: false });
+    el.addEventListener('pointerleave', set(false), { passive: false });
+  }
+
+  function poll() {
+    let gpLeft = false;
+    let gpRight = false;
+    let gpDown = false;
+    let gpJump = false;
+    let gpDash = false;
+    let gpPause = false;
+
+    const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    for (const gp of pads) {
+      if (!gp) continue;
+      if (gp.axes[0] < -0.35 || gp.buttons[14]?.pressed) gpLeft = true;
+      if (gp.axes[0] > 0.35 || gp.buttons[15]?.pressed) gpRight = true;
+      if (gp.axes[1] > 0.5 || gp.buttons[13]?.pressed) gpDown = true;
+      if (gp.buttons[0]?.pressed || gp.buttons[1]?.pressed) gpJump = true;
+      if (gp.buttons[2]?.pressed || gp.buttons[5]?.pressed) gpDash = true;
+      if (gp.buttons[9]?.pressed) gpPause = true;
+    }
+
+    const left = keys.has('ArrowLeft') || keys.has('KeyA') || touch.left || gpLeft;
+    const right = keys.has('ArrowRight') || keys.has('KeyD') || touch.right || gpRight;
+    const down = keys.has('ArrowDown') || keys.has('KeyS') || touch.down || gpDown;
+    const jump =
+      keys.has('Space') ||
+      keys.has('KeyZ') ||
+      keys.has('ArrowUp') ||
+      keys.has('KeyW') ||
+      touch.jump ||
+      gpJump;
+    const dash =
+      keys.has('ShiftLeft') ||
+      keys.has('ShiftRight') ||
+      keys.has('KeyX') ||
+      touch.dash ||
+      gpDash;
+    const pause = keys.has('Escape') || keys.has('KeyP') || gpPause;
+    const restart = keys.has('KeyR');
+
+    const state = {
+      left,
+      right,
+      down,
+      jump,
+      jumpPressed: jump && !prevJump,
+      jumpReleased: !jump && prevJump,
+      dash,
+      pausePressed: pause && !prevPause,
+      restartPressed: restart && !prevRestart,
+    };
+
+    prevJump = jump;
+    prevPause = pause;
+    prevRestart = restart;
+
+    return state;
+  }
+
+  return {
+    poll,
+    bindTouchButton,
+    destroy() {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onBlur);
+    },
+  };
 }
