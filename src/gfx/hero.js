@@ -1,5 +1,5 @@
 // Dual-style Hero: switches live between 'classic' (the original pixel-art MC sprites)
-// and 'nomad' (the articulated 3D Journey-style cloaked traveler), both sharing all 5 forms.
+// and 'nomad' (the articulated 3D cloaked traveler), both sharing all six realm looks.
 import * as THREE from 'three';
 import { sea, canvasTex } from './sea.js';
 
@@ -11,28 +11,33 @@ const POSES = {
 };
 
 export const LOOKS = {
-  sea: {
-    name: 'Tidecaller', cloak: 0xc23428, trim: 0xffde8c, scarf: 0xe64e38, eyes: 0xfff8dc,
+  meadow: {
+    name: 'Wayfarer', cloak: 0xc23428, trim: 0xffde8c, scarf: 0xe64e38, eyes: 0xfff8dc,
     sheet: 'side', px: 2.1 / 96, top: 1.69, mode: 0, tint: 0xffffff,
-    acc: null, aura: 0xffd888, rate: 0, glow: 0x000000,
+    acc: null, aura: 0xffe080, rate: 0, glow: 0x000000,
   },
-  sky: {
-    name: 'Featherwake', cloak: 0xf4ede2, trim: 0xffcf70, scarf: 0xffe4a0, eyes: 0xfff8e2,
-    sheet: 'chibi', px: 0.033, top: 1.74, mode: 0, tint: 0xffffff,
-    acc: 'wings', aura: 0xffe4a0, rate: 12, glow: 0xffe4b8,
+  crystal: {
+    name: 'Crystalbearer', cloak: 0x2e4a8a, trim: 0xe8f4ff, scarf: 0x8ad8ff, eyes: 0xe6fbff,
+    sheet: 'top_down', px: 0.031, top: 1.7, mode: 0, tint: 0xe4f0ff,
+    acc: 'crown', aura: 0x9fe0ff, rate: 16, glow: 0x6a9cff,
   },
-  ember: {
-    name: 'Emberheart', cloak: 0x4a121c, trim: 0xff943c, scarf: 0xff6e24, eyes: 0xffe08a,
+  keep: {
+    name: 'Moonhunter', cloak: 0x4a121c, trim: 0xd8a848, scarf: 0xb01830, eyes: 0xffe08a,
     sheet: 'side', px: 2.1 / 96, top: 1.69, mode: 1, tint: 0xffffff,
-    acc: 'flame', aura: 0xff8a3a, rate: 24, glow: 0xff6a20,
+    acc: 'flame', aura: 0xff5a4a, rate: 18, glow: 0xb01830,
   },
-  frost: {
-    name: 'Frostbound', cloak: 0x3b5a82, trim: 0xd8f6ff, scarf: 0x8eeaff, eyes: 0xe6fbff,
-    sheet: 'top_down', px: 0.031, top: 1.7, mode: 0, tint: 0xe4f4ff,
-    acc: 'crown', aura: 0xbff4ff, rate: 16, glow: 0x7fd8ff,
+  hollow: {
+    name: 'Lanternkin', cloak: 0x2a3446, trim: 0xdce8ff, scarf: 0xc8d8f0, eyes: 0xffffff,
+    sheet: 'side', px: 2.1 / 96, top: 1.69, mode: 0, tint: 0xc8d2f0,
+    acc: null, aura: 0xdce8ff, rate: 10, glow: 0x8090c0,
   },
-  crown: {
-    name: 'Neon Wake', cloak: 0xfaf2e8, trim: 0x72f8e8, scarf: 0xffe09a, eyes: 0xffffff,
+  silk: {
+    name: 'Silkwing', cloak: 0xb3242e, trim: 0xf2c46a, scarf: 0xe8343c, eyes: 0xfff8e2,
+    sheet: 'chibi', px: 0.033, top: 1.74, mode: 0, tint: 0xffffff,
+    acc: 'wings', aura: 0xff8a7a, rate: 12, glow: 0xffb090,
+  },
+  time: {
+    name: 'Timeweaver', cloak: 0xfaf2e8, trim: 0x72f8e8, scarf: 0xffe09a, eyes: 0xffffff,
     sheet: 'side', px: 2.1 / 96, top: 1.69, mode: 2, tint: 0xffffff,
     acc: 'halo', aura: 0x8ef8ff, rate: 22, glow: 0xb080ff,
   },
@@ -253,7 +258,7 @@ export async function buildHero(scene, initialStyle = 'classic') {
   mesh.add(accAnchor);
 
   // ---- Form-Specific 3D Accessories -----------------------------------------------------
-  // 1. Featherwake: Sculpted 3D layered luminous wings
+  // 1. Silkwing: Sculpted 3D layered luminous wings
   const wings = new THREE.Group();
   wings.position.set(-0.18, 1.02, -0.08);
   const wingMat = sea(new THREE.MeshStandardMaterial({
@@ -278,7 +283,7 @@ export async function buildHero(scene, initialStyle = 'classic') {
   }
   accAnchor.add(wings);
 
-  // 2. Emberheart: Floating molten flame-crest shards
+  // 2. Moonhunter: Floating molten flame-crest shards
   const flame = new THREE.Group();
   flame.position.set(-0.08, 1.24, 0);
   const flameMat = new THREE.MeshBasicMaterial({ color: 0xff9438, toneMapped: false });
@@ -290,7 +295,7 @@ export async function buildHero(scene, initialStyle = 'classic') {
   }
   accAnchor.add(flame);
 
-  // 3. Frostbound: Faceted 3D ice-crystal crown
+  // 3. Crystalbearer: Faceted 3D ice-crystal crown
   const crown = new THREE.Group();
   crown.position.set(0, 1.66, 0);
   const iceMat = sea(new THREE.MeshStandardMaterial({
@@ -304,7 +309,7 @@ export async function buildHero(scene, initialStyle = 'classic') {
   }
   accAnchor.add(crown);
 
-  // 4. Neon Wake: Orbiting aurora prism halo
+  // 4. Timeweaver: Orbiting aurora prism halo
   const halo = new THREE.Mesh(
     new THREE.TorusGeometry(0.36, 0.028, 8, 32),
     new THREE.MeshBasicMaterial({ color: 0x8ef8ff, toneMapped: false }),
@@ -338,7 +343,7 @@ export async function buildHero(scene, initialStyle = 'classic') {
 
   // ---- Form, style & animation state ----------------------------------------------------
   let style = initialStyle === 'nomad' ? 'nomad' : 'classic';
-  let look = 'sea', L = LOOKS.sea, sheet = sheets.side, morph = 0, swapped = true, pending = 'sea';
+  let look = 'meadow', L = LOOKS.meadow, sheet = sheets.side, morph = 0, swapped = true, pending = 'meadow';
   let yaw = 0, runPhase = 0, clip = '', start = 0;
 
   const setStyle = (next) => {
@@ -376,7 +381,7 @@ export async function buildHero(scene, initialStyle = 'classic') {
     halo.visible = L.acc === 'halo';
     crown.position.y = L.top - 0.04;
   };
-  apply('sea');
+  apply('meadow');
 
   const play = (pose, t) => {
     const want = POSES[L.sheet][pose];
@@ -516,7 +521,7 @@ export async function buildHero(scene, initialStyle = 'classic') {
       }
 
       // Aura particle stream
-      pAcc += dt * L.rate * (look === 'sky' ? (b.glide || !b.ground ? 2 : 0.35) : 1);
+      pAcc += dt * L.rate * (look === 'silk' ? (b.glide || !b.ground ? 2 : 0.35) : 1);
       while (pAcc >= 1) {
         pAcc -= 1;
         const it = parts[pNext]; pNext = (pNext + 1) % N;
@@ -526,9 +531,9 @@ export async function buildHero(scene, initialStyle = 'classic') {
         it.z = 0.3 + (Math.random() - 0.5) * 0.5;
         it.t = 0;
         if (morph > 0) { it.vx = Math.cos(a) * 4; it.vy = Math.sin(a) * 4; it.life = 0.7; }
-        else if (look === 'ember') { it.vx = (Math.random() - 0.5) * 0.6; it.vy = 1.4 + Math.random() * 1.2; it.life = 0.9; }
-        else if (look === 'frost') { it.vx = (Math.random() - 0.5) * 0.4; it.vy = -0.5 - Math.random() * 0.5; it.life = 1.2; }
-        else if (look === 'crown') { it.vx = (Math.random() - 0.5) * 2.4; it.vy = 0.6 + (Math.random() - 0.5) * 1.8; it.life = 0.55; }
+        else if (look === 'keep') { it.vx = (Math.random() - 0.5) * 0.6; it.vy = 1.4 + Math.random() * 1.2; it.life = 0.9; }
+        else if (look === 'crystal') { it.vx = (Math.random() - 0.5) * 0.4; it.vy = -0.5 - Math.random() * 0.5; it.life = 1.2; }
+        else if (look === 'time') { it.vx = (Math.random() - 0.5) * 2.4; it.vy = 0.6 + (Math.random() - 0.5) * 1.8; it.life = 0.55; }
         else { it.vx = -b.facing * (1.5 + Math.random()) - b.vx * 0.2; it.vy = (Math.random() - 0.5) * 0.4; it.life = 0.7; }
       }
       for (let k = 0; k < N; k++) {
