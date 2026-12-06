@@ -1,5 +1,5 @@
 import { TILE_SIZE, aabbOverlap, getTileAt, isSolidTile, isOneWayTile } from './physics.js';
-import { PLAYER_CONFIG } from './player.js';
+import { PLAYER_CONFIG, getSlashHitbox, damagePlayer } from './player.js';
 
 export function parseLevel(levelDef) {
   const rows = levelDef.map;
@@ -47,11 +47,14 @@ export function parseLevel(levelDef) {
         cleanRow += '.';
       } else if (ch === 'E') {
         enemies.push({
+          id: `e_${r}_${c}`,
           x: wx + 2,
           y: wy + 4,
           w: 12,
           h: 12,
           vx: -36,
+          hp: 2,
+          hitTimer: 0,
           alive: true,
           squishTimer: 0,
           animTime: 0,
@@ -136,12 +139,37 @@ export function updateEntities(world, player, dt) {
   }
 
   // Patrol enemies
+  const slashBox = getSlashHitbox(player);
   for (const e of world.enemies) {
     if (!e.alive) {
       if (e.squishTimer > 0) e.squishTimer -= dt;
       continue;
     }
     e.animTime += dt;
+    if (e.hitTimer > 0) e.hitTimer = Math.max(0, e.hitTimer - dt);
+
+    // Needle slash vs enemy
+    if (slashBox && !player.slashHitIds.has(e.id) && aabbOverlap(slashBox, e)) {
+      player.slashHitIds.add(e.id);
+      e.hp = (e.hp ?? 2) - 1;
+      e.hitTimer = 0.14;
+      player.soul = Math.min(100, (player.soul || 0) + 18);
+      if (player.slashDir === 'down') {
+        player.vy = PLAYER_CONFIG.stompBounceVelocity;
+        player.canAirDash = true;
+      }
+      spawnParticles(world.particles, e.x + 6, e.y + 6, 10, '#f8fafc', 95, -45);
+      if (e.hp <= 0) {
+        e.alive = false;
+        e.squishTimer = 0.25;
+        events.push('stomp');
+        spawnParticles(world.particles, e.x + 6, e.y + 6, 12, '#86efac', 85, -55);
+      } else {
+        e.vx = player.facing * Math.abs(e.vx || 36);
+        events.push('slashHit');
+      }
+      continue;
+    }
 
     // Move horizontally and reverse on wall or ledge
     const nextX = e.x + e.vx * dt;
@@ -171,14 +199,16 @@ export function updateEntities(world, player, dt) {
         e.alive = false;
         e.squishTimer = 0.25;
         player.vy = PLAYER_CONFIG.stompBounceVelocity;
+        player.soul = Math.min(100, (player.soul || 0) + 15);
         player.scaleX = 1.2;
         player.scaleY = 0.8;
         events.push('stomp');
-        spawnParticles(world.particles, e.x + 6, e.y + 6, 10, '#ff6b6b', 80, -50);
+        spawnParticles(world.particles, e.x + 6, e.y + 6, 10, '#86efac', 80, -50);
       } else if (player.invulnTimer <= 0) {
-        player.dead = true;
-        player.state = 'dead';
-        events.push('die');
+        const knockDir = player.x < e.x ? -1 : 1;
+        damagePlayer(player, 1, knockDir);
+        if (player.dead) events.push('die');
+        else events.push('hurt');
       }
     }
   }

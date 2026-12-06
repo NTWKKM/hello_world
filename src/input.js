@@ -9,9 +9,13 @@ export function createInput() {
     down: false,
     jump: false,
     dash: false,
+    attack: false,
   };
 
   let prevJump = false;
+  let prevDash = false;
+  let prevAttack = false;
+  let prevMap = false;
   let prevPause = false;
   let prevRestart = false;
 
@@ -22,7 +26,8 @@ export function createInput() {
       code === 'ArrowRight' ||
       code === 'ArrowUp' ||
       code === 'ArrowDown' ||
-      code === 'Space'
+      code === 'Space' ||
+      code === 'Tab'
     ) {
       e.preventDefault();
     }
@@ -92,8 +97,15 @@ export function createInput() {
       keys.has('ShiftLeft') ||
       keys.has('ShiftRight') ||
       keys.has('KeyX') ||
+      keys.has('KeyK') ||
       touch.dash ||
       gpDash;
+    const attack =
+      keys.has('KeyJ') ||
+      keys.has('KeyC') ||
+      keys.has('KeyF') ||
+      touch.attack;
+    const map = keys.has('KeyM') || keys.has('Tab');
     const pause = keys.has('Escape') || keys.has('KeyP') || gpPause;
     const restart = keys.has('KeyR');
 
@@ -105,11 +117,18 @@ export function createInput() {
       jumpPressed: jump && !prevJump,
       jumpReleased: !jump && prevJump,
       dash,
+      dashPressed: dash && !prevDash,
+      attack,
+      attackPressed: attack && !prevAttack,
+      mapPressed: map && !prevMap,
       pausePressed: pause && !prevPause,
       restartPressed: restart && !prevRestart,
     };
 
     prevJump = jump;
+    prevDash = dash;
+    prevAttack = attack;
+    prevMap = map;
     prevPause = pause;
     prevRestart = restart;
 

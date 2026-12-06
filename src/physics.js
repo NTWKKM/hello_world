@@ -6,6 +6,7 @@ export const TILE = {
   ONE_WAY: '=',
   SPIKE: '^',
   BRIDGE: '-',
+  WATER: '~',
 };
 
 export function isSolidTile(ch) {
@@ -18,6 +19,10 @@ export function isOneWayTile(ch) {
 
 export function isHazardTile(ch) {
   return ch === TILE.SPIKE;
+}
+
+export function isWaterTile(ch) {
+  return ch === TILE.WATER;
 }
 
 export function getTileAt(grid, col, row) {
@@ -114,6 +119,11 @@ export function moveAndCollide(body, grid, dt) {
       }
     }
   }
+
+  // --- Water check ---
+  const centerCol = Math.floor((body.x + body.w * 0.5) / TILE_SIZE);
+  const midRow = Math.floor((body.y + body.h * 0.6) / TILE_SIZE);
+  result.inWater = isWaterTile(getTileAt(grid, centerCol, midRow));
 
   // --- Hazard check (inset hitbox for fair spike feel) ---
   const insetX = 3;

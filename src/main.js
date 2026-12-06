@@ -3,7 +3,14 @@ import { createInput } from './input.js';
 import { loadSpriteSheet, createSpriteAnimator, updateSpriteAnimator, drawSprite } from './sprite.js';
 import { createPlayer, resetPlayerTo, stepPlayer } from './player.js';
 import { parseLevel, updateEntities, spawnParticles } from './entities.js';
-import { VIEW_WIDTH, VIEW_HEIGHT, createCamera, updateCamera, triggerShake, renderWorld } from './world.js';
+import { VIEW_WIDTH, VIEW_HEIGHT, createCamera, updateCamera, triggerShake } from './world.js';
+import {
+  RENDER_SCALE,
+  renderPainterlyWorld,
+  renderPainterlyPlayer,
+  renderHud,
+  renderWorldMap,
+} from './renderer.js';
 import { loadSave, writeSave, recordLevelClear } from './save.js';
 import { createAudio } from './audio.js';
 
@@ -12,9 +19,9 @@ const FIXED_DT = 1 / 60;
 async function boot() {
   const canvas = document.getElementById('game-canvas');
   const ctx = canvas.getContext('2d');
-  canvas.width = VIEW_WIDTH;
-  canvas.height = VIEW_HEIGHT;
-  ctx.imageSmoothingEnabled = false;
+  canvas.width = VIEW_WIDTH * RENDER_SCALE;
+  canvas.height = VIEW_HEIGHT * RENDER_SCALE;
+  ctx.imageSmoothingEnabled = true;
 
   const hudLevel = document.getElementById('hud-level');
   const hudCoins = document.getElementById('hud-coins');
@@ -41,6 +48,7 @@ async function boot() {
   const anim = createSpriteAnimator(sheet);
 
   let scene = 'menu'; // menu | play | pause | clear
+  let mapOpen = false;
   let currentLevelIdx = 0;
   let world = null;
   let player = null;
@@ -54,9 +62,9 @@ async function boot() {
     const stage = document.getElementById('stage');
     const maxW = stage.clientWidth;
     const maxH = stage.clientHeight;
-    const scale = Math.max(1, Math.floor(Math.min(maxW / VIEW_WIDTH, maxH / VIEW_HEIGHT)));
-    canvas.style.width = `${VIEW_WIDTH * scale}px`;
-    canvas.style.height = `${VIEW_HEIGHT * scale}px`;
+    const scale = Math.min(maxW / VIEW_WIDTH, maxH / VIEW_HEIGHT);
+    canvas.style.width = `${Math.floor(VIEW_WIDTH * scale)}px`;
+    canvas.style.height = `${Math.floor(VIEW_HEIGHT * scale)}px`;
   }
   window.addEventListener('resize', resizeCanvas);
   resizeCanvas();
@@ -138,7 +146,18 @@ async function boot() {
 
     if (scene === 'play') {
       if (inp.pausePressed) {
-        setScene('pause');
+        if (mapOpen) {
+          mapOpen = false;
+        } else {
+          setScene('pause');
+        }
+        return;
+      }
+      if (inp.mapPressed) {
+        mapOpen = !mapOpen;
+        return;
+      }
+      if (mapOpen) {
         return;
       }
       if (inp.restartPressed) {
@@ -171,7 +190,21 @@ async function boot() {
           spawnParticles(world.particles, player.x + player.w * 0.5, player.y + player.h, 5, '#e2e8f0', 40, -15);
         } else if (ev === 'land') {
           audio.land();
-          spawnParticles(world.particles, player.x + player.w * 0.5, player.y + player.h, 6, '#cbd5e1', 50, -12);
+          spawnParticles(world.particles, player.x + player.w * 0.5, player.y + player.h, 6, '#a3e635', 50, -12);
+        } else if (ev === 'dash') {
+          audio.dash();
+          triggerShake(camera, 2, 0.08);
+          spawnParticles(world.particles, player.x + player.w * 0.5, player.y + player.h * 0.5, 8, '#f0f9ff', 85, -10);
+        } else if (ev === 'slash') {
+          audio.slash();
+        } else if (ev === 'splash') {
+          audio.splash();
+          spawnParticles(world.particles, player.x + player.w * 0.5, player.y + player.h, 10, '#a7f3d0', 70, -65);
+        } else if (ev === 'hurt') {
+          audio.hurt();
+          hitstopTimer = 0.06;
+          triggerShake(camera, 4, 0.16);
+          spawnParticles(world.particles, player.x + player.w * 0.5, player.y + player.h * 0.5, 10, '#fda4af', 85, -40);
         } else if (ev === 'die') {
           handlePlayerDeath();
         }
@@ -182,7 +215,15 @@ async function boot() {
         for (const ev of entityEvents) {
           if (ev === 'coin') audio.coin();
           else if (ev === 'checkpoint') audio.checkpoint();
-          else if (ev === 'stomp') {
+          else if (ev === 'slashHit') {
+            audio.stomp();
+            hitstopTimer = 0.04;
+            triggerShake(camera, 2.5, 0.1);
+          } else if (ev === 'hurt') {
+            audio.hurt();
+            hitstopTimer = 0.06;
+            triggerShake(camera, 4, 0.16);
+          } else if (ev === 'stomp') {
             audio.stomp();
             hitstopTimer = 0.05;
             triggerShake(camera, 3, 0.12);
@@ -212,32 +253,62 @@ async function boot() {
   }
 
   function draw() {
-    ctx.imageSmoothingEnabled = false;
+    ctx.save();
+    ctx.scale(RENDER_SCALE, RENDER_SCALE);
+    ctx.imageSmoothingEnabled = true;
+
     if (!world || !player || !camera) {
-      ctx.fillStyle = '#141926';
+      ctx.fillStyle = '#0b2218';
       ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
+      ctx.restore();
       return;
     }
 
-    renderWorld(ctx, world, camera, elapsed);
+    renderPainterlyWorld(ctx, world, camera, elapsed);
+    renderPainterlyPlayer(ctx, player, camera, elapsed);
 
-    if (!player.dead) {
-      const blink = player.invulnTimer > 0 && Math.floor(elapsed * 20) % 2 === 0;
-      if (!blink) {
-        drawSprite(
-          ctx,
-          anim,
-          player.x + player.w * 0.5,
-          player.y + player.h,
-          player.facing,
-          player.scaleX,
-          player.scaleY
-        );
-      }
+    const collected = world.coins.filter((c) => c.collected).length;
+    renderHud(ctx, player, world, collected);
+
+    if (mapOpen) {
+      renderWorldMap(ctx, LEVELS, currentLevelIdx, save, elapsed);
     }
 
     ctx.restore();
   }
+
+  // Debug / Cook harness hook for deterministic still capture
+  window.__MOSSVEIL_DEBUG__ = {
+    startLevel(idx) {
+      mapOpen = false;
+      startLevel(idx);
+    },
+    setShotState(opts = {}) {
+      if (opts.levelIdx !== undefined) {
+        mapOpen = false;
+        startLevel(opts.levelIdx);
+      }
+      if (opts.x !== undefined) player.x = opts.x;
+      if (opts.y !== undefined) player.y = opts.y;
+      if (opts.facing !== undefined) player.facing = opts.facing;
+      if (opts.dashTimer !== undefined) {
+        player.dashTimer = opts.dashTimer;
+        player.dashTrail = [
+          { x: player.x - player.facing * 14, y: player.y, facing: player.facing, life: 0.14, maxLife: 0.18 },
+          { x: player.x - player.facing * 26, y: player.y, facing: player.facing, life: 0.09, maxLife: 0.18 },
+        ];
+      }
+      if (opts.slashTimer !== undefined) {
+        player.slashTimer = opts.slashTimer;
+        player.slashDir = opts.slashDir || 'side';
+      }
+      if (opts.soul !== undefined) player.soul = opts.soul;
+      if (opts.mapOpen !== undefined) mapOpen = opts.mapOpen;
+      if (opts.camX !== undefined) camera.x = opts.camX;
+      if (opts.camY !== undefined) camera.y = opts.camY;
+      draw();
+    },
+  };
 
   // Register Service Worker for offline PWA
   if ('serviceWorker' in navigator) {
@@ -245,6 +316,28 @@ async function boot() {
   }
 
   setScene('menu');
+
+  // Support ?shot=S01..S04 for headless Cook still capture
+  const shotParam = new URLSearchParams(window.location.search).get('shot');
+  if (shotParam) {
+    document.querySelectorAll('#hud, #touch-controls, #menu-overlay, #pause-overlay, #clear-overlay').forEach((el) => {
+      el.style.display = 'none';
+    });
+    canvas.style.position = 'fixed';
+    canvas.style.inset = '0';
+    canvas.style.width = '100vw';
+    canvas.style.height = '100vh';
+    if (shotParam === 'S01') {
+      window.__MOSSVEIL_DEBUG__.setShotState({ levelIdx: 0, x: 168, y: 216, facing: 1, soul: 65, camX: 0, camY: 2 });
+    } else if (shotParam === 'S02') {
+      window.__MOSSVEIL_DEBUG__.setShotState({ levelIdx: 1, x: 175, y: 172, facing: 1, dashTimer: 0.12, slashTimer: 0.12, soul: 80, camX: 24, camY: 0 });
+    } else if (shotParam === 'S03') {
+      window.__MOSSVEIL_DEBUG__.setShotState({ levelIdx: 2, x: 140, y: 196, facing: 1, soul: 50, camX: 0, camY: 0 });
+    } else if (shotParam === 'S04') {
+      window.__MOSSVEIL_DEBUG__.setShotState({ levelIdx: 0, x: 168, y: 216, facing: 1, soul: 65, mapOpen: true, camX: 0, camY: 2 });
+    }
+    return; // Single deterministic frame for headless still capture
+  }
 
   let lastTime = performance.now();
   let acc = 0;

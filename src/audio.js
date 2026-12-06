@@ -62,6 +62,18 @@ export function createAudio(initialMuted = false) {
     die() {
       tone('sawtooth', 240, 60, 0.24, 0.12);
     },
+    hurt() {
+      tone('sawtooth', 190, 85, 0.14, 0.11);
+    },
+    dash() {
+      tone('triangle', 520, 180, 0.12, 0.1);
+    },
+    slash() {
+      tone('sine', 780, 260, 0.08, 0.09);
+    },
+    splash() {
+      tone('triangle', 280, 120, 0.14, 0.08);
+    },
     goal() {
       const notes = [523, 659, 784, 1046];
       notes.forEach((n, i) => {
