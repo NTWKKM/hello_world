@@ -295,7 +295,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
-if (!save.lantern && !save.gems.length) hint(touch ? 'Walk right. Six realms lie ahead.' : '← → / A D move · Space jump (twice in the air) · S + Space drop · C hero style · R restart', 7000);
+if (!save.lantern && !save.gems.length) hint(touch ? 'Walk right. Six realms lie ahead.' : '← → / A D move · Space jump · press Space again in the air · S + Space drop · C hero style · R restart', 7000);
 else if (hero.look !== 'meadow') hint(FORM_HINT[hero.look], 6000);
 const loader = $('loading');
 loader.classList.add('out');

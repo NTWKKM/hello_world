@@ -841,6 +841,17 @@ export function buildWorld(scene, renderer, level) {
         if (w.silk > 0.1 && rate(14 * w.silk)) fx.emit(x, y + 14, z, 1.2, -1.2, 5, 0xff5a5a, { sway: 1.2 });
         if (w.time > 0.1 && rate(14 * w.time)) fx.emit(x, y, z, Math.sin(t + x) * 0.8, Math.cos(t + x) * 0.8, 2.5, 0x8ef8ff);
       }
+      // Rising silk updraft columns within each vent's bounds.
+      for (const v of level.vents) {
+        if (cx > v.x0 - 30 && cx < v.x1 + 30 && rate(18)) {
+          const x = v.x0 + Math.random() * (v.x1 - v.x0);
+          const y = v.y0 + Math.random() * Math.max(1, (v.y1 - v.y0) * 0.6);
+          const z = -1.5 + Math.random() * 3;
+          const vy = 4.5 + Math.random() * 2.5;
+          const life = Math.min(2.4, Math.max(0.4, (v.y1 - y) / vy));
+          fx.emit(x, y, z, 0, vy, life, 0xffd0d8, { sway: 0.35 });
+        }
+      }
       // The swirl of the Gate.
       if (Math.abs(body.x - GATE.x) < 40 && rate(30)) {
         const a = Math.random() * Math.PI * 2;

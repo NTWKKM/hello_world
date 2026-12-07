@@ -120,7 +120,15 @@ while (body.x < GATE.x - 1 && hops < 400) {
   visited.add(key);
   hops++;
 }
-ok(!stuck, stuck ? `route stuck at x ${stuck.x.toFixed(1)}, y ${stuck.y.toFixed(1)}` : `route reaches the Gate in ${hops} hops, ${t.toFixed(0)} s of game time`);
+const reachedGate = body.x >= GATE.x - 1;
+ok(
+  !stuck && reachedGate,
+  stuck
+    ? `route stuck at x ${stuck.x.toFixed(1)}, y ${stuck.y.toFixed(1)}`
+    : !reachedGate
+      ? `route hit ${hops}-hop limit without reaching the Gate (x ${body.x.toFixed(1)}, y ${body.y.toFixed(1)})`
+      : `route reaches the Gate in ${hops} hops, ${t.toFixed(0)} s of game time`
+);
 
 process.exitCode = failed ? 1 : 0;
 console.log(failed ? `${failed} check(s) failed` : 'all checks passed');
