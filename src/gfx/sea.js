@@ -1,4 +1,4 @@
-// Shared look of the sea: per-fragment water fog, light absorption with depth, and caustics.
+// Shared shading: per-fragment air fog, rim light, glitter and the sky colour (sea features stay off above y = 0).
 // sea(material) patches a built-in three.js material so every object fogs the same way,
 // which lets the screen split cleanly at the waterline when the camera sits near the surface.
 import * as THREE from 'three';

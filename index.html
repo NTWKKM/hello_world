@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta name="description" content="Tidewake: a calm 3D platformer from a lighthouse bluff down through the sea, then up into the sky, through a fire mountain and across an aurora steppe.">
-<title>Tidewake — hello_world</title>
+<meta name="description" content="Realmwalker: a 2.5D platformer through six original realms: a sunny meadow, floating crystals, a gothic keep, a hushed cavern, a silk citadel and a clockwork gate.">
+<title>Realmwalker — hello_world</title>
 <link rel="icon" href="assets/sprites/hd/base.png">
 <script type="importmap">{"imports":{
   "three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
@@ -29,15 +29,12 @@ html,body{margin:0;height:100%;background:#06121c;overflow:hidden;touch-action:n
 #zonesub.on{opacity:.95}
 #stat{position:fixed;left:16px;top:max(14px,env(safe-area-inset-top));display:flex;flex-direction:column;gap:8px;pointer-events:none;z-index:2}
 .pill{display:inline-flex;align-items:center;gap:10px;padding:7px 14px;border-radius:999px;background:var(--glass);border:1px solid var(--glass-border);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 8px 24px rgba(0,8,16,.28);font-size:13px;line-height:1}
-.pearl-dot{display:inline-block;width:11px;height:11px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,#f8dce9 58%,#c99db8);box-shadow:0 0 10px rgba(255,224,240,.9)}
+.gem-dot{display:inline-block;width:10px;height:10px;transform:rotate(45deg);background:linear-gradient(135deg,#fff,#9fe8ff 55%,#b08cff);box-shadow:0 0 10px rgba(160,230,255,.9)}
 #clock,#best{color:var(--muted);font-variant-numeric:tabular-nums;font-weight:500}
 #best:empty{display:none}
 .sep{width:1px;height:12px;background:rgba(255,255,255,.18)}
 #formPill{gap:8px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#e8f6fb}
 #formOrb{width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--accent);transition:background .5s,box-shadow .5s}
-#strokes{display:flex;gap:6px;padding:0 4px;opacity:0;transition:opacity .3s}
-#strokes i{width:11px;height:11px;border-radius:50%;border:1.5px solid #dff7ff;box-sizing:border-box;background:rgba(160,242,255,.72);box-shadow:0 0 8px rgba(140,235,255,.55);transition:opacity .25s,transform .25s}
-#strokes i.off{opacity:.22;background:none;box-shadow:none;transform:scale(.85)}
 #hint{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(6px);max-width:min(90vw,540px);text-align:center;font-size:13.5px;letter-spacing:.02em;opacity:0;transition:opacity .4s ease,transform .4s ease;pointer-events:none;padding:9px 18px;border-radius:999px;background:rgba(5,18,30,.64);border:1px solid rgba(210,240,255,.18);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 8px 28px rgba(0,8,16,.35);z-index:2}
 #hint.on{opacity:1;transform:translateX(-50%) translateY(0)}
 #actions{position:fixed;right:16px;top:max(14px,env(safe-area-inset-top));display:flex;gap:8px;z-index:2}
@@ -76,12 +73,11 @@ dialog p{margin:8px 0;color:#cfe6ee;line-height:1.55;font-size:14.5px}
 </head>
 <body>
 <div id="game"></div>
-<div id="loading">Filling the sea…</div>
+<div id="loading">Opening the realms…</div>
 <div id="hud"><div id="zone"></div><div id="zonesub"></div></div>
 <div id="stat">
-  <div class="pill"><b class="pearl-dot"></b><span id="pearls"></span><span class="sep"></span><span id="clock"></span><span id="best"></span></div>
-  <div class="pill" id="formPill"><span id="formOrb"></span><span id="formName">Tidecaller</span></div>
-  <div id="strokes" aria-label="Swim strokes left"></div>
+  <div class="pill"><b class="gem-dot"></b><span id="gems"></span><span class="sep"></span><span id="clock"></span><span id="best"></span></div>
+  <div class="pill" id="formPill"><span id="formOrb"></span><span id="formName">Wayfarer</span></div>
 </div>
 <div id="actions">
   <button id="mcToggle" type="button" title="Switch character style (C)">MC: Classic</button>
@@ -91,7 +87,7 @@ dialog p{margin:8px 0;color:#cfe6ee;line-height:1.55;font-size:14.5px}
 <dialog id="confirmReset" aria-labelledby="reset-title">
   <div class="modal-body">
     <h1 id="reset-title">Start over?</h1>
-    <p>Return to Lighthouse Bluff. Your pearls and checkpoint shells for this dive will be cleared.</p>
+    <p>Return to Bloomvale. Your motes and lit lanterns for this journey will be cleared.</p>
     <form method="dialog" class="modal-actions">
       <button class="btn-ghost" value="cancel" autofocus>Keep playing</button>
       <button class="btn-primary" value="confirm">Start over</button>
@@ -100,17 +96,17 @@ dialog p{margin:8px 0;color:#cfe6ee;line-height:1.55;font-size:14.5px}
 </dialog>
 <dialog id="end" aria-labelledby="end-title">
   <div class="modal-body">
-    <h1 id="end-title">The tide remembers</h1>
-    <p>You carried the sea’s light through sky, fire and snow to the Aurora Crown.</p>
+    <h1 id="end-title">The Gate opens</h1>
+    <p>You walked through meadow, crystal, keep, deep and spire to the Clockwork Gate.</p>
     <p id="endstats"></p>
     <form method="dialog" class="modal-actions">
-      <button id="again" class="btn-primary" value="again" autofocus>Dive again</button>
+      <button id="again" class="btn-primary" value="again" autofocus>Walk again</button>
     </form>
   </div>
 </dialog>
 <div id="pad">
 <button data-k="left" aria-label="Left">◀</button><button data-k="right" aria-label="Right">▶</button>
-<button data-k="down" aria-label="Down">▼</button><button data-k="jump" aria-label="Jump or swim">⤒</button>
+<button data-k="down" aria-label="Down">▼</button><button data-k="jump" aria-label="Jump">⤒</button>
 </div>
 <script type="module" src="src/main.js"></script>
 <script>
