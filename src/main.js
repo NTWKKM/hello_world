@@ -212,7 +212,11 @@ const hud = createHudController({
   },
   toggleBike: () => {
     player.bikeActive = !player.bikeActive;
-    if (player.bikeActive) audio.bikeBell();
+    if (player.bikeActive) {
+      player.squashX = 1.08;
+      player.squashY = 0.92;
+      audio.bikeBell();
+    }
     hud.showToast(player.bikeActive ? 'City Bike Ready' : 'Parked City Bike', player.bikeActive ? 'Cruising smoothly across streets & boardwalks.' : 'Exploring on foot.', 2000);
     persistSave();
   },
@@ -342,7 +346,11 @@ function tick(now) {
     if (inp.cameraPressed) hud.openCamera();
     else if (inp.bikePressed) {
       player.bikeActive = !player.bikeActive;
-      if (player.bikeActive) audio.bikeBell();
+      if (player.bikeActive) {
+        player.squashX = 1.08;
+        player.squashY = 0.92;
+        audio.bikeBell();
+      }
       hud.showToast(player.bikeActive ? 'City Bike Ready' : 'Parked City Bike', '', 1600);
       persistSave();
     } else if (inp.weatherPressed) {

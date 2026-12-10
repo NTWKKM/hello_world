@@ -94,7 +94,7 @@ function createPixelBuf(w, h) {
 }
 
 // ---- 1. REALISTIC-PROPORTION PIXEL HUMAN BUILDER (~40px tall at 1x -> 80px at 2x, matching hero!) ----
-function bakePixelHuman(spec, pose = 'idle') {
+function bakePixelHuman(spec, pose = 'idle', holdingUmbrella = false) {
   const w = 32;
   const h = 48;
   const b = createPixelBuf(w, h);
@@ -352,6 +352,16 @@ function bakePixelHuman(spec, pose = 'idle') {
       b.rect(cx + 6, waistY - 4, 4, 7, [58, 72, 128]);
       b.rect(cx + 7, waistY - 3, 2, 5, [156, 246, 255]);
     }
+  } else if (holdingUmbrella) {
+    // Raised forearm & clenched hand holding the umbrella handle cleanly at chest/shoulder height
+    const elbowX = cx + 1;
+    const elbowY = shoulderY + 6;
+    const gripX = cx + 4;
+    const gripY = shoulderY + 3;
+    b.line(cx - 1, shoulderY + 2, elbowX, elbowY, spec.shortSleeve ? skin : topCol, 2);
+    if (spec.shortSleeve) b.rect(cx - 2, shoulderY + 1, 4, 4, topCol);
+    b.line(elbowX, elbowY, gripX, gripY, spec.shortSleeve ? skin : topCol, 2);
+    b.rect(gripX - 1, gripY - 1, 3, 2, skin);
   } else {
     b.line(cx - 1, shoulderY + 2, frontHandX, frontHandY, spec.shortSleeve ? skin : topCol, 2);
     if (spec.shortSleeve) b.rect(cx - 2, shoulderY + 1, 4, 4, topCol);
@@ -522,28 +532,134 @@ function bakePixelBike(frameIdx) {
   return b.toCanvas();
 }
 
+// Full-length ribbed pixel-art umbrella with curved wooden J-handle (grip anchor at x=17, y=30)
+export const UMBRELLA_GRIP_ANCHOR = { x: 17, y: 30 };
+
 function bakePixelUmbrella(hexColor) {
-  const w = 28;
-  const h = 24;
+  const w = 34;
+  const h = 38;
+  const cx = UMBRELLA_GRIP_ANCHOR.x;
   const b = createPixelBuf(w, h);
   const col = hexToRgb(hexColor);
-  const hi = shadeRgb(col, 0.30);
-  const sh = shadeRgb(col, -0.32);
-  const shaft = [64, 56, 52];
+  const hi = shadeRgb(col, 0.34);
+  const sh = shadeRgb(col, -0.34);
+  const rib = shadeRgb(col, -0.52);
+  const shaft = [72, 66, 62];
+  const shaftHi = [138, 134, 128];
+  const wood = [156, 102, 58];
+  const woodSh = [104, 64, 36];
 
-  b.line(14, 2, 14, 20, shaft, 1);
-  b.rect(12, 20, 3, 2, [168, 118, 72]);
+  // Continuous straight shaft from ferrule tip down to wooden handle
+  b.line(cx, 2, cx, 32, shaft, 1);
+  b.line(cx + 1, 13, cx + 1, 29, shaftHi, 1);
 
-  for (let y = 3; y <= 11; y++) {
-    const t = (y - 3) / 8;
-    const halfW = Math.round(Math.sqrt(Math.max(0, 1 - (1 - t) * (1 - t))) * 11);
-    for (let x = 14 - halfW; x <= 14 + halfW; x++) {
-      const c = x < 11 ? hi : x > 17 ? sh : col;
+  // Curved wooden J-hook handle peeking below the gripping fist
+  b.rect(cx, 29, 2, 5, wood);
+  b.set(cx, 34, woodSh);
+  b.rect(cx - 3, 35, 4, 1, wood);
+  b.set(cx - 3, 34, woodSh);
+
+  // Wide ribbed scalloped canopy dome (29px wide -> 58 screen px, genuinely shelters head & shoulders!)
+  for (let y = 4; y <= 13; y++) {
+    const t = (y - 4) / 9;
+    const halfW = Math.round(Math.sqrt(Math.max(0, 1 - (1 - t) * (1 - t))) * 14);
+    for (let x = cx - halfW; x <= cx + halfW; x++) {
+      // Subtle wet rain highlight ridge along upper-front curve + cool shaded rear panel
+      let c = col;
+      if (x < cx - 5) c = sh;
+      else if (x > cx + 2 && y <= 9) c = hi;
+      else if (x > cx + 8) c = shadeRgb(col, -0.14);
+      // 4 crisp panel rib seams curving from peak
+      const dx = x - cx;
+      const ribOffset = Math.round(t * 7.5);
+      if (y >= 6 && (Math.abs(dx) === ribOffset || dx === 0)) {
+        c = rib;
+      }
       b.set(x, y, c);
     }
   }
-  b.rect(4, 11, 20, 1, sh);
-  b.set(14, 2, shaft);
+
+  // Scalloped hem & metal tip ferrule
+  b.rect(cx - 13, 13, 27, 1, sh);
+  b.set(cx - 10, 14, sh);
+  b.set(cx - 4, 14, sh);
+  b.set(cx + 4, 14, sh);
+  b.set(cx + 10, 14, sh);
+  b.set(cx, 2, [218, 224, 232]);
+  b.set(cx, 3, shaft);
+
+  b.outline(INK_RGB);
+  return b.toCanvas();
+}
+
+// Wide-brimmed coastal explorer/rain hat for the protagonist (rendered at 2x -> 56x28 screen px).
+// Warm waxed-canvas tan with signature crimson hatband (#c0413e) and rain-shedding curved wide brim.
+export const WIDE_HAT_ANCHOR = { x: 14, y: 10 };
+
+function bakeWideBrimHat() {
+  const w = 28;
+  const h = 14;
+  const b = createPixelBuf(w, h);
+
+  const tan = [216, 166, 98];
+  const tanHi = [244, 214, 152];
+  const tanSh = [164, 114, 62];
+  const under = [98, 62, 38];
+  const band = [192, 65, 62];
+  const bandSh = [138, 42, 42];
+  const bandHi = [228, 108, 96];
+
+  // Sculpted pinched adventurer crown
+  b.rect(10, 2, 8, 1, tan);
+  b.rect(10, 2, 2, 1, tanSh);
+  b.rect(14, 2, 3, 1, tanHi);
+  b.set(13, 2, tanSh); // gentle center crown pinch
+
+  b.rect(9, 3, 10, 2, tan);
+  b.rect(9, 3, 3, 2, tanSh);
+  b.rect(15, 3, 4, 2, tanHi);
+
+  b.rect(8, 5, 12, 2, tan);
+  b.rect(8, 5, 4, 2, tanSh);
+  b.rect(16, 5, 4, 2, tanHi);
+
+  // Signature coastal crimson hatband ribbon matching side.json
+  b.rect(8, 7, 12, 1, band);
+  b.rect(8, 7, 4, 1, bandSh);
+  b.rect(16, 7, 3, 1, bandHi);
+
+  // Wide sweeping rain-shedding brim (24px wide -> 48px screen span, sheltering forehead & back)
+  b.rect(4, 8, 20, 1, tan);
+  b.rect(4, 8, 6, 1, tanSh);
+  b.rect(17, 8, 7, 1, tanHi);
+
+  b.rect(2, 9, 24, 1, tan);
+  b.rect(2, 9, 6, 1, tanSh);
+  b.rect(19, 9, 7, 1, tanHi);
+
+  // Curved outer tips & deep shaded underside cavity hugging the crown cleanly above the glasses
+  b.rect(6, 10, 16, 1, under);
+  b.rect(2, 10, 4, 1, tanSh);
+  b.rect(22, 10, 4, 1, tan);
+  b.rect(24, 10, 2, 1, tanHi);
+  b.rect(2, 11, 2, 1, under);
+  b.rect(24, 11, 2, 1, tanSh);
+
+  b.outline(INK_RGB);
+  return b.toCanvas();
+}
+
+// Compact clenched fist cap stamped over the umbrella grip so fingers wrap around the shaft
+function bakeGripFist(skinHex = '#f0b79b') {
+  const w = 7;
+  const h = 7;
+  const b = createPixelBuf(w, h);
+  const skin = hexToRgb(skinHex);
+  const skinSh = shadeRgb(skin, -0.26);
+  const skinHi = shadeRgb(skin, 0.22);
+  b.rect(2, 2, 3, 3, skin);
+  b.rect(3, 2, 2, 1, skinHi);
+  b.rect(2, 4, 3, 1, skinSh);
   b.outline(INK_RGB);
   return b.toCanvas();
 }
@@ -652,8 +768,9 @@ export function createPixelSpriteCache() {
         return bakePixelHuman(spec, pose);
       });
     },
-    getPedestrian(p, pose) {
-      return getOrBake(`ped_${p.id}_${pose}`, () => bakePixelHuman(buildPedestrianSpec(p), pose));
+    getPedestrian(p, pose, holdingUmbrella = false) {
+      const u = holdingUmbrella ? 'u' : 'n';
+      return getOrBake(`ped_${p.id}_${pose}_${u}`, () => bakePixelHuman(buildPedestrianSpec(p), pose, holdingUmbrella));
     },
     getCat(coat, pose) {
       return getOrBake(`cat_${coat.name}_${pose}`, () => bakePixelCat(coat, pose));
@@ -667,6 +784,12 @@ export function createPixelSpriteCache() {
     },
     getUmbrella(color) {
       return getOrBake(`umb_${color}`, () => bakePixelUmbrella(color));
+    },
+    getWideBrimHat() {
+      return getOrBake('hero_wide_hat', () => bakeWideBrimHat());
+    },
+    getGripFist(skinHex = '#f0b79b') {
+      return getOrBake(`fist_${skinHex}`, () => bakeGripFist(skinHex));
     },
   };
 }

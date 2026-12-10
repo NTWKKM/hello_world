@@ -2,13 +2,33 @@
 // Renders the 96x96 HD pixel-art protagonist at exact 1:1 integer pixel scale
 // (zero fractional row-dropping distortion!) matching the 2px pixel-art world grid.
 
-import { selectHeroClip } from './cartoon_palette.js';
+import { selectHeroClip, detectSpriteHeadAnchor } from './cartoon_palette.js';
+
+function extractFrameHeadAnchors(img, frames) {
+  try {
+    const off = document.createElement('canvas');
+    off.width = img.naturalWidth || img.width;
+    off.height = img.naturalHeight || img.height;
+    const g = off.getContext('2d', { willReadFrequently: true });
+    g.drawImage(img, 0, 0);
+    return frames.map((rect) => {
+      const data = g.getImageData(rect.x, rect.y, rect.w, rect.h).data;
+      return detectSpriteHeadAnchor(data, rect.w, rect.h);
+    });
+  } catch {
+    return frames.map((rect) => ({
+      x: Math.round((rect.w || 96) * 0.5),
+      y: Math.round((rect.h || 96) * 0.22),
+    }));
+  }
+}
 
 export function createHeroSpriteBank() {
   const bank = {
     ready: false,
     meta: null,
     image: null,
+    headAnchors: null,
     clipName: 'idle_side',
     clipTime: 0,
   };
@@ -22,6 +42,7 @@ export function createHeroSpriteBank() {
       img.onload = () => {
         bank.meta = meta;
         bank.image = img;
+        bank.headAnchors = extractFrameHeadAnchors(img, meta.frames);
         bank.ready = true;
       };
       img.src = `assets/sprites/hd/${meta.image || 'side.png'}`;
@@ -32,10 +53,10 @@ export function createHeroSpriteBank() {
 }
 
 export function drawHeroSprite(ctx, bank, player, dt, riderLift = 0) {
-  if (!bank || !bank.ready || !bank.meta || !bank.image) return false;
+  if (!bank || !bank.ready || !bank.meta || !bank.image) return null;
 
   const { clip, speed } = selectHeroClip(player);
-  const clipKey = player.bikeActive ? 'idle_side' : clip;
+  const clipKey = clip;
 
   if (bank.clipName !== clipKey) {
     bank.clipName = clipKey;
@@ -45,7 +66,7 @@ export function drawHeroSprite(ctx, bank, player, dt, riderLift = 0) {
   }
 
   const def = bank.meta.clips[clipKey] || bank.meta.clips.idle_side;
-  if (!def || !def.frames?.length) return false;
+  if (!def || !def.frames?.length) return null;
 
   const fps = def.fps || 12;
   const rawIdx = Math.floor(bank.clipTime * fps);
@@ -54,12 +75,13 @@ export function drawHeroSprite(ctx, bank, player, dt, riderLift = 0) {
     : Math.min(def.frames.length - 1, rawIdx);
   const frameId = def.frames[frameIdxInClip];
   const rect = bank.meta.frames[frameId];
-  if (!rect) return false;
+  if (!rect) return null;
 
   // Exact 1:1 96x96 integer pixel blit (~80px tall figure, ultra-crisp glasses, tote & striped tee!)
   const drawSize = rect.w || 96;
   const anchorX = Math.round((bank.meta.anchor?.[0] ?? 0.5) * drawSize);
   const anchorY = Math.round((bank.meta.anchor?.[1] ?? 1.0) * drawSize);
+  const offsetY = -anchorY + 4 + Math.round(riderLift);
 
   ctx.save();
   ctx.imageSmoothingEnabled = false;
@@ -67,9 +89,16 @@ export function drawHeroSprite(ctx, bank, player, dt, riderLift = 0) {
   ctx.drawImage(
     bank.image,
     rect.x, rect.y, rect.w, rect.h,
-    -anchorX, -anchorY + 4 + Math.round(riderLift),
+    -anchorX, offsetY,
     drawSize, drawSize,
   );
   ctx.restore();
-  return true;
+
+  const localHead = bank.headAnchors?.[frameId] || { x: Math.round(drawSize * 0.5), y: 16 };
+  return {
+    headX: localHead.x - anchorX,
+    headY: localHead.y + offsetY,
+    frameId,
+    clip: clipKey,
+  };
 }

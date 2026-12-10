@@ -130,3 +130,41 @@ export function selectHeroClip(player) {
   }
   return { clip: 'idle_side', speed: 0.75 };
 }
+
+// Locate the topmost head-crown center (x, y) from a sprite frame's RGBA pixel buffer.
+// Scans the top opaque band (crown rows) so headwear tracks bobbing, leaning, and crouch frames cleanly.
+export function detectSpriteHeadAnchor(rgba, width, height) {
+  let topY = -1;
+  for (let y = 0; y < height; y++) {
+    const rowOff = y * width * 4;
+    for (let x = 0; x < width; x++) {
+      if (rgba[rowOff + x * 4 + 3] > 128) {
+        topY = y;
+        break;
+      }
+    }
+    if (topY !== -1) break;
+  }
+
+  if (topY === -1) {
+    return { x: Math.round(width * 0.5), y: Math.round(height * 0.25) };
+  }
+
+  const bandEnd = Math.min(height - 1, topY + 6);
+  let minX = width;
+  let maxX = 0;
+  for (let y = topY; y <= bandEnd; y++) {
+    const rowOff = y * width * 4;
+    for (let x = 0; x < width; x++) {
+      if (rgba[rowOff + x * 4 + 3] > 128) {
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+      }
+    }
+  }
+
+  return {
+    x: minX <= maxX ? Math.round((minX + maxX) * 0.5) : Math.round(width * 0.5),
+    y: topY,
+  };
+}

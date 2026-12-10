@@ -3,6 +3,7 @@
 // variable jump height, double jump, and one-way awning/rooftop platform drop-through.
 
 import { WORLD_WIDTH, PLATFORMS, groundYAt } from '../data/world_data.js';
+import { createBikeState, stepBikeKinematics } from './bike_kinematics.js';
 
 const GRAVITY = 1380;
 const JUMP_VEL = -540;
@@ -27,6 +28,7 @@ export function createPlayer(x = 240, facing = 1) {
     squashX: 1,
     squashY: 1,
     bikeActive: false,
+    bike: createBikeState(),
     events: [],
   };
 }
@@ -35,7 +37,12 @@ export function stepPlayer(player, input, dt) {
   player.events = [];
 
   const moveX = (input.right ? 1 : 0) - (input.left ? 1 : 0);
-  if (moveX !== 0) player.facing = moveX;
+  if (moveX !== 0) {
+    // On a bicycle, only flip visual facing once slowed down from opposite momentum (feels like real braking before turning!)
+    if (!player.bikeActive || !player.grounded || Math.abs(player.vx) < 75 || Math.sign(player.vx) === moveX) {
+      player.facing = moveX;
+    }
+  }
 
   const maxSpeed = player.bikeActive
     ? 400
@@ -43,8 +50,11 @@ export function stepPlayer(player, input, dt) {
       ? 315
       : 215;
 
-  const accel = player.grounded ? (player.bikeActive ? 1400 : 1900) : 1150;
-  const friction = player.grounded ? (player.bikeActive ? 950 : 1850) : 220;
+  const isBrakingBike = player.bikeActive && player.grounded && moveX !== 0 && player.vx !== 0 && Math.sign(player.vx) !== moveX;
+  const accel = player.grounded
+    ? (player.bikeActive ? (isBrakingBike ? 1750 : 1280) : 1900)
+    : 1150;
+  const friction = player.grounded ? (player.bikeActive ? 540 : 1850) : 220;
 
   if (moveX !== 0) {
     player.vx += moveX * accel * dt;
@@ -154,5 +164,9 @@ export function stepPlayer(player, input, dt) {
 
   if (player.grounded) {
     player.stepDist += Math.abs(player.vx) * dt;
+  }
+
+  if (player.bikeActive) {
+    stepBikeKinematics(player, input, dt, groundYAt);
   }
 }

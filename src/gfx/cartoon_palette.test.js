@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   PX, HERO_PALETTE, snapPx,
   celShadeHex, mixHex, getInkColor, colorHoldInk, softenGouacheHex, hash2, selectHeroClip,
+  detectSpriteHeadAnchor,
 } from './cartoon_palette.js';
 
 test('Hero-aligned pixel palette math produces chromatic shadows, warm highlights, and color-held ink', () => {
@@ -39,4 +40,38 @@ test('selectHeroClip maps player velocity and air state to sprite-sheet clips', 
   assert.equal(selectHeroClip({ grounded: false, vx: 120, vy: -320, squashY: 1 }).clip, 'jump_side');
   assert.equal(selectHeroClip({ grounded: false, vx: 120, vy: 220, squashY: 1 }).clip, 'fall_side');
   assert.equal(selectHeroClip({ grounded: true, vx: 0, vy: 0, squashY: 0.82 }).clip, 'land_side');
+});
+
+test('detectSpriteHeadAnchor tracks standing, forward-leaning, crouched, and empty sprite frames', () => {
+  const makeFrame = (w, h, rects) => {
+    const buf = new Uint8ClampedArray(w * h * 4);
+    for (const [rx, ry, rw, rh] of rects) {
+      for (let y = ry; y < ry + rh; y++) {
+        for (let x = rx; x < rx + rw; x++) {
+          buf[(y * w + x) * 4 + 3] = 255;
+        }
+      }
+    }
+    return buf;
+  };
+
+  // Standing frame: head at x=40..56, y=14..30; wider body below at y=32..90
+  const stand = detectSpriteHeadAnchor(makeFrame(96, 96, [[40, 14, 17, 16], [28, 32, 42, 58]]), 96, 96);
+  assert.equal(stand.x, 48);
+  assert.equal(stand.y, 14);
+
+  // Sprinting forward lean: head shifts right to x=52..68, y=18..34
+  const lean = detectSpriteHeadAnchor(makeFrame(96, 96, [[52, 18, 17, 16], [24, 38, 50, 52]]), 96, 96);
+  assert.equal(lean.x, 60);
+  assert.equal(lean.y, 18);
+
+  // Land crouch: head drops low to y=42
+  const crouch = detectSpriteHeadAnchor(makeFrame(96, 96, [[44, 42, 17, 16], [30, 58, 40, 34]]), 96, 96);
+  assert.equal(crouch.x, 52);
+  assert.equal(crouch.y, 42);
+
+  // Empty frame falls back safely
+  const empty = detectSpriteHeadAnchor(new Uint8ClampedArray(96 * 96 * 4), 96, 96);
+  assert.equal(empty.x, 48);
+  assert.equal(empty.y, 24);
 });

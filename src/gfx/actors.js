@@ -4,12 +4,20 @@
 
 import { snapPx, getInkColor } from './cartoon_palette.js';
 import { drawHeroSprite } from './sprite_sheet.js';
-import { createPixelSpriteCache } from './pixel_sprites.js';
+import { createPixelSpriteCache, UMBRELLA_GRIP_ANCHOR, WIDE_HAT_ANCHOR } from './pixel_sprites.js';
+import { createBikeRiderRenderer } from './bike_rider.js';
+import { computeUmbrellaPose, UMBRELLA_RAIN_THRESHOLD } from '../sim/umbrella_kinematics.js';
 
 let sharedCache = null;
 function getCache() {
   if (!sharedCache) sharedCache = createPixelSpriteCache();
   return sharedCache;
+}
+
+let sharedBikeRider = null;
+function getBikeRider() {
+  if (!sharedBikeRider) sharedBikeRider = createBikeRiderRenderer();
+  return sharedBikeRider;
 }
 
 function drawBlit2x(ctx, sprite, anchorX, anchorY) {
@@ -48,7 +56,7 @@ export function drawCartoonPedestrian(ctx, p, camX, groundScreenY, width, pal, w
   ctx.translate(sx, sy);
   ctx.scale(p.dir, 1);
 
-  const sprite = cache.getPedestrian(p, pose);
+  const sprite = cache.getPedestrian(p, pose, Boolean(p.umbrella));
   const heightScale = p.height >= 46 ? 1.0 : p.height >= 43 ? 0.96 : 0.92;
   ctx.save();
   ctx.scale(heightScale, heightScale);
@@ -67,11 +75,27 @@ export function drawCartoonPedestrian(ctx, p, camX, groundScreenY, width, pal, w
 
   if (p.umbrella) {
     const umb = cache.getUmbrella(p.umbrellaColor);
-    const tilt = weather.windX < -80 ? -0.14 * p.dir : 0.03;
+    const fist = cache.getGripFist('#e6aa89');
+    const umbPose = computeUmbrellaPose({
+      vx: p.vx || 0,
+      vy: 0,
+      facing: p.dir,
+      grounded: true,
+      stepDist: Math.abs(p.walkPhase || 0) * 18,
+      windX: weather.windX,
+      rainIntensity: weather.rainIntensity,
+      time: (p.walkPhase || 0) * 0.5,
+    });
+    // Anchor directly at the pedestrian's raised gripping hand (cx+4, shoulderY+3 -> x=+8, y=-48 at 2x)
+    const walkBob = moving && (pose === 'walk0' || pose === 'walk2') ? 2 : 0;
+    const gx = 8 * heightScale;
+    const gy = (-48 + walkBob) * heightScale;
     ctx.save();
-    ctx.translate(4, -76 * heightScale);
-    ctx.rotate(tilt);
-    drawBlit2x(ctx, umb, 14, 14);
+    ctx.translate(gx, gy);
+    ctx.rotate(umbPose.tilt);
+    ctx.scale(heightScale, heightScale);
+    drawBlit2x(ctx, umb, UMBRELLA_GRIP_ANCHOR.x, UMBRELLA_GRIP_ANCHOR.y);
+    drawBlit2x(ctx, fist, 3.5, 3.5);
     ctx.restore();
   }
 
@@ -216,41 +240,50 @@ export function drawCartoonHero(ctx, heroSprites, player, camX, groundScreenY, p
   const cache = getCache();
 
   if (!isReflection && player.grounded && pal.shadowStrength > 0.06) {
-    drawPixelContactShadow(ctx, sx, sy, player.bikeActive ? 24 : 15, 3, pal);
+    if (player.bikeActive) {
+      // Grounded dual-wheel contact shadow under rear & front tires + faint frame shadow
+      drawPixelContactShadow(ctx, sx, sy, 34, 3, pal);
+      drawPixelContactShadow(ctx, sx - 30 * player.facing, sy, 10, 3, pal);
+      drawPixelContactShadow(ctx, sx + 28 * player.facing, sy, 10, 3, pal);
+    } else {
+      drawPixelContactShadow(ctx, sx, sy, 15, 3, pal);
+    }
   }
 
   ctx.save();
   ctx.translate(sx, sy);
   ctx.scale(player.facing * player.squashX, player.squashY);
 
+  const wearingRainHat = (weather?.rainIntensity || 0) > UMBRELLA_RAIN_THRESHOLD;
+  const speedRatio = Math.min(1, Math.abs(player.vx || 0) / 360);
+  const hatTilt = wearingRainHat
+    ? Math.max(-0.07, Math.min(0.09, speedRatio * 0.065 + Math.sin((time || 0) * 4.5) * 0.012))
+    : 0;
+  const hatOpt = wearingRainHat
+    ? { active: true, sprite: cache.getWideBrimHat(), tilt: hatTilt }
+    : null;
+
   if (player.bikeActive) {
-    const wheelFrame = Math.floor((player.stepDist || 0) * 0.14) % 2;
-    const bikeSprite = cache.getBike(wheelFrame);
-    drawBlit2x(ctx, bikeSprite, 17, 23);
-  }
+    getBikeRider().draw(ctx, player, pal, time, isReflection, hatOpt);
+  } else {
+    const heroPose = drawHeroSprite(ctx, heroSprites, player, isReflection ? 0 : dt, 0);
 
-  const riderLift = player.bikeActive ? -14 : 0;
-
-  const drewSprite = drawHeroSprite(ctx, heroSprites, player, isReflection ? 0 : dt, riderLift);
-
-  if (!drewSprite) {
-    const ink = getInkColor(clock.nightFactor, weather.rainIntensity, 0.96);
-    const fallback = cache.getGuideNpc('npc_skater', 0);
-    ctx.save();
-    ctx.translate(0, riderLift);
-    drawBlit2x(ctx, fallback, 15, 45);
-    ctx.fillStyle = ink;
-    ctx.restore();
-  }
-
-  if (weather.rainIntensity > 0.45) {
-    const tilt = weather.windX < -80 ? -0.14 * player.facing : 0.03;
-    const umb = cache.getUmbrella('#e08a42');
-    ctx.save();
-    ctx.translate(6, -84 + riderLift);
-    ctx.rotate(tilt);
-    drawBlit2x(ctx, umb, 14, 14);
-    ctx.restore();
+    if (heroPose) {
+      if (hatOpt) {
+        ctx.save();
+        ctx.translate(heroPose.headX + 1, heroPose.headY + 6);
+        ctx.rotate(hatOpt.tilt);
+        drawBlit2x(ctx, hatOpt.sprite, WIDE_HAT_ANCHOR.x, WIDE_HAT_ANCHOR.y);
+        ctx.restore();
+      }
+    } else {
+      const ink = getInkColor(clock.nightFactor, weather.rainIntensity, 0.96);
+      const fallback = cache.getGuideNpc('npc_skater', 0);
+      ctx.save();
+      drawBlit2x(ctx, fallback, 15, 45);
+      ctx.fillStyle = ink;
+      ctx.restore();
+    }
   }
 
   ctx.restore();
