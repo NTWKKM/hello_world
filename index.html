@@ -3,117 +3,533 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta name="description" content="Realmwalker: a 2.5D platformer through six original realms: a sunny meadow, floating crystals, a gothic keep, a hushed cavern, a silk citadel and a clockwork gate.">
-<title>Realmwalker — hello_world</title>
-<link rel="icon" href="assets/sprites/hd/base.png">
-<script type="importmap">{"imports":{
-  "three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
-}}</script>
+<meta name="description" content="Realmwalker: City of Tides — a 2D sidescrolling atmospheric exploration game across 9 urban, coastal, and surreal districts with dynamic weather states, puddle reflections, reactive pedestrians, stray alley cats, harbor seagulls, and evening fireflies.">
+<meta property="og:title" content="Realmwalker: City of Tides">
+<meta property="og:description" content="Explore 9 continuous 2D sidescrolling districts under monsoon downpours, coastal sea mist, and glaring afternoon sun with living reflections and reactive wildlife.">
+<title>Realmwalker: City of Tides</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=JetBrains+Mono:wght@500;600&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --glass:rgba(28,18,22,.34);
-  --glass-border:rgba(255,232,196,.22);
-  --ink:#fdf7ee;
-  --muted:#e8d6c0;
-  --accent:#ffd88c;
+  --ink:#0c0e1e;
+  --ink-soft:#3d4d52;
+  --paper:#f3efe4;
+  --paper-soft:#e8e2d2;
+  --paper-deep:#dad3c2;
+  --vellum:rgba(243, 239, 228, 0.95);
+  --text-light:#f7f3e8;
+  --text-muted:#d9d5c8;
+  --accent:#f0a462;
+  --accent-warm:#f7b97c;
+  --accent-rose:#c0413e;
+  --accent-sea:#4d7f76;
+  --accent-sage:#52615a;
+  --brass:#8f724d;
+  --border-hair:rgba(12, 14, 30, 0.42);
+  --border-inner:rgba(119, 177, 165, 0.26);
+  --paper-shadow:0 8px 24px rgba(12, 14, 30, 0.32), 0 2px 0 rgba(12, 14, 30, 0.36);
+  --paper-shadow-lg:0 16px 40px rgba(12, 14, 30, 0.44), 0 4px 0 rgba(12, 14, 30, 0.32);
+  --font-display:"Fraunces",Georgia,"Times New Roman",serif;
+  --font-body:"Sarabun",system-ui,-apple-system,sans-serif;
+  --font-mono:"JetBrains Mono",ui-monospace,monospace;
 }
-html,body{margin:0;height:100%;background:#06121c;overflow:hidden;touch-action:none;font-family:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,sans-serif;color:var(--ink)}
-#game{position:fixed;inset:0}
-#game canvas{display:block}
-#hud{position:fixed;left:0;right:0;top:max(22px,env(safe-area-inset-top));text-align:center;pointer-events:none;z-index:2}
-#zone{font-size:clamp(19px,3vw,26px);font-weight:600;letter-spacing:.24em;text-transform:uppercase;opacity:0;transform:translateY(-4px);transition:opacity .75s ease,transform .75s ease;text-shadow:0 4px 20px rgba(2,12,24,.75)}
-#zone.on{opacity:1;transform:translateY(0)}
-#zone::after{content:"";display:block;width:64px;height:1px;margin:8px auto 0;background:linear-gradient(90deg,transparent,rgba(200,242,255,.7),transparent)}
-#zonesub{font-size:13px;letter-spacing:.08em;font-style:italic;opacity:0;transition:opacity .95s ease;margin-top:6px;color:#dff2f8;text-shadow:0 2px 12px rgba(2,12,24,.85)}
-#zonesub.on{opacity:.95}
-#stat{position:fixed;left:16px;top:max(14px,env(safe-area-inset-top));display:flex;flex-direction:column;gap:8px;pointer-events:none;z-index:2}
-.pill{display:inline-flex;align-items:center;gap:10px;padding:7px 14px;border-radius:999px;background:var(--glass);border:1px solid var(--glass-border);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 8px 24px rgba(0,8,16,.28);font-size:13px;line-height:1}
-.gem-dot{display:inline-block;width:10px;height:10px;transform:rotate(45deg);background:linear-gradient(135deg,#fff,#9fe8ff 55%,#b08cff);box-shadow:0 0 10px rgba(160,230,255,.9)}
-#clock,#best{color:var(--muted);font-variant-numeric:tabular-nums;font-weight:500}
-#best:empty{display:none}
-.sep{width:1px;height:12px;background:rgba(255,255,255,.18)}
-#formPill{gap:8px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#e8f6fb}
-#formOrb{width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--accent);transition:background .5s,box-shadow .5s}
-#hint{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(6px);max-width:min(90vw,540px);text-align:center;font-size:13.5px;letter-spacing:.02em;opacity:0;transition:opacity .4s ease,transform .4s ease;pointer-events:none;padding:9px 18px;border-radius:999px;background:rgba(5,18,30,.64);border:1px solid rgba(210,240,255,.18);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 8px 28px rgba(0,8,16,.35);z-index:2}
-#hint.on{opacity:1;transform:translateX(-50%) translateY(0)}
-#actions{position:fixed;right:16px;top:max(14px,env(safe-area-inset-top));display:flex;gap:8px;z-index:2}
-#actions button{font:12.5px inherit;letter-spacing:.05em;color:var(--ink);background:var(--glass);border:1px solid var(--glass-border);border-radius:999px;padding:7px 14px;cursor:pointer;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);transition:background .2s,border-color .2s,transform .15s}
-#actions button:hover{background:rgba(48,32,36,.62);border-color:rgba(255,232,196,.42)}
-#actions button:active{transform:scale(.97)}
-#actions button:focus-visible,dialog button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-dialog{padding:0;border:1px solid rgba(210,240,255,.22);border-radius:20px;background:linear-gradient(160deg,rgba(10,30,46,.92),rgba(5,14,26,.95));color:var(--ink);max-width:min(90vw,420px);width:100%;box-shadow:0 24px 70px rgba(0,6,14,.75);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);text-align:center}
-dialog:modal{overscroll-behavior:contain}
-dialog::backdrop{background:radial-gradient(ellipse at center,rgba(8,32,48,.68),rgba(2,8,16,.88));backdrop-filter:blur(6px);overflow:hidden;overscroll-behavior:contain}
-dialog[open]{display:block}
-.modal-body{padding:30px 28px 26px}
-dialog h1{margin:0 0 10px;font-size:clamp(22px,4vw,30px);font-weight:600;letter-spacing:.14em;text-transform:uppercase}
-dialog p{margin:8px 0;color:#cfe6ee;line-height:1.55;font-size:14.5px}
-.modal-actions{display:flex;justify-content:center;gap:10px;margin-top:22px}
-.btn-primary,.btn-ghost{font:14px inherit;font-weight:500;border-radius:999px;padding:10px 22px;cursor:pointer;transition:transform .15s,background .2s,border-color .2s}
-.btn-primary{color:#051a28;background:linear-gradient(180deg,#f0fcff,#c8f1fa);border:0;box-shadow:0 4px 18px rgba(140,235,255,.35)}
-.btn-primary:hover{background:linear-gradient(180deg,#ffffff,#dcf8ff)}
-.btn-ghost{color:var(--ink);background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.2)}
-.btn-ghost:hover{background:rgba(255,255,255,.14)}
-#loading{position:fixed;inset:0;display:grid;place-items:center;font-size:13px;letter-spacing:.26em;text-transform:uppercase;color:#a8dce8;background:radial-gradient(circle at 50% 45%,#0b283b,#040e18);z-index:6;transition:opacity .65s ease}
-#loading.out{opacity:0;pointer-events:none}
-#pad{display:none;position:fixed;inset:auto 0 0 0;height:170px;pointer-events:none;z-index:2}
-@media (pointer:coarse){#pad{display:block}#hint{bottom:182px}}
-@media (max-width:560px){
-  #actions{left:12px;right:12px;top:max(12px,env(safe-area-inset-top));justify-content:flex-end;flex-wrap:wrap}
-  #stat{left:12px;right:12px;top:calc(max(12px,env(safe-area-inset-top)) + 44px);align-items:flex-start}
-  #stat .pill{max-width:100%;flex-wrap:wrap}
-  #hud{top:calc(max(12px,env(safe-area-inset-top)) + 132px)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#121830;overflow:hidden;touch-action:none;font-family:var(--font-body);color:var(--text-light)}
+[hidden]{display:none!important}
+#gameCanvas{position:fixed;inset:0;display:block;width:100%;height:100%;outline:none;image-rendering:pixelated}
+
+/* ---- Title Screen (Live Coastal Pixel-Art Pan + Crisp Left-Third Lockup) ---- */
+#titleScreen{
+  position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;justify-content:space-between;
+  padding:clamp(26px,4.2vw,58px);
+  background:linear-gradient(96deg,rgba(12,14,30,.82) 0%,rgba(18,24,48,.52) 42%,rgba(18,24,48,.14) 72%,rgba(18,24,48,0) 100%);
 }
-#pad button{position:absolute;width:62px;height:62px;border-radius:50%;border:1px solid rgba(220,244,255,.28);background:rgba(6,24,38,.56);color:#fff;font-size:22px;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
-#pad button.on{background:rgba(160,238,255,.34);border-color:rgba(220,248,255,.65)}
-[data-k=left]{left:18px;bottom:46px}[data-k=right]{left:96px;bottom:46px}[data-k=down]{right:112px;bottom:24px}
-[data-k=jump]{right:22px;bottom:52px;width:80px!important;height:80px!important}
+.title-left{max-width:500px;margin-top:auto;margin-bottom:auto}
+.title-sub{
+  margin:14px 0 28px;font-size:15.5px;line-height:1.72;color:#f3efe4;max-width:44ch;
+  text-shadow:0 2px 0 rgba(12,14,30,.72),0 4px 12px rgba(12,14,30,.55);font-weight:500;
+}
+.title-actions{display:flex;flex-wrap:wrap;gap:12px}
+.btn-primary,.btn-secondary{
+  font-family:var(--font-display);font-size:15.5px;font-weight:600;padding:12px 26px;border-radius:8px;
+  cursor:pointer;border:2px solid var(--ink);white-space:nowrap;letter-spacing:.01em;
+  box-shadow:0 3px 0 rgba(12,14,30,.75),inset 0 2px 0 rgba(255,250,240,.38);
+  transition:transform .14s cubic-bezier(.16,1,.3,1),box-shadow .14s ease,background .14s ease;
+}
+.btn-primary{background:var(--accent);color:var(--ink)}
+.btn-primary:hover{background:var(--accent-warm);transform:translateY(-2px);box-shadow:0 5px 0 rgba(12,14,30,.8),inset 0 2px 0 rgba(255,250,240,.5)}
+.btn-primary:active,.btn-secondary:active{transform:translateY(1px);box-shadow:0 1px 0 rgba(12,14,30,.8)}
+.btn-secondary{background:var(--paper);color:var(--ink)}
+.btn-secondary:hover{background:#fbf8f0;transform:translateY(-1px)}
+.btn-secondary.active-pick{background:var(--accent);color:var(--ink)}
+.title-controls{
+  font-family:var(--font-mono);font-size:11.5px;color:#e6e5de;letter-spacing:.02em;
+  text-shadow:0 2px 0 rgba(12,14,30,.85);opacity:.94;
+}
+
+/* ---- Live Playing HUD (Hollow Knight / Dead Space Minimal Diegetic Filigree — 96%+ Clear Playfield) ---- */
+#gameHud{position:fixed;inset:0;pointer-events:none;z-index:5}
+
+/* Frameless top-left ornamental crest + etched hairline (zero opaque box) */
+.hud-top-left{
+  position:fixed;left:24px;top:18px;display:flex;align-items:flex-start;gap:12px;
+  max-width:min(360px,60vw);color:var(--text-light);
+  filter:drop-shadow(0 2px 0 rgba(12,14,30,.72)) drop-shadow(0 3px 8px rgba(12,14,30,.46));
+}
+.hud-vessel{
+  width:38px;height:38px;flex-shrink:0;margin-top:2px;opacity:.96;
+}
+.hud-crest-text{display:flex;flex-direction:column;min-width:0}
+.hud-title-row{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+#hudDistrict{
+  font-family:var(--font-display);font-size:20px;font-weight:600;line-height:1.1;
+  color:#f7f3e8;letter-spacing:.01em;text-shadow:0 2px 0 rgba(12,14,30,.82);
+}
+#hudDistrictTh{
+  font-size:12px;color:#f7c58a;font-weight:600;
+  text-shadow:0 2px 0 rgba(12,14,30,.85);
+}
+.hud-filigree-line{
+  height:2px;width:190px;max-width:44vw;margin:6px 0 5px;
+  background:linear-gradient(90deg,#f7a074 0%,#77b1a5 58%,rgba(119,177,165,0) 100%);
+  position:relative;
+}
+.hud-filigree-line::before{
+  content:"";position:absolute;left:-2px;top:-2px;width:6px;height:6px;
+  background:#c0413e;border:1px solid #0c0e1e;transform:rotate(45deg);
+}
+.hud-meta-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.hud-meta{
+  font-family:var(--font-mono);font-size:11px;color:rgba(243,239,228,.92);
+  font-variant-numeric:tabular-nums;line-height:1.3;font-weight:500;letter-spacing:.015em;
+  text-shadow:0 1.5px 0 rgba(12,14,30,.92);
+}
+#hudCountsLine{color:#f7d294}
+
+/* Quiet borderless ghost glyphs in top-right (reveal fully on hover, zero heavy tiles) */
+.hud-top-right{
+  position:fixed;right:20px;top:16px;display:flex;align-items:center;gap:4px;pointer-events:auto;
+}
+.icon-btn{
+  width:34px;height:34px;display:grid;place-items:center;border-radius:50%;
+  border:1px solid transparent;background:transparent;color:rgba(255,248,234,.72);cursor:pointer;
+  filter:drop-shadow(0 2px 6px rgba(24,16,36,.78));
+  transition:transform .16s cubic-bezier(.16,1,.3,1),color .16s ease,border-color .16s ease,background .16s ease;
+}
+.icon-btn:hover{
+  color:#fff6dc;background:rgba(36,26,48,.36);border-color:rgba(244,214,154,.48);transform:translateY(-1px);
+}
+.icon-btn:active{transform:translateY(0)}
+.icon-btn.muted{color:rgba(210,196,184,.38)}
+.icon-btn svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+
+/* Diegetic floating interaction cue (Hollow Knight / Dead Space style — zero boxy card) */
+#promptWrap{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);pointer-events:auto;z-index:6}
+#promptBtn{
+  display:inline-flex;align-items:center;gap:9px;padding:6px 14px;border-radius:999px;
+  border:none;background:radial-gradient(ellipse at center,rgba(32,22,44,.48) 0%,rgba(32,22,44,0) 80%);
+  color:#fff9ec;font-family:var(--font-display);font-size:14.5px;font-weight:600;cursor:pointer;
+  white-space:nowrap;letter-spacing:.02em;text-shadow:0 2px 10px rgba(20,14,30,.92);
+  transition:transform .16s ease,color .16s ease;
+}
+#promptBtn:hover{color:#ffe09c;transform:translateY(-1px)}
+.keycap{
+  display:inline-grid;place-items:center;width:22px;height:22px;
+  font-family:var(--font-mono);font-size:11px;font-weight:600;border-radius:4px;
+  background:rgba(34,24,46,.52);color:#f8d994;border:1px solid rgba(244,214,154,.78);
+  box-shadow:0 0 10px rgba(244,198,118,.28);
+}
+
+/* Hollow Knight-style unboxed filigree area banner */
+#toast{
+  position:fixed;left:50%;top:28px;transform:translateX(-50%) translateY(-8px);opacity:0;pointer-events:none;
+  background:none;border:none;padding:6px 24px;text-align:center;max-width:min(460px,84vw);
+  transition:opacity .32s ease,transform .32s cubic-bezier(.16,1,.3,1);z-index:12;
+  filter:drop-shadow(0 2px 12px rgba(22,14,34,.85));
+}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+#toastTitle{
+  font-family:var(--font-display);font-size:21px;font-weight:600;color:#fff8e6;letter-spacing:.03em;
+  padding-bottom:5px;position:relative;
+}
+#toastTitle::after{
+  content:"";display:block;width:168px;height:1px;margin:6px auto 0;
+  background:linear-gradient(90deg,rgba(246,216,158,0) 0%,rgba(246,216,158,.86) 50%,rgba(246,216,158,0) 100%);
+}
+#toastDetail{font-size:12.5px;color:rgba(248,236,214,.84);margin-top:4px;font-weight:500;letter-spacing:.01em}
+
+/* Optional Quick Tool Strip — hidden cleanly by default, press [H] to reveal */
+#toolDockWrap{
+  position:fixed;left:50%;bottom:16px;transform:translateX(-50%);display:flex;flex-direction:column;
+  align-items:center;gap:6px;pointer-events:auto;
+  transition:opacity .22s ease,transform .24s cubic-bezier(.16,1,.3,1);z-index:6;
+}
+#toolDockWrap.collapsed{opacity:0;pointer-events:none;transform:translateX(-50%) translateY(24px)}
+#dockToggle{display:none}
+#toolDock{
+  display:flex;gap:4px;padding:5px 8px;background:rgba(32,24,44,.68);
+  border:1px solid rgba(244,214,154,.36);border-radius:999px;
+  box-shadow:0 8px 24px rgba(20,14,32,.36);
+}
+#toolDock button{
+  display:flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;
+  border:1px solid transparent;background:transparent;color:rgba(252,244,228,.88);
+  font-family:var(--font-body);font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap;
+  transition:background .15s ease,border-color .15s ease,color .15s ease;
+}
+#toolDock button:hover{background:rgba(244,214,154,.14);border-color:rgba(244,214,154,.38);color:#fff9ec}
+#toolDock button.active{background:rgba(230,164,86,.28);border-color:rgba(244,200,122,.72);color:#ffe4a8}
+#toolDock button svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.8;flex-shrink:0}
+.tool-sub{font-family:var(--font-mono);font-size:11px;font-weight:500;color:#f5d38e}
+#toolDock button.active .tool-sub{color:#fff7e0}
+.slot-key{font-family:var(--font-mono);font-size:10px;font-weight:600;color:rgba(244,224,188,.54)}
+
+/* ---- Field Journal & Maritime Atlas Modals ---- */
+.overlay{
+  position:fixed;inset:0;z-index:15;display:grid;place-items:center;
+  background:rgba(12,14,30,.72);padding:20px;pointer-events:auto;
+}
+.modal-card{
+  width:min(790px,94vw);max-height:88vh;display:flex;flex-direction:column;
+  background:var(--paper);color:var(--ink);border:2px solid var(--ink);
+  border-radius:12px;overflow:hidden;
+  box-shadow:var(--paper-shadow-lg),inset 0 0 0 3px var(--border-inner);
+}
+.modal-card.narrow{width:min(500px,92vw)}
+.modal-head{
+  display:flex;align-items:center;justify-content:space-between;gap:14px;
+  padding:16px 22px;border-bottom:2px solid rgba(12,14,30,.18);background:var(--paper-soft);
+}
+.modal-head h2{margin:0;font-family:var(--font-display);font-size:21px;font-weight:700;color:var(--ink);letter-spacing:-.01em}
+.modal-sub{font-family:var(--font-mono);font-size:11.5px;color:var(--ink-soft);margin-top:3px;font-weight:500}
+.modal-body{padding:18px 22px;overflow-y:auto;line-height:1.65}
+.close-btn{
+  font-family:var(--font-mono);font-size:11.5px;font-weight:600;padding:6px 13px;border-radius:9px;
+  border:1.5px solid var(--border-hair);background:#fffaf0;color:var(--ink);cursor:pointer;white-space:nowrap;
+  transition:background .15s ease;
+}
+.close-btn:hover{background:var(--accent);border-color:#9e6d36}
+
+/* 9-District Maritime Atlas Map */
+.map-rail{
+  position:relative;height:12px;background:var(--paper-deep);border-radius:8px;margin-bottom:16px;
+  border:1.5px solid var(--border-hair);
+}
+#mapPlayerBar{
+  position:absolute;top:-5px;width:12px;height:19px;border-radius:6px;
+  background:var(--accent-rose);border:1.5px solid #fff8ec;box-shadow:0 2px 6px rgba(42,28,48,.32);transform:translateX(-50%);
+}
+#districtGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.district-card{
+  text-align:left;padding:12px 13px;border-radius:12px;border:1px solid rgba(142,106,72,.38);
+  background:#fffbf3;color:var(--ink);cursor:pointer;box-shadow:0 3px 10px rgba(42,28,48,.08);
+  transition:transform .14s ease,background .15s ease,border-color .15s ease;
+}
+.district-card:hover{background:#fcf3e1;border-color:var(--brass);transform:translateY(-1px)}
+.district-card.current{background:#f7e2be;border-color:#b38042}
+.dc-top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.dc-name{font-family:var(--font-display);font-size:14.5px;font-weight:700;color:var(--ink)}
+.dc-tag{font-family:var(--font-mono);font-size:10.5px;font-weight:600;color:var(--accent-sea);white-space:nowrap}
+.dc-th{font-size:12px;color:var(--accent-rose);margin-top:2px;font-weight:600}
+.dc-meta{font-family:var(--font-mono);font-size:10.5px;color:var(--ink-soft);margin-top:6px;font-weight:500}
+
+/* Journal */
+#journalTabs{display:flex;flex-wrap:wrap;gap:6px;padding:10px 22px;border-bottom:1px solid rgba(142,106,72,.3);background:var(--paper-deep)}
+#journalTabs button{
+  font-family:var(--font-body);font-size:13px;font-weight:600;padding:6px 14px;
+  border-radius:9px;border:1px solid transparent;background:transparent;color:var(--ink-soft);cursor:pointer;
+  transition:background .15s ease,color .15s ease;
+}
+#journalTabs button:hover{color:var(--ink)}
+#journalTabs button.active{background:var(--paper);border-color:var(--border-hair);color:var(--ink);box-shadow:0 2px 6px rgba(42,28,48,.1)}
+.j-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-bottom:18px}
+.j-stat{padding:12px 14px;border:1px solid rgba(142,106,72,.34);border-radius:11px;background:#fffbf3}
+.j-stat-k{font-size:12px;color:var(--ink-soft);font-weight:600}
+.j-stat-v{font-family:var(--font-mono);font-size:19px;font-weight:600;color:var(--ink);margin-top:4px;font-variant-numeric:tabular-nums}
+.j-subhead{font-family:var(--font-display);font-size:16px;font-weight:700;margin:0 0 10px;color:var(--accent-rose)}
+.j-list{display:flex;flex-direction:column;gap:8px}
+.j-row{
+  display:flex;justify-content:space-between;align-items:flex-start;gap:14px;
+  padding:11px 14px;border:1px solid rgba(142,106,72,.3);border-radius:11px;background:#fffbf3;
+}
+.j-row.done{background:#f3f6ec;border-color:rgba(104,142,112,.38)}
+.j-desc{font-size:13px;color:var(--ink-soft);margin-top:3px}
+.muted{color:#806d73;font-weight:500}
+.mono{font-family:var(--font-mono);font-size:11px;font-weight:600;color:var(--accent-sea);white-space:nowrap}
+
+.bench-section-title{font-family:var(--font-mono);font-size:11px;font-weight:600;color:var(--accent-rose);margin:14px 0 8px;letter-spacing:.03em}
+.bench-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bench-grid.three{grid-template-columns:1fr 1fr 1fr}
+.pause-stack{display:flex;flex-direction:column;gap:10px;margin-top:6px}
+
+/* 35mm Camera Overlay */
+#cameraOverlay{position:fixed;inset:0;z-index:14;pointer-events:none;border:24px solid rgba(34,26,46,.62)}
+.vf-frame{position:absolute;inset:28px;border:1.5px solid rgba(248,240,224,.72);border-radius:4px}
+.vf-cross{position:absolute;left:50%;top:50%;width:40px;height:40px;transform:translate(-50%,-50%);border:1.5px solid var(--accent);border-radius:50%}
+.vf-bar{
+  position:absolute;left:50%;bottom:26px;transform:translateX(-50%);display:flex;align-items:center;
+  gap:12px;background:var(--vellum);color:var(--ink);border:1.5px solid var(--border-hair);border-radius:14px;
+  padding:10px 18px;pointer-events:auto;box-shadow:var(--paper-shadow),inset 0 0 0 2.5px var(--border-inner);
+}
+#cameraStatus{font-family:var(--font-mono);font-size:12px;font-weight:600;color:var(--ink)}
+#cameraFlash{position:fixed;inset:0;background:#fffbf0;opacity:0;pointer-events:none;z-index:19;transition:opacity .18s ease}
+#cameraFlash.on{opacity:.82}
+
+/* Mobile Touch Pad */
+#pad{display:none;position:fixed;inset:auto 0 0 0;height:142px;pointer-events:none;z-index:7}
+@media (pointer:coarse){#pad{display:block}#toolDockWrap{bottom:150px}}
+#pad button{
+  position:absolute;width:54px;height:54px;border-radius:14px;border:1.5px solid var(--border-hair);
+  background:var(--vellum);color:var(--ink);font-size:18px;font-weight:700;pointer-events:auto;
+  touch-action:none;user-select:none;box-shadow:0 6px 16px rgba(42,28,48,.24);
+}
+#pad button.on{background:var(--accent)}
+[data-k=left]{left:16px;bottom:44px}[data-k=right]{left:84px;bottom:44px}[data-k=down]{left:152px;bottom:44px}
+[data-k=act]{right:94px;bottom:44px}[data-k=jump]{right:18px;bottom:40px;width:66px!important;height:66px!important}
+
+@media (max-width:760px){
+  #districtGrid{grid-template-columns:1fr 1fr}
+  .bench-grid.three{grid-template-columns:1fr}
+  #toolDock{flex-wrap:wrap;justify-content:center;max-width:94vw}
+  .hud-top-left{max-width:56vw;padding:8px 12px}
+  #hudDistrict{font-size:16.5px}
+}
 </style>
 </head>
-<body>
-<div id="game"></div>
-<div id="loading">Opening the realms…</div>
-<div id="hud"><div id="zone"></div><div id="zonesub"></div></div>
-<div id="stat">
-  <div class="pill"><b class="gem-dot"></b><span id="gems"></span><span class="sep"></span><span id="clock"></span><span id="best"></span></div>
-  <div class="pill" id="formPill"><span id="formOrb"></span><span id="formName">Wayfarer</span></div>
-</div>
-<div id="actions">
-  <button id="mcToggle" type="button" title="Switch character style (C)">MC: Classic</button>
-  <button id="reset" type="button">Start over</button>
-</div>
-<div id="hint"></div>
-<dialog id="confirmReset" aria-labelledby="reset-title">
-  <div class="modal-body">
-    <h1 id="reset-title">Start over?</h1>
-    <p>Return to Bloomvale. Your motes and lit lanterns for this journey will be cleared.</p>
-    <form method="dialog" class="modal-actions">
-      <button class="btn-ghost" value="cancel" autofocus>Keep playing</button>
-      <button class="btn-primary" value="confirm">Start over</button>
-    </form>
+<body data-state="title">
+<canvas id="gameCanvas" tabindex="-1" data-testid="game-canvas"></canvas>
+<div id="cameraFlash"></div>
+
+<!-- Title Screen -->
+<section id="titleScreen" aria-label="Title Screen">
+  <div class="title-left">
+    <svg viewBox="0 0 470 120" width="470" height="120" style="max-width:88vw;height:auto;display:block;overflow:visible" role="img" aria-label="Realmwalker: City of Tides">
+      <defs>
+        <radialGradient id="everlightGlow" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#fff8d6" stop-opacity="0.95"/>
+          <stop offset="55%" stop-color="#f2b866" stop-opacity="0.45"/>
+          <stop offset="100%" stop-color="#f2b866" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="seaWaveGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#5d9aa8"/>
+          <stop offset="100%" stop-color="#86b8bf"/>
+        </linearGradient>
+      </defs>
+      <g transform="translate(2,6)">
+        <!-- Nostalgic coastal-urban tide crest aligned with hero palette (#0c0e1e, #e6e5de, #c0413e, #77b1a5, #f7a074) -->
+        <circle cx="42" cy="52" r="36" fill="url(#everlightGlow)"/>
+        <circle cx="42" cy="52" r="29" fill="#e6e5de" stroke="#0c0e1e" stroke-width="2.6"/>
+        <circle cx="42" cy="52" r="23" fill="none" stroke="#52615a" stroke-width="1.2" stroke-dasharray="3 3"/>
+        <path d="M18 57 Q30 48 42 56 T66 54 L63 67 Q42 78 21 67 Z" fill="#77b1a5" stroke="#0c0e1e" stroke-width="1.4"/>
+        <!-- Crimson & golden tide compass star -->
+        <path d="M42 28 L45.5 40.5 L58 44 L45.5 47.5 L42 60 L38.5 47.5 L26 44 L38.5 40.5 Z" fill="#c0413e" stroke="#0c0e1e" stroke-width="1.6"/>
+        <circle cx="42" cy="44" r="3.2" fill="#f7a074" stroke="#0c0e1e" stroke-width="1"/>
+
+        <!-- Crisp outlined wordmark with hard midnight-navy shadow -->
+        <text x="88" y="54" fill="#0c0e1e" font-family="Fraunces, Georgia, serif" font-size="42" font-weight="700" letter-spacing="0.4" transform="translate(0,4)">Realmwalker</text>
+        <text x="88" y="54" fill="#f3efe4" stroke="#0c0e1e" stroke-width="3.2" paint-order="stroke fill" font-family="Fraunces, Georgia, serif" font-size="42" font-weight="700" letter-spacing="0.4">Realmwalker</text>
+
+        <!-- Clean accent rule echoing hero's crimson & seafoam stripes -->
+        <rect x="88" y="66" width="84" height="3" fill="#c0413e"/>
+        <rect x="176" y="66" width="118" height="3" fill="#77b1a5"/>
+        <rect x="298" y="66" width="74" height="3" fill="#f7a074"/>
+        <text x="88" y="88" fill="#f3efe4" font-family="Fraunces, Georgia, serif" font-style="italic" font-size="15" font-weight="500" letter-spacing="0.4">City of Tides · 9 Urban &amp; Coastal Districts</text>
+      </g>
+    </svg>
+    <p class="title-sub">
+      Stroll across nine nostalgic Thai shophouse alleys, night markets, harbor piers, and starlit salt flats — alive with golden sunsets, monsoon reflections, stray alley cats, harbor gulls, and evening fireflies.
+    </p>
+    <div class="title-actions">
+      <button id="startPrimaryBtn" class="btn-primary" type="button" data-start="true">Start Exploring</button>
+      <button id="newJourneyBtn" class="btn-secondary" type="button" hidden>New Journey</button>
+    </div>
   </div>
-</dialog>
-<dialog id="end" aria-labelledby="end-title">
-  <div class="modal-body">
-    <h1 id="end-title">The Gate opens</h1>
-    <p>You walked through meadow, crystal, keep, deep and spire to the Clockwork Gate.</p>
-    <p id="endstats"></p>
-    <form method="dialog" class="modal-actions">
-      <button id="again" class="btn-primary" value="again" autofocus>Walk again</button>
-    </form>
+  <div class="title-controls">A / D Move · Space Jump · Shift Sprint · E Interact / Pet Cat · Q Weather · T Time · B Bike · F Camera · M 9-District Map · J Journal · Esc Pause</div>
+</section>
+
+<!-- Live Playing HUD -->
+<div id="gameHud" hidden>
+  <div class="hud-top-left">
+    <!-- Minimal tide-compass crest harmonized with hero palette -->
+    <svg class="hud-vessel" viewBox="0 0 40 40" aria-hidden="true">
+      <circle cx="20" cy="20" r="16" fill="rgba(12,14,30,0.46)" stroke="#f7a074" stroke-width="1.8"/>
+      <circle cx="20" cy="20" r="11.5" fill="none" stroke="rgba(119,177,165,0.68)" stroke-width="1.1" stroke-dasharray="2.5 2.5"/>
+      <path d="M20 9.5 L22.4 17.6 L30.5 20 L22.4 22.4 L20 30.5 L17.6 22.4 L9.5 20 L17.6 17.6 Z" fill="#f7a074" stroke="#0c0e1e" stroke-width="1"/>
+      <circle cx="20" cy="20" r="2.4" fill="#c0413e"/>
+    </svg>
+    <div class="hud-crest-text">
+      <div class="hud-title-row">
+        <span id="hudDistrict">Soi Phloen</span>
+        <span id="hudDistrictTh">ซอยเพลิน · 1/9</span>
+      </div>
+      <div class="hud-filigree-line"></div>
+      <div class="hud-meta-row">
+        <span class="hud-meta" id="hudClockLine">17:15 · Golden Hour</span>
+        <span class="hud-meta" id="hudCountsLine">◆ 0/18 · ◎ 0/9</span>
+      </div>
+    </div>
   </div>
-</dialog>
+
+  <div class="hud-top-right">
+    <button id="btnWeather" class="icon-btn" type="button" aria-label="Cycle Weather (Q)" title="Cycle Weather [Q]" tabindex="-1">
+      <svg viewBox="0 0 24 24"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>
+    </button>
+    <button id="btnTime" class="icon-btn" type="button" aria-label="Shift Time of Day (T)" title="Shift Time [T]" tabindex="-1">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
+    </button>
+    <button id="btnMap" class="icon-btn" type="button" aria-label="9-District Map (M)" title="9-District Map [M]" tabindex="-1">
+      <svg viewBox="0 0 24 24"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
+    </button>
+    <button id="btnJournal" class="icon-btn" type="button" aria-label="Field Journal (J)" title="Field Journal [J]" tabindex="-1">
+      <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+    </button>
+    <button id="btnMute" class="icon-btn" type="button" aria-label="Toggle Sound (U)" title="Toggle Sound [U]" tabindex="-1">
+      <svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+    </button>
+    <button id="btnPause" class="icon-btn" type="button" aria-label="Pause Menu (Esc)" title="Pause [Esc]" tabindex="-1">
+      <svg viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+    </button>
+  </div>
+
+  <div id="promptWrap" hidden>
+    <button id="promptBtn" type="button"><span class="keycap">E</span><span id="promptText">Interact</span></button>
+  </div>
+
+  <div id="toolDockWrap" class="collapsed">
+    <button id="dockToggle" type="button" tabindex="-1">Show Tools [H]</button>
+    <div id="toolDock" role="toolbar" aria-label="Exploration Tools">
+      <button type="button" data-tool="map" tabindex="-1"><svg viewBox="0 0 24 24"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/></svg><span>9 Districts</span><span class="slot-key">M</span></button>
+      <button type="button" data-tool="weather" tabindex="-1"><svg viewBox="0 0 24 24"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg><span class="tool-sub">Sun</span><span class="slot-key">Q</span></button>
+      <button type="button" data-tool="time" tabindex="-1"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg><span class="tool-sub">Golden Hour</span><span class="slot-key">T</span></button>
+      <button type="button" data-tool="bike" tabindex="-1"><svg viewBox="0 0 24 24"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path d="M15 6h3l-3 11.5M5.5 17.5L10 9h5l-3 8.5"/></svg><span>Bike</span><span class="slot-key">B</span></button>
+      <button type="button" data-tool="camera" tabindex="-1"><svg viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg><span>35mm</span><span class="slot-key">F</span></button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" aria-live="polite"><div id="toastTitle"></div><div id="toastDetail"></div></div>
+
+<!-- 35mm Camera Overlay -->
+<div id="cameraOverlay" hidden>
+  <div class="vf-frame"><div class="vf-cross"></div></div>
+  <div class="vf-bar">
+    <span id="cameraStatus">Frame a landmark or wildlife</span>
+    <button id="shutterBtn" class="btn-primary" type="button">Shutter [Space]</button>
+    <button id="closeCamera" class="close-btn" type="button">Exit [F]</button>
+  </div>
+</div>
+
+<!-- 9-District Linear Sidescrolling Map Modal -->
+<div id="mapModal" class="overlay" hidden role="dialog" aria-label="9-District Transit Map">
+  <div class="modal-card">
+    <div class="modal-head">
+      <div>
+        <h2>City of Tides · 9 Districts</h2>
+        <div class="modal-sub" id="mapMeta">Click any district to travel there</div>
+      </div>
+      <button id="closeMap" class="close-btn" type="button">Close [M]</button>
+    </div>
+    <div class="modal-body">
+      <div class="map-rail"><div id="mapPlayerBar"></div></div>
+      <div id="districtGrid"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Field Journal Modal -->
+<div id="journalModal" class="overlay" hidden role="dialog" aria-label="Field Journal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <div>
+        <h2>Field Journal</h2>
+        <div class="modal-sub" id="journalSummary">Mastery 0%</div>
+      </div>
+      <button id="closeJournal" class="close-btn" type="button">Close [J]</button>
+    </div>
+    <div id="journalTabs" role="tablist">
+      <button type="button" data-tab="overview" class="active">Overview & Weather</button>
+      <button type="button" data-tab="wildlife">District Wildlife</button>
+      <button type="button" data-tab="keepsakes">Keepsakes (18)</button>
+      <button type="button" data-tab="photos">35mm Album (9)</button>
+    </div>
+    <div class="modal-body" id="journalBody"></div>
+  </div>
+</div>
+
+<!-- Dialogue Modal -->
+<div id="dialogueModal" class="overlay" hidden role="dialog" aria-label="Local Conversation">
+  <div class="modal-card narrow">
+    <div class="modal-head">
+      <div>
+        <h2 id="dlgTitle">Character</h2>
+        <div class="modal-sub" id="dlgSub">District</div>
+      </div>
+      <button id="closeDialogue" class="close-btn" type="button">Close</button>
+    </div>
+    <div class="modal-body">
+      <p id="dlgBody" style="margin:0;font-size:15px"></p>
+    </div>
+  </div>
+</div>
+
+<!-- Rest Bench: Time of Day & Dynamic Weather Selector -->
+<div id="benchModal" class="overlay" hidden role="dialog" aria-label="Time and Weather Controls">
+  <div class="modal-card narrow">
+    <div class="modal-head">
+      <div>
+        <h2 id="benchName">Rest Bench</h2>
+        <div class="modal-sub">Adjust time of day & coastal weather</div>
+      </div>
+      <button id="closeBench" class="close-btn" type="button">Stand Up</button>
+    </div>
+    <div class="modal-body">
+      <div class="bench-section-title" style="margin-top:0">Dynamic Weather State</div>
+      <div class="bench-grid three">
+        <button class="btn-secondary" type="button" data-weather-set="monsoon">Monsoon Downpour</button>
+        <button class="btn-secondary" type="button" data-weather-set="mist">Coastal Sea Mist</button>
+        <button class="btn-secondary" type="button" data-weather-set="sun">Glaring Sun</button>
+      </div>
+      <div class="bench-section-title">Time of Day (Wildlife & Lighting)</div>
+      <div class="bench-grid">
+        <button class="btn-secondary" type="button" data-time-jump="480">Morning · 08:00</button>
+        <button class="btn-secondary" type="button" data-time-jump="840">Afternoon · 14:00</button>
+        <button class="btn-secondary" type="button" data-time-jump="1040">Golden Hour · 17:20</button>
+        <button class="btn-secondary" type="button" data-time-jump="1320">Night · 22:00</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Pause Modal -->
+<div id="pauseModal" class="overlay" hidden role="dialog" aria-label="Pause Menu">
+  <div class="modal-card narrow">
+    <div class="modal-head">
+      <div>
+        <h2>Paused</h2>
+        <div class="modal-sub">Progress auto-saves continuously to browser storage</div>
+      </div>
+    </div>
+    <div class="modal-body">
+      <div class="pause-stack">
+        <button id="resumeBtn" class="btn-primary" type="button">Resume Exploring</button>
+        <button id="saveNowBtn" class="btn-secondary" type="button">Save Progress Now</button>
+        <button id="toTitleBtn" class="btn-secondary" type="button">Return to Title Screen</button>
+        <button id="resetSaveBtn" class="btn-secondary" type="button">Start Fresh Expedition</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Mobile Touch Pad -->
 <div id="pad">
-<button data-k="left" aria-label="Left">◀</button><button data-k="right" aria-label="Right">▶</button>
-<button data-k="down" aria-label="Down">▼</button><button data-k="jump" aria-label="Jump">⤒</button>
+  <button data-k="left" aria-label="Move Left">◀</button>
+  <button data-k="right" aria-label="Move Right">▶</button>
+  <button data-k="down" aria-label="Drop Down">▼</button>
+  <button data-k="act" aria-label="Interact">E</button>
+  <button data-k="jump" aria-label="Jump">⤒</button>
 </div>
+
 <script type="module" src="src/main.js"></script>
-<script>
-// Not on localhost: a cached copy would hide edits while developing (add ?sw to test it there).
-if ('serviceWorker' in navigator && (location.hostname !== 'localhost' || location.search.includes('sw'))) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js'));
-}
-</script>
 </body>
 </html>

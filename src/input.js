@@ -1,44 +1,88 @@
-// Keyboard, on-screen pad and gamepad merged into one state, with "pressed this frame" edges.
-const keys = new Set();
-const pad = {};
-const JUMP = ['Space', 'KeyW', 'ArrowUp', 'KeyZ', 'KeyK'];
+// Unified Keyboard & Touch Input Controller with edge-triggered one-shots and focus-loss safety.
 
-addEventListener('keydown', (e) => {
-  if (e.target instanceof HTMLInputElement) return;
-  if (e.code === 'Space' && e.target instanceof Element && e.target.closest('dialog')) return;
-  keys.add(e.code);
-  if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
-});
-addEventListener('keyup', (e) => keys.delete(e.code));
-addEventListener('blur', () => { keys.clear(); for (const k in pad) pad[k] = false; });
+const held = new Set();
+const pressed = new Set();
 
-for (const b of document.querySelectorAll('#pad button')) {
-  const set = (v) => (e) => { e.preventDefault(); pad[b.dataset.k] = v; b.classList.toggle('on', v); };
-  b.addEventListener('pointerdown', set(true));
-  for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, set(false));
+const PREVENT_KEYS = new Set([
+  'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space',
+]);
+
+function onKeyDown(e) {
+  if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+  if (PREVENT_KEYS.has(e.code)) e.preventDefault();
+  if (!held.has(e.code)) {
+    pressed.add(e.code);
+  }
+  held.add(e.code);
 }
 
-let prev = {};
-// A jump press stays pending until a fixed physics step consumes it, so a render frame
-// that runs zero steps (high refresh rate) does not drop the press.
-let jumpPending = false;
-export function consumeJump() { jumpPending = false; }
+function onKeyUp(e) {
+  held.delete(e.code);
+}
+
+export function clearInputState() {
+  held.clear();
+  pressed.clear();
+}
+
+window.addEventListener('keydown', onKeyDown, { passive: false });
+window.addEventListener('keyup', onKeyUp);
+window.addEventListener('blur', clearInputState);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') clearInputState();
+});
 
 export function readInput() {
-  const k = (...codes) => codes.some((c) => keys.has(c));
-  const gp = navigator.getGamepads?.().find(Boolean);
-  const ax = gp ? gp.axes[0] : 0, ay = gp ? gp.axes[1] : 0, btn = (i) => !!gp?.buttons[i]?.pressed;
-  const s = {
-    left: k('KeyA', 'ArrowLeft') || !!pad.left || ax < -0.4 || btn(14),
-    right: k('KeyD', 'ArrowRight') || !!pad.right || ax > 0.4 || btn(15),
-    down: k('KeyS', 'ArrowDown') || !!pad.down || ay > 0.5 || btn(13),
-    jump: k(...JUMP) || !!pad.jump || btn(0),
-    act: k('KeyE', 'Enter') || btn(3),
-    menu: k('Escape', 'KeyR') || btn(9),
+  const inp = {
+    left: held.has('ArrowLeft') || held.has('KeyA'),
+    right: held.has('ArrowRight') || held.has('KeyD'),
+    down: held.has('ArrowDown') || held.has('KeyS'),
+    sprint: held.has('ShiftLeft') || held.has('ShiftRight'),
+    jumpHeld: held.has('Space') || held.has('ArrowUp') || held.has('KeyW'),
+    jumpPressed: pressed.has('Space') || pressed.has('ArrowUp') || pressed.has('KeyW'),
+    confirmPressed: pressed.has('Enter') || pressed.has('Space'),
+    actPressed: pressed.has('KeyE'),
+    weatherPressed: pressed.has('KeyQ') || pressed.has('KeyR'),
+    timePressed: pressed.has('KeyT'),
+    bikePressed: pressed.has('KeyB'),
+    cameraPressed: pressed.has('KeyF'),
+    mapPressed: pressed.has('KeyM'),
+    journalPressed: pressed.has('KeyJ'),
+    mutePressed: pressed.has('KeyU'),
+    pausePressed: pressed.has('Escape') || pressed.has('KeyP'),
+    hideHudPressed: pressed.has('KeyH'),
   };
-  for (const n of ['jump', 'act', 'menu']) s[`${n}Pressed`] = s[n] && !prev[n];
-  prev = { jump: s.jump, act: s.act, menu: s.menu };
-  if (s.jumpPressed) jumpPending = true;
-  s.jumpPressed = jumpPending;
-  return s;
+  pressed.clear();
+  return inp;
+}
+
+export function bindTouchPad() {
+  const pad = document.getElementById('pad');
+  if (!pad) return;
+  const map = {
+    left: 'ArrowLeft',
+    right: 'ArrowRight',
+    down: 'ArrowDown',
+    jump: 'Space',
+    act: 'KeyE',
+  };
+  for (const btn of pad.querySelectorAll('button[data-k]')) {
+    const code = map[btn.dataset.k];
+    if (!code) continue;
+    const press = (e) => {
+      e.preventDefault();
+      btn.classList.add('on');
+      if (!held.has(code)) pressed.add(code);
+      held.add(code);
+    };
+    const release = (e) => {
+      e.preventDefault();
+      btn.classList.remove('on');
+      held.delete(code);
+    };
+    btn.addEventListener('pointerdown', press);
+    btn.addEventListener('pointerup', release);
+    btn.addEventListener('pointercancel', release);
+    btn.addEventListener('pointerleave', release);
+  }
 }

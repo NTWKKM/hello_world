@@ -1,0 +1,13 @@
+{
+  "name": "realmwalker-sidescroller",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "build": "node --check server.js && node --check src/main.js && node --check src/input.js && node --check src/audio/sound.js && node --check src/data/world_data.js && node --check src/sim/weather.js && node --check src/sim/pedestrians.js && node --check src/sim/wildlife.js && node --check src/sim/player.js && node --check src/sim/trails.js && node --check src/sim/exploration.js && node --check src/gfx/cartoon_palette.js && node --check src/gfx/textures.js && node --check src/gfx/sprite_sheet.js && node --check src/gfx/pixel_sprites.js && node --check src/gfx/architecture.js && node --check src/gfx/actors.js && node --check src/gfx/renderer.js && node --check src/ui/hud.js",
+    "lint": "node --check server.js && node --check src/main.js && node --check src/input.js && node --check src/audio/sound.js && node --check src/data/world_data.js && node --check src/sim/weather.js && node --check src/sim/pedestrians.js && node --check src/sim/wildlife.js && node --check src/sim/player.js && node --check src/sim/trails.js && node --check src/sim/exploration.js && node --check src/gfx/cartoon_palette.js && node --check src/gfx/textures.js && node --check src/gfx/sprite_sheet.js && node --check src/gfx/pixel_sprites.js && node --check src/gfx/architecture.js && node --check src/gfx/actors.js && node --check src/gfx/renderer.js && node --check src/ui/hud.js",
+    "test": "node --test src/sim/simulation.test.js src/gfx/cartoon_palette.test.js"
+  }
+}
