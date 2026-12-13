@@ -1,36 +1,24 @@
-// Realmwalker: City of Tides — 2D Sidescrolling Main Entry Point.
-// Connects pure simulation modules (weather, pedestrians, wildlife, player physics, exploration)
-// with the layered 2D Canvas renderer, Web Audio soundscape, and Game Shell HUD.
+// Realmwalker: City of Tides — 9-Chapter Grand Painted Campaign Shell & Loop Controller.
+// Supports Diegetic Title Screen (?autostart=1 bypass), Continue Saved Journey (localStorage),
+// Active HUD with 9 Shrine pips + Relic tracker, Ephemeral Chapter Banner, World Atlas Fast Travel,
+// Pause (Esc / P), and Grand Victory modal.
 
-import { DISTRICTS, WORLD_WIDTH, KEEPSAKES, PHOTO_SUBJECTS, districtAtX } from './data/world_data.js';
+import { WORLD_WIDTH, ZONES } from './game/level.js';
 import {
-  WEATHER_META, createWeatherState, setWeatherState, cycleWeatherState, stepWeather, getClockInfo,
-} from './sim/weather.js';
-import { createPedestrians, stepPedestrians } from './sim/pedestrians.js';
-import { createWildlife, stepWildlife, petAlleyCat } from './sim/wildlife.js';
-import { createPlayer, stepPlayer } from './sim/player.js';
-import { createTrailSystem, stepTrailSystem } from './sim/trails.js';
-import {
-  SAVE_KEY, createFreshSave, deserializeSave, findNearestInteractable, evaluatePhoto, formatPlaytime,
-} from './sim/exploration.js';
+  createWorld,
+  stepWorld,
+  getActiveZone,
+  fastTravelToShrine,
+  serializeSave,
+  applySave,
+} from './game/simulation.js';
+import { createMinimalRenderer } from './game/renderer.js';
+import { createSoundEngine } from './game/audio.js';
 import { readInput, clearInputState, bindTouchPad } from './input.js';
-import { createAudio } from './audio/sound.js';
-import { createRenderer } from './gfx/renderer.js';
-import { createHudController } from './ui/hud.js';
 
 const $ = (id) => document.getElementById(id);
-
-function loadSave() {
-  try {
-    const raw = localStorage.getItem(SAVE_KEY);
-    if (!raw) return { save: createFreshSave(), hasExisting: false };
-    return { save: deserializeSave(JSON.parse(raw)), hasExisting: true };
-  } catch {
-    return { save: createFreshSave(), hasExisting: false };
-  }
-}
-
-let { save, hasExisting } = loadSave();
+const BEST_KEY = 'realmwalker_grand_best_v2';
+const SAVE_KEY = 'realmwalker_grand_save_v2';
 
 const isSoftwareRenderer = (() => {
   try {
@@ -46,445 +34,497 @@ const isSoftwareRenderer = (() => {
 })();
 
 const canvas = $('gameCanvas');
-const renderer = createRenderer(canvas, isSoftwareRenderer);
-const audio = createAudio();
+const renderer = createMinimalRenderer(canvas, isSoftwareRenderer);
+const sound = createSoundEngine();
 bindTouchPad();
 window.addEventListener('resize', () => renderer.resize());
 
-// Live simulation state
-let mode = 'title'; // 'title' | 'playing'
-let player = createPlayer(save.x, save.facing);
-player.bikeActive = Boolean(save.bikeActive);
-const weather = createWeatherState(save.weather || 'monsoon');
-weather.autoCycle = save.autoWeather !== false;
-const pedestrians = createPedestrians();
-const wildlife = createWildlife();
-const trails = createTrailSystem();
+const autoStart = new URLSearchParams(window.location.search).get('autostart') === '1';
 
-let activeDistrict = districtAtX(player.x);
-let currentInteractable = null;
-let camX = Math.max(0, player.x - renderer.getSize().width * 0.45);
-let titlePanX = 40;
+let world = createWorld();
+let gameState = autoStart ? 'playing' : 'title'; // 'title' | 'playing' | 'paused' | 'gameover'
+let atlasOpen = false;
+let victoryDismissed = false;
+let bestScore = (() => {
+  try { return Number(localStorage.getItem(BEST_KEY) || 0) || 0; } catch { return 0; }
+})();
+
+let camX = 0;
 let lastStepMark = 0;
+let lastHudSync = 0;
+let chapterBannerTimer = 0;
+
+function formatClock(sec) {
+  const s = Math.max(0, Math.floor(sec));
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  return `${m}:${String(r).padStart(2, '0')}`;
+}
+
+function loadStoredSave() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && parsed.version === 2 ? parsed : null;
+  } catch {
+    return null;
+  }
+}
 
 function persistSave() {
   try {
-    save.x = Math.round(player.x);
-    save.facing = player.facing;
-    save.weather = weather.current;
-    save.autoWeather = weather.autoCycle;
-    save.bikeActive = player.bikeActive;
-    localStorage.setItem(SAVE_KEY, JSON.stringify(save));
-  } catch { /* ignore private mode */ }
+    localStorage.setItem(SAVE_KEY, JSON.stringify(serializeSave(world)));
+  } catch { /* ignore storage quota errors */ }
 }
-window.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') persistSave(); });
-window.addEventListener('pagehide', persistSave);
 
-function startGame(resetFirst = false) {
-  if (resetFirst) {
-    save = createFreshSave();
-    player = createPlayer(save.x, save.facing);
-    trails.particles.length = 0;
-    trails.spawnCarry = 0;
-    setWeatherState(weather, save.weather, true);
-    persistSave();
+function clearStoredSave() {
+  try { localStorage.removeItem(SAVE_KEY); } catch { /* ignore */ }
+}
+
+function refreshTitleContinueBtn() {
+  const saved = loadStoredSave();
+  const hasProgress = Boolean(saved && (
+    (saved.litShrines && saved.litShrines.length > 0) ||
+    (saved.collectedChimes && saved.collectedChimes.length > 0) ||
+    (saved.checkpoint && saved.checkpoint.x > 200)
+  ));
+  $('btnContinue').hidden = !hasProgress;
+}
+
+// Build 9 Shrine Lantern Pips once inside #beaconTrack
+function initBeaconTrack() {
+  const track = $('beaconTrack');
+  track.innerHTML = '';
+  for (let i = 0; i < ZONES.length; i++) {
+    const pip = document.createElement('span');
+    pip.className = 'beacon-pip';
+    pip.title = `${ZONES[i].roman}. ${ZONES[i].name}`;
+    pip.innerHTML = '<svg viewBox="0 0 18 18"><path class="lantern-fill lantern-stroke" d="M9 2L15 9L9 16L3 9Z" stroke-width="2" stroke-linejoin="round"/><path class="lantern-core" d="M9 6L11.5 9L9 12L6.5 9Z"/></svg>';
+    track.appendChild(pip);
   }
-  mode = 'playing';
-  document.body.dataset.state = 'playing';
-  $('titleScreen').hidden = true;
-  $('gameHud').hidden = false;
-  clearInputState();
-  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-  canvas.focus();
+}
+initBeaconTrack();
 
-  const { width } = renderer.getSize();
-  camX = Math.max(0, Math.min(WORLD_WIDTH - width, player.x - width * 0.44));
-  hud.showToast(
-    `${activeDistrict.name} · ${activeDistrict.th}`,
-    'A/D Move · Space Jump · Q/R Weather · T Time · B Bike · M 9-District Map',
-    4400,
-  );
+function showChapterBanner(zone) {
+  $('cbRoman').textContent = `Chapter ${zone.roman}`;
+  $('cbName').textContent = zone.name;
+  $('cbSub').textContent = zone.subtitle;
+  $('chapterBanner').classList.add('visible');
+  chapterBannerTimer = 2.6;
 }
 
-function applyWeather(nextId, immediate = false) {
-  setWeatherState(weather, nextId, immediate);
-  if (!save.weatherSeen.includes(nextId)) save.weatherSeen.push(nextId);
-  audio.weatherShift(nextId);
-  const meta = WEATHER_META[nextId];
-  hud.showToast(`${meta.name} · ${meta.th}`, meta.desc, 3600);
-  persistSave();
-}
+function renderAtlasModal() {
+  const grid = $('atlasGrid');
+  grid.innerHTML = '';
+  const activeIdx = getActiveZone(world).index;
+  for (let i = 0; i < ZONES.length; i++) {
+    const z = ZONES[i];
+    const sh = world.shrines[i];
+    const rl = world.relics[i];
+    const card = document.createElement('div');
+    card.className = `atlas-card${sh.lit ? ' lit' : ''}${i === activeIdx ? ' current' : ''}`;
 
-function applyTime(minutes) {
-  save.worldMinutes = ((minutes % 1440) + 1440) % 1440;
-  const c = getClockInfo(save.worldMinutes);
-  audio.keepsake();
-  hud.showToast(`${c.formatted} · ${c.period} (${c.periodTh})`, c.fireflyTimeFactor > 0.3 ? 'Evening fireflies are emerging across the 9 districts.' : 'Daylight shifts across streets and coastal piers.', 3200);
-  persistSave();
-}
+    const kicker = document.createElement('div');
+    kicker.className = 'atlas-kicker';
+    const romanEl = document.createElement('span');
+    romanEl.textContent = `Chapter ${z.roman}`;
+    const statusEl = document.createElement('span');
+    statusEl.textContent = sh.lit ? 'Awakened' : 'Locked';
+    kicker.append(romanEl, statusEl);
 
-const TIME_PRESETS = [480, 840, 1040, 1320]; // 08:00 Morning, 14:00 Afternoon, 17:20 Golden Hour, 22:00 Night
-function cycleTimePreset() {
-  const cur = save.worldMinutes % 1440;
-  const next = TIME_PRESETS.find((t) => t > cur + 45) ?? TIME_PRESETS[0];
-  applyTime(next);
-}
+    const nameEl = document.createElement('div');
+    nameEl.className = 'atlas-name';
+    nameEl.textContent = z.name;
 
-function travelToDistrict(d) {
-  player.x = d.x0 + 360;
-  player.vx = 0;
-  player.vy = 0;
-  trails.particles.length = 0;
-  trails.spawnCarry = 0;
-  activeDistrict = d;
-  if (!save.districtsVisited.includes(d.id)) save.districtsVisited.push(d.id);
-  const { width } = renderer.getSize();
-  camX = Math.max(0, Math.min(WORLD_WIDTH - width, player.x - width * 0.44));
-  audio.keepsake();
-  hud.showToast(`${d.name} · ${d.th}`, d.sub, 3400);
-  persistSave();
-}
+    const metaEl = document.createElement('div');
+    metaEl.className = 'atlas-meta';
+    metaEl.textContent = `${sh.title} · Relic ${rl?.collected ? 'Found' : 'Hidden'}`;
 
-function handleInteract() {
-  if (!currentInteractable) return;
-  const it = currentInteractable;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'atlas-travel-btn';
+    btn.disabled = !sh.lit;
+    btn.textContent = sh.lit ? `Travel to ${sh.title}` : 'Awaken Shrine to Unlock';
+    btn.onclick = (e) => {
+      e.currentTarget.blur();
+      if (fastTravelToShrine(world, i)) {
+        sound.fastTravel();
+        const { width } = renderer.getSize();
+        camX = Math.max(0, Math.min(WORLD_WIDTH - width, world.player.x - width * 0.44));
+        atlasOpen = false;
+        setGameState('playing');
+        showChapterBanner(ZONES[i]);
+        syncHud(true);
+      }
+    };
 
-  if (it.type === 'keepsake') {
-    if (!save.keepsakes.includes(it.id)) save.keepsakes.push(it.id);
-    audio.keepsake();
-    hud.showToast(`Keepsake · ${it.item.name}`, `${save.keepsakes.length} / ${KEEPSAKES.length} collected`, 3000);
-    persistSave();
-  } else if (it.type === 'npc') {
-    if (!save.npcsMet.includes(it.id)) save.npcsMet.push(it.id);
-    const d = DISTRICTS.find((x) => x.id === it.item.district);
-    const text = it.item.greeting[weather.current] || it.item.greeting.sun;
-    hud.openDialogue(it.item.name, `${d?.name || ''} · ${WEATHER_META[weather.current].name}`, text);
-    persistSave();
-  } else if (it.type === 'bench') {
-    hud.openBench(it.item.name);
-  } else if (it.type === 'cat') {
-    petAlleyCat(it.item);
-    if (!save.catsPetted.includes(it.id)) save.catsPetted.push(it.id);
-    if (!save.wildlifeSeen.includes('alley_cat')) save.wildlifeSeen.push('alley_cat');
-    audio.catPurr();
-    hud.showToast(`Petted ${it.item.coat.name} Cat`, 'The stray alley cat purrs softly and leans against your leg.', 2600);
-    persistSave();
+    card.append(kicker, nameEl, metaEl, btn);
+    grid.appendChild(card);
   }
 }
 
-function handleTakePhoto() {
-  const clock = getClockInfo(save.worldMinutes);
-  audio.shutter();
-  hud.flashCamera();
-  const res = evaluatePhoto(player, save, wildlife, weather, clock);
-  const extra = res.wildlifeTag ? ` · Spotted: ${res.wildlifeTag}` : '';
-  if (res.ok) {
-    if (!res.alreadyTaken) audio.keepsake();
-    hud.showToast(
-      res.alreadyTaken ? `Shot Saved · ${res.subject.name}` : `New 35mm Photo · ${res.subject.name}`,
-      `${save.photos.length}/${PHOTO_SUBJECTS.length} logged · ${WEATHER_META[weather.current].short}${extra}`,
-      3600,
-    );
-    persistSave();
-  } else {
-    hud.showToast(
-      `35mm Snapshot · ${res.district.name}`,
-      res.wildlifeTag ? `Captured ${res.wildlifeTag} in ${WEATHER_META[weather.current].name}!` : 'Move closer to a landmark centerpiece to log an album entry.',
-      2800,
-    );
-  }
-}
+function setGameState(next) {
+  gameState = next;
+  document.body.dataset.state = next;
+  $('titleOverlay').hidden = next !== 'title';
+  $('hud').hidden = next === 'title';
+  $('pauseModal').hidden = !(next === 'paused' && !atlasOpen);
+  $('atlasModal').hidden = !(next === 'paused' && atlasOpen);
+  $('victoryModal').hidden = next !== 'gameover';
 
-const hud = createHudController({
-  focusCanvas: () => canvas.focus(),
-  toggleMap: () => {
-    if (hud.activeOverlay === 'map') hud.setOverlay(null);
-    else hud.openMap(player, save, weather, getClockInfo(save.worldMinutes));
-  },
-  toggleJournal: () => {
-    if (hud.activeOverlay === 'journal') hud.setOverlay(null);
-    else hud.openJournal(save, weather, getClockInfo(save.worldMinutes));
-  },
-  refreshJournal: () => hud.refreshJournal(save, weather, getClockInfo(save.worldMinutes)),
-  toggleCamera: () => {
-    if (hud.activeOverlay === 'camera') hud.setOverlay(null);
-    else hud.openCamera();
-  },
-  toggleBike: () => {
-    player.bikeActive = !player.bikeActive;
-    if (player.bikeActive) {
-      player.squashX = 1.08;
-      player.squashY = 0.92;
-      audio.bikeBell();
+  if (next === 'title') {
+    refreshTitleContinueBtn();
+  }
+
+  if (next === 'paused') {
+    persistSave();
+    if (atlasOpen) {
+      renderAtlasModal();
+    } else {
+      $('pauseBeacons').textContent = `${world.beaconsLit}/${world.shrines.length}`;
+      $('pauseChimes').textContent = `${world.chimesCollected}/${world.chimes.length}`;
+      $('pauseRelics').textContent = `${world.relicsCollected}/${world.relics.length}`;
+      $('pauseTime').textContent = formatClock(world.playTime);
+      $('pauseRespawns').textContent = String(world.respawns);
+      $('pauseScore').textContent = String(world.score);
     }
-    hud.showToast(player.bikeActive ? 'City Bike Ready' : 'Parked City Bike', player.bikeActive ? 'Cruising smoothly across streets & boardwalks.' : 'Exploring on foot.', 2000);
-    persistSave();
-  },
-  cycleWeather: () => {
-    const next = cycleWeatherState(weather);
-    applyWeather(next, false);
-  },
-  setWeather: (id) => applyWeather(id, false),
-  cycleTime: cycleTimePreset,
-  setTime: applyTime,
-  openBench: (title) => hud.openBench(title),
-  toggleMute: () => {
-    const m = audio.toggleMute();
-    hud.showToast(m ? 'Audio Muted' : 'Audio On', '', 1400);
-  },
-  togglePause: () => {
-    if (mode === 'title') return;
-    if (hud.activeOverlay) hud.setOverlay(null);
-    else hud.setOverlay('pause');
-  },
-  interact: handleInteract,
-  takePhoto: handleTakePhoto,
-  travelToDistrict,
-  saveNow: persistSave,
-  returnToTitle: () => {
-    persistSave();
-    mode = 'title';
-    document.body.dataset.state = 'title';
-    $('titleScreen').hidden = false;
-    $('gameHud').hidden = true;
-    updateTitleButtons();
-  },
-  resetSave: () => {
-    try { localStorage.removeItem(SAVE_KEY); } catch { /* ignore */ }
-    startGame(true);
-  },
-});
+  }
 
-function updateTitleButtons() {
-  const saved = loadSave();
-  hasExisting = saved.hasExisting && saved.save.playtimeSec > 3;
-  $('startPrimaryBtn').textContent = hasExisting ? `Continue Journey (${formatPlaytime(saved.save.playtimeSec)})` : 'Start Exploring';
-  $('newJourneyBtn').hidden = !hasExisting;
-}
-updateTitleButtons();
-$('startPrimaryBtn').onclick = () => startGame(false);
-$('newJourneyBtn').onclick = () => startGame(true);
-
-function getCameraHint() {
-  const near = PHOTO_SUBJECTS.find((s) => Math.abs(s.x - player.x) < 260);
-  if (!near) return 'Frame a district landmark, reflection puddle, or wildlife · Space to Shoot';
-  const done = save.photos.includes(near.id) ? ' [Logged]' : '';
-  return `In Frame: ${near.name}${done} · Press Space or Click Shutter`;
+  if (next === 'playing') {
+    atlasOpen = false;
+    clearInputState();
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    canvas.focus();
+  }
 }
 
-// Main 60fps simulation & render loop (clamped dt <= 0.05s)
-let simTime = 0;
+function openAtlas() {
+  if (gameState !== 'playing' && gameState !== 'paused') return;
+  atlasOpen = true;
+  setGameState('paused');
+}
+
+function closeAtlas() {
+  atlasOpen = false;
+  setGameState('playing');
+}
+
+function startNewGame() {
+  world = createWorld();
+  clearStoredSave();
+  victoryDismissed = false;
+  atlasOpen = false;
+  camX = 0;
+  lastStepMark = 0;
+  setGameState('playing');
+  showChapterBanner(ZONES[0]);
+  syncHud(true);
+}
+
+function continueSavedGame() {
+  const saved = loadStoredSave();
+  world = createWorld();
+  if (saved) applySave(world, saved);
+  victoryDismissed = world.victory;
+  atlasOpen = false;
+  const { width } = renderer.getSize();
+  camX = Math.max(0, Math.min(WORLD_WIDTH - width, world.player.x - width * 0.44));
+  lastStepMark = world.player.stepDist;
+  setGameState('playing');
+  showChapterBanner(getActiveZone(world));
+  syncHud(true);
+}
+
+function startGame() {
+  if (gameState === 'gameover') {
+    startNewGame();
+    return;
+  }
+  setGameState('playing');
+  showChapterBanner(getActiveZone(world));
+  syncHud(true);
+}
+
+function returnToTitle() {
+  persistSave();
+  atlasOpen = false;
+  clearInputState();
+  setGameState('title');
+  syncHud(true);
+}
+
+function toggleMuteUI() {
+  const muted = sound.toggleMute();
+  $('btnMute').classList.toggle('muted', muted);
+  $('btnMute').setAttribute('aria-pressed', String(muted));
+}
+
+function syncHud(force = false) {
+  const zone = getActiveZone(world);
+  const hudEl = $('hud');
+  hudEl.classList.toggle('dark-zone', Boolean(zone.dark));
+
+  const zoneText = `${zone.roman} · ${zone.name}`;
+  const zoneEl = $('hudZone');
+  if (force || zoneEl.textContent !== zoneText) {
+    zoneEl.textContent = zoneText;
+  }
+
+  const chimesText = `${world.chimesCollected}/${world.chimes.length}`;
+  const chimesEl = $('hudChimes');
+  if (force || chimesEl.textContent !== chimesText) {
+    chimesEl.textContent = chimesText;
+  }
+
+  const relicsText = `${world.relicsCollected}/${world.relics.length}`;
+  const relicsEl = $('hudRelics');
+  if (force || relicsEl.textContent !== relicsText) {
+    relicsEl.textContent = relicsText;
+  }
+
+  const scoreText = String(world.score);
+  const scoreEl = $('hudScore');
+  if (force || scoreEl.textContent !== scoreText) {
+    scoreEl.textContent = scoreText;
+  }
+
+  const comboEl = $('hudCombo');
+  if (world.combo > 1 && world.comboTimer > 0) {
+    comboEl.hidden = false;
+    comboEl.textContent = `×${world.combo}`;
+  } else {
+    comboEl.hidden = true;
+  }
+
+  const dots = document.querySelectorAll('#beaconTrack .beacon-pip');
+  for (let i = 0; i < dots.length; i++) {
+    dots[i].classList.toggle('lit', Boolean(world.shrines[i]?.lit));
+  }
+
+  const pct = Math.max(1, Math.min(100, (world.player.x / WORLD_WIDTH) * 100));
+  $('hudProgressFill').style.width = `${pct.toFixed(1)}%`;
+
+  if (world.victory && !victoryDismissed && gameState === 'playing') {
+    if (world.score > bestScore) {
+      bestScore = world.score;
+      try { localStorage.setItem(BEST_KEY, String(bestScore)); } catch { /* ignore */ }
+    }
+    persistSave();
+    $('vicTime').textContent = formatClock(world.victoryTime);
+    $('vicScore').textContent = String(world.score);
+    $('vicBest').textContent = String(bestScore);
+    $('vicRelics').textContent = `${world.relicsCollected}/${world.relics.length}`;
+    $('vicChimes').textContent = `${world.chimesCollected}/${world.chimes.length}`;
+    $('vicRespawns').textContent = String(world.respawns);
+    setGameState('gameover');
+  }
+}
+
+// Wire controls
+$('btnStart').onclick = (e) => {
+  e.currentTarget.blur();
+  startNewGame();
+};
+
+$('btnContinue').onclick = (e) => {
+  e.currentTarget.blur();
+  continueSavedGame();
+};
+
+$('btnAtlas').onclick = (e) => {
+  e.currentTarget.blur();
+  if (gameState === 'paused' && atlasOpen) closeAtlas();
+  else openAtlas();
+};
+
+$('btnCloseAtlas').onclick = (e) => {
+  e.currentTarget.blur();
+  closeAtlas();
+};
+
+$('btnPauseAtlas').onclick = (e) => {
+  e.currentTarget.blur();
+  openAtlas();
+};
+
+$('btnMute').onclick = (e) => {
+  e.currentTarget.blur();
+  toggleMuteUI();
+  canvas.focus();
+};
+
+$('btnPause').onclick = (e) => {
+  e.currentTarget.blur();
+  atlasOpen = false;
+  if (gameState === 'playing') setGameState('paused');
+  else if (gameState === 'paused') setGameState('playing');
+};
+
+$('btnRestart').onclick = (e) => {
+  e.currentTarget.blur();
+  startNewGame();
+};
+
+$('btnResume').onclick = (e) => {
+  e.currentTarget.blur();
+  setGameState('playing');
+};
+
+$('btnPauseRestart').onclick = (e) => {
+  e.currentTarget.blur();
+  startNewGame();
+};
+
+$('btnBackTitle').onclick = (e) => {
+  e.currentTarget.blur();
+  returnToTitle();
+};
+
+$('btnPlayAgain').onclick = (e) => {
+  e.currentTarget.blur();
+  startNewGame();
+};
+
+$('btnKeepExploring').onclick = (e) => {
+  e.currentTarget.blur();
+  victoryDismissed = true;
+  setGameState('playing');
+};
+
+setGameState(gameState);
+syncHud(true);
+
+const IDLE_INPUT = {
+  left: false,
+  right: false,
+  down: false,
+  jumpHeld: false,
+  jumpPressed: false,
+  dashPressed: false,
+  actPressed: false,
+};
+
 let lastNow = performance.now();
-let hudAcc = 0;
-let saveAcc = 0;
 
-function scheduleNext(drawMs = 0) {
-  if (isSoftwareRenderer || drawMs > 18) {
-    const delay = isSoftwareRenderer ? Math.max(260, Math.min(520, Math.round(drawMs * 3))) : 32;
-    window.setTimeout(() => requestAnimationFrame(tick), delay);
+function tick(now) {
+  const dt = Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000));
+  lastNow = now;
+
+  const inp = readInput();
+
+  if (inp.mutePressed) {
+    toggleMuteUI();
+  }
+
+  if (chapterBannerTimer > 0) {
+    chapterBannerTimer = Math.max(0, chapterBannerTimer - dt);
+    if (chapterBannerTimer === 0) {
+      $('chapterBanner').classList.remove('visible');
+    }
+  }
+
+  if (gameState === 'title') {
+    if (inp.confirmPressed) {
+      startGame();
+    } else {
+      stepWorld(world, IDLE_INPUT, dt);
+      renderer.render(world, 0, dt);
+    }
+  } else if (gameState === 'paused') {
+    if (inp.atlasPressed) {
+      if (atlasOpen) closeAtlas();
+      else openAtlas();
+    } else if (inp.pausePressed) {
+      atlasOpen = false;
+      setGameState('playing');
+    } else if (inp.restartPressed) {
+      startNewGame();
+    }
+  } else if (gameState === 'gameover') {
+    if (inp.confirmPressed || inp.restartPressed) {
+      startNewGame();
+    }
+  } else {
+    if (inp.atlasPressed) {
+      openAtlas();
+    } else if (inp.pausePressed) {
+      atlasOpen = false;
+      setGameState('paused');
+    } else if (inp.restartPressed) {
+      startNewGame();
+    } else {
+      stepWorld(world, inp, dt);
+
+      let shouldSave = false;
+      for (const ev of world.events) {
+        if (ev.type === 'jump') sound.jump(ev.air);
+        else if (ev.type === 'land') sound.land();
+        else if (ev.type === 'dash') sound.dash();
+        else if (ev.type === 'spring') sound.spring(ev.combo);
+        else if (ev.type === 'chime') sound.chime(ev.combo);
+        else if (ev.type === 'crate_push') sound.cratePush();
+        else if (ev.type === 'switch_on') sound.switchOn();
+        else if (ev.type === 'crumble_warn') sound.crumbleWarn();
+        else if (ev.type === 'crumble_break') sound.crumbleBreak();
+        else if (ev.type === 'checkpoint') { sound.checkpoint(); shouldSave = true; }
+        else if (ev.type === 'relic') { sound.relic(); shouldSave = true; }
+        else if (ev.type === 'respawn_start') sound.respawnStart();
+        else if (ev.type === 'respawn_complete') sound.respawnComplete();
+        else if (ev.type === 'beacon') { sound.beacon(ev.count); shouldSave = true; }
+        else if (ev.type === 'cat_friend') { sound.catFriend(); shouldSave = true; }
+        else if (ev.type === 'victory') { sound.victory(); shouldSave = true; }
+        else if (ev.type === 'zone_enter') showChapterBanner(ev.zone);
+      }
+      if (shouldSave) persistSave();
+
+      if (world.player.stepDist - lastStepMark > 56) {
+        lastStepMark = world.player.stepDist;
+        sound.step();
+      }
+
+      const { width } = renderer.getSize();
+      const targetCamX = Math.max(
+        0,
+        Math.min(WORLD_WIDTH - width, world.player.x + world.player.facing * 92 + world.player.vx * 0.18 - width * 0.44),
+      );
+      camX += (targetCamX - camX) * (1 - Math.exp(-7 * dt));
+
+      renderer.render(world, camX, dt);
+
+      lastHudSync += dt;
+      if (lastHudSync >= 0.08 || world.events.length > 0) {
+        lastHudSync = 0;
+        syncHud(false);
+      }
+    }
+  }
+
+  if (isSoftwareRenderer) {
+    window.setTimeout(() => requestAnimationFrame(tick), 180);
   } else {
     requestAnimationFrame(tick);
   }
 }
 
-function tick(now) {
-  const frameStart = performance.now();
-  const dt = Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000));
-  lastNow = now;
-  simTime += dt;
-
-  const inp = readInput();
-  const { width } = renderer.getSize();
-
-  if (mode === 'title') {
-    if (inp.confirmPressed) {
-      startGame(false);
-    } else {
-      // Gentle scenic parallax pan along Soi Phloen & Harbor on title screen
-      titlePanX = (titlePanX + dt * 28) % 1800;
-      const clock = getClockInfo(save.worldMinutes);
-      stepWeather(weather, dt, DISTRICTS[0], clock);
-      stepPedestrians(pedestrians, weather, clock, dt);
-      stepWildlife(wildlife, { x: -999, y: 0, vx: 0, vy: 0 }, weather, clock, dt);
-      renderer.render({
-        camX: titlePanX,
-        player: { ...player, x: -500 },
-        pedestrians,
-        wildlife,
-        trails: null,
-        weather,
-        clock,
-        save,
-        time: simTime,
-        dt,
-      });
-    }
-    scheduleNext(performance.now() - frameStart);
-    return;
-  }
-
-  // Global hotkeys while playing
-  if (inp.mutePressed) {
-    const m = audio.toggleMute();
-    hud.showToast(m ? 'Audio Muted' : 'Audio On', '', 1400);
-  }
-  if (inp.hideHudPressed && !hud.activeOverlay) hud.toggleDock();
-
-  if (inp.pausePressed) {
-    if (hud.activeOverlay) hud.setOverlay(null);
-    else hud.setOverlay('pause');
-  } else if (inp.mapPressed) {
-    if (hud.activeOverlay === 'map') hud.setOverlay(null);
-    else hud.openMap(player, save, weather, getClockInfo(save.worldMinutes));
-  } else if (inp.journalPressed) {
-    if (hud.activeOverlay === 'journal') hud.setOverlay(null);
-    else hud.openJournal(save, weather, getClockInfo(save.worldMinutes));
-  } else if (hud.activeOverlay === 'camera') {
-    if (inp.cameraPressed) hud.setOverlay(null);
-    else if (inp.jumpPressed || inp.actPressed) handleTakePhoto();
-  } else if (!hud.activeOverlay) {
-    if (inp.cameraPressed) hud.openCamera();
-    else if (inp.bikePressed) {
-      player.bikeActive = !player.bikeActive;
-      if (player.bikeActive) {
-        player.squashX = 1.08;
-        player.squashY = 0.92;
-        audio.bikeBell();
-      }
-      hud.showToast(player.bikeActive ? 'City Bike Ready' : 'Parked City Bike', '', 1600);
-      persistSave();
-    } else if (inp.weatherPressed) {
-      const next = cycleWeatherState(weather);
-      applyWeather(next, false);
-    } else if (inp.timePressed) {
-      cycleTimePreset();
-    } else if (inp.actPressed) {
-      handleInteract();
-    }
-  }
-
-  const frozen = hud.activeOverlay === 'pause' || hud.activeOverlay === 'map' ||
-    hud.activeOverlay === 'journal' || hud.activeOverlay === 'dialogue' || hud.activeOverlay === 'bench';
-
-  if (!frozen) {
-    save.playtimeSec += dt;
-    save.worldMinutes = (save.worldMinutes + dt * 0.6) % 1440; // Gentle living day/night progression
-    saveAcc += dt;
-    if (saveAcc >= 10) { saveAcc = 0; persistSave(); }
-  }
-
-  const clock = getClockInfo(save.worldMinutes);
-
-  if (!frozen && hud.activeOverlay !== 'camera') {
-    stepPlayer(player, inp, dt);
-
-    for (const ev of player.events) {
-      if (ev === 'jump') audio.jump(false);
-      else if (ev === 'airjump') audio.jump(true);
-      else if (ev === 'land') audio.land();
-    }
-
-    if (player.stepDist - lastStepMark > (player.bikeActive ? 88 : 54)) {
-      lastStepMark = player.stepDist;
-      audio.step(player.bikeActive, weather.wetness > 0.55);
-    }
-
-    const nextDist = districtAtX(player.x);
-    if (nextDist.id !== activeDistrict.id) {
-      activeDistrict = nextDist;
-      if (!save.districtsVisited.includes(nextDist.id)) save.districtsVisited.push(nextDist.id);
-      hud.showToast(`${nextDist.name} · ${nextDist.th}`, nextDist.sub, 3600);
-      persistSave();
-    }
-
-    // Auto-collect street-level keepsakes on walk-over
-    for (const ks of KEEPSAKES) {
-      if (save.keepsakes.includes(ks.id)) continue;
-      const ksY = player.y; // check proximity carefully
-      if (Math.abs(ks.x - player.x) < 28 && Math.abs((ks.yOffset) - (player.y - 24)) < 46) {
-        save.keepsakes.push(ks.id);
-        audio.keepsake();
-        hud.showToast(`Keepsake · ${ks.name}`, `${save.keepsakes.length} / ${KEEPSAKES.length} collected`, 2800);
-        persistSave();
-      }
-    }
-
-    stepWeather(weather, dt, activeDistrict, clock);
-    stepPedestrians(pedestrians, weather, clock, dt);
-    stepTrailSystem(trails, player, activeDistrict, weather, clock, dt);
-    const wEvents = stepWildlife(wildlife, player, weather, clock, dt);
-    for (const we of wEvents) {
-      if (we.type === 'gull_startle' && Math.abs(we.x - player.x) < 240) {
-        audio.gullCry();
-        if (!save.wildlifeSeen.includes('harbor_gull')) save.wildlifeSeen.push('harbor_gull');
-      }
-    }
-
-    currentInteractable = findNearestInteractable(player, save, wildlife);
-  }
-
-  // Smooth sidescrolling camera follow with horizontal velocity look-ahead
-  const targetCamX = Math.max(
-    0,
-    Math.min(WORLD_WIDTH - width, player.x + player.facing * 95 + player.vx * 0.22 - width * 0.5),
-  );
-  camX += (targetCamX - camX) * (1 - Math.exp(-6.5 * dt));
-
-  renderer.render({
-    camX,
-    player,
-    pedestrians,
-    wildlife,
-    trails,
-    weather,
-    clock,
-    save,
-    time: simTime,
-    dt,
-  });
-
-  // Throttle DOM HUD updates to ~10 Hz
-  hudAcc += dt;
-  if (hudAcc >= 0.1) {
-    hudAcc = 0;
-    hud.updateHud({
-      player,
-      save,
-      weather,
-      clock,
-      district: activeDistrict,
-      interactable: currentInteractable,
-      muted: audio.muted,
-      cameraHint: hud.activeOverlay === 'camera' ? getCameraHint() : '',
-    });
-  }
-
-  scheduleNext(performance.now() - frameStart);
-}
-
-// Support ?autostart=1 for automated checks
-const params = new URLSearchParams(window.location.search);
-if (params.get('autostart') === '1') {
-  startGame(false);
-} else {
-  document.body.dataset.state = 'title';
-}
-
-// Verification & inspection handle (invisible to users)
-window.__realm = {
-  get mode() { return mode; },
-  get player() { return player; },
-  get weather() { return weather; },
-  get clock() { return getClockInfo(save.worldMinutes); },
-  get district() { return activeDistrict; },
-  get pedestrians() { return pedestrians; },
-  get wildlife() { return wildlife; },
-  get trails() { return trails; },
-  setWeather(id, immediate = true) { applyWeather(id, immediate); },
-  setTime(minutes) { applyTime(minutes); },
-  travelTo(districtId) {
-    const d = DISTRICTS.find((x) => x.id === districtId);
-    if (d) travelToDistrict(d);
+// Quiet inspection handle for automated checks (invisible to users)
+window.__game = {
+  get world() { return world; },
+  get camX() { return camX; },
+  get state() { return gameState; },
+  start: startGame,
+  reset: startNewGame,
+  openAtlas,
+  teleport(x, y = null) {
+    if (gameState !== 'playing') setGameState('playing');
+    world.player.x = x;
+    world.player.y = y !== null ? y : 0;
+    world.player.vx = 0;
+    world.player.vy = 0;
+    const { width } = renderer.getSize();
+    camX = Math.max(0, Math.min(WORLD_WIDTH - width, x - width * 0.44));
+    renderer.render(world, camX, 0.016);
+    syncHud(true);
   },
 };
 

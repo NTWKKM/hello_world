@@ -1,10 +1,11 @@
-// Unified Keyboard & Touch Input Controller with edge-triggered one-shots and focus-loss safety.
+// Unified Keyboard & Touch Input Controller.
+// Edge-triggered one-shots for Jump, Dash, Interact, Atlas/Map, Restart, Mute, Pause + focus-loss hygiene.
 
 const held = new Set();
 const pressed = new Set();
 
 const PREVENT_KEYS = new Set([
-  'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space',
+  'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'Tab',
 ]);
 
 function onKeyDown(e) {
@@ -37,20 +38,15 @@ export function readInput() {
     left: held.has('ArrowLeft') || held.has('KeyA'),
     right: held.has('ArrowRight') || held.has('KeyD'),
     down: held.has('ArrowDown') || held.has('KeyS'),
-    sprint: held.has('ShiftLeft') || held.has('ShiftRight'),
     jumpHeld: held.has('Space') || held.has('ArrowUp') || held.has('KeyW'),
     jumpPressed: pressed.has('Space') || pressed.has('ArrowUp') || pressed.has('KeyW'),
-    confirmPressed: pressed.has('Enter') || pressed.has('Space'),
+    dashPressed: pressed.has('ShiftLeft') || pressed.has('ShiftRight') || pressed.has('KeyK') || pressed.has('KeyX'),
     actPressed: pressed.has('KeyE'),
-    weatherPressed: pressed.has('KeyQ') || pressed.has('KeyR'),
-    timePressed: pressed.has('KeyT'),
-    bikePressed: pressed.has('KeyB'),
-    cameraPressed: pressed.has('KeyF'),
-    mapPressed: pressed.has('KeyM'),
-    journalPressed: pressed.has('KeyJ'),
-    mutePressed: pressed.has('KeyU'),
+    atlasPressed: pressed.has('Tab') || pressed.has('KeyG'),
+    restartPressed: pressed.has('KeyR'),
+    mutePressed: pressed.has('KeyM') || pressed.has('KeyU'),
     pausePressed: pressed.has('Escape') || pressed.has('KeyP'),
-    hideHudPressed: pressed.has('KeyH'),
+    confirmPressed: pressed.has('Enter') || pressed.has('Space'),
   };
   pressed.clear();
   return inp;
@@ -62,9 +58,8 @@ export function bindTouchPad() {
   const map = {
     left: 'ArrowLeft',
     right: 'ArrowRight',
-    down: 'ArrowDown',
+    dash: 'ShiftLeft',
     jump: 'Space',
-    act: 'KeyE',
   };
   for (const btn of pad.querySelectorAll('button[data-k]')) {
     const code = map[btn.dataset.k];
