@@ -5,7 +5,12 @@
 
 import { ZONES, ZONE_WIDTH, CHASMS, PALETTE, groundYAt, isChasmAt } from './level.js';
 import { hexToRgb, rgbToCss } from '../gfx/cartoon_palette.js';
-import { createHeroSpriteBank, drawHeroSprite } from '../gfx/sprite_sheet.js';
+import {
+  createHeroSpriteBank,
+  drawHeroSprite,
+  createPropSpriteBank,
+  drawPropSprite,
+} from '../gfx/sprite_sheet.js';
 import {
   CHAPTER_BACKDROPS,
   computeBackdropBlend,
@@ -113,6 +118,7 @@ function createAmbientMotes(count = 44) {
 export function createMinimalRenderer(canvas, isSoftware = false) {
   const ctx = canvas.getContext('2d', { alpha: false });
   const heroSprites = createHeroSpriteBank();
+  const propSprites = createPropSpriteBank();
   const backdrops = createBackdropBank();
   const ambientMotes = createAmbientMotes(isSoftware ? 24 : 46);
   const glows = {
@@ -965,6 +971,15 @@ export function createMinimalRenderer(canvas, isSoftware = false) {
       if (sx < -80 || sx > width + 80) continue;
       const gy = groundScreenY + cp.y;
 
+      const ly = gy - 56;
+      if (cp.lit) {
+        blitGlow('warm', sx, ly, 44 + Math.sin(time * 3.4 + cp.x) * 4, 0.72);
+      }
+
+      if (drawPropSprite(ctx, propSprites, cp.lit ? 'checkpoint_lit' : 'checkpoint_unlit', sx, gy + 2, 74, 74, 1.0)) {
+        continue;
+      }
+
       ctx.fillStyle = '#475461';
       ctx.strokeStyle = PALETTE.ink;
       ctx.lineWidth = 1.8;
@@ -974,11 +989,6 @@ export function createMinimalRenderer(canvas, isSoftware = false) {
       ctx.moveTo(sx, gy - 7);
       ctx.lineTo(sx, gy - 52);
       ctx.stroke();
-
-      const ly = gy - 56;
-      if (cp.lit) {
-        blitGlow('warm', sx, ly, 44 + Math.sin(time * 3.4 + cp.x) * 4, 0.72);
-      }
 
       ctx.fillStyle = cp.lit ? '#ffe8a8' : '#647280';
       ctx.strokeStyle = PALETTE.ink;
@@ -1067,6 +1077,10 @@ export function createMinimalRenderer(canvas, isSoftware = false) {
       ctx.save();
       ctx.translate(sx, gy);
       ctx.scale(stretchX, stretchY);
+      if (drawPropSprite(ctx, propSprites, 'spring_canopy', 0, 3, 76, 56, 1.0)) {
+        ctx.restore();
+        continue;
+      }
       ctx.strokeStyle = '#3f362f';
       ctx.lineWidth = 2.8;
       ctx.beginPath();
@@ -1127,6 +1141,10 @@ export function createMinimalRenderer(canvas, isSoftware = false) {
       ctx.save();
       ctx.translate(sx, sy);
       ctx.scale(scale, scale);
+      if (drawPropSprite(ctx, propSprites, sh.lit ? 'shrine_lit' : 'shrine_unlit', 0, 3, 102, 102, 1.0)) {
+        ctx.restore();
+        continue;
+      }
       ctx.fillStyle = sh.lit ? '#f2eadb' : '#b2b4ba';
       ctx.strokeStyle = '#2d2926';
       ctx.lineWidth = 2;
@@ -1240,6 +1258,9 @@ export function createMinimalRenderer(canvas, isSoftware = false) {
       if (!isReflection) {
         blitGlow('cyan', sx, sy, 42, 0.72);
       }
+      if (drawPropSprite(ctx, propSprites, 'sky_relic', sx, sy, 46, 46, 0.5)) {
+        continue;
+      }
       ctx.save();
       ctx.translate(sx, sy);
       ctx.strokeStyle = 'rgba(240, 196, 108, 0.85)';
@@ -1291,6 +1312,26 @@ export function createMinimalRenderer(canvas, isSoftware = false) {
 
       const walkBob = cat.state === 'follow' && Math.abs(cat.vx) > 12 ? Math.abs(Math.sin(cat.bobPhase * 2.4)) * 3.5 : 0;
       ctx.translate(0, -walkBob);
+
+      const isWalking = cat.state === 'follow' && Math.abs(cat.vx) > 12;
+      if (drawPropSprite(ctx, propSprites, isWalking ? 'cat_walk' : 'cat_idle', 0, 3, 44, 44, 1.0)) {
+        ctx.restore();
+        if (!isReflection && cat.heartTimer > 0) {
+          const lift = (2.4 - Math.min(2.4, cat.heartTimer)) * 9;
+          ctx.save();
+          ctx.globalAlpha = Math.min(1, cat.heartTimer);
+          ctx.fillStyle = PALETTE.crimson;
+          ctx.beginPath();
+          ctx.arc(sx - 3, sy - 38 - lift, 3.5, 0, Math.PI * 2);
+          ctx.arc(sx + 3, sy - 38 - lift, 3.5, 0, Math.PI * 2);
+          ctx.moveTo(sx - 6.5, sy - 37 - lift);
+          ctx.lineTo(sx, sy - 30 - lift);
+          ctx.lineTo(sx + 6.5, sy - 37 - lift);
+          ctx.fill();
+          ctx.restore();
+        }
+        continue;
+      }
 
       ctx.strokeStyle = '#382f2a';
       ctx.lineWidth = 4.5;
@@ -1361,8 +1402,10 @@ export function createMinimalRenderer(canvas, isSoftware = false) {
     if (world.respawnTimer > 0) return;
     const p = world.player;
 
-    // Flowing painted crimson scarf ribbon trail behind movement
-    if (!isReflection && p.scarfTrail.length > 2) {
+    // Legacy procedural scarf ribbon — only for non-HD fallback sprites
+    // (the HD Studio Ghibli sprite sheet already has a hand-painted animated scarf in every pose)
+    const hasPaintedScarf = heroSprites.ready && heroSprites.meta?.style === 'ghibli_hd';
+    if (!isReflection && !hasPaintedScarf && p.scarfTrail.length > 2) {
       ctx.save();
       ctx.strokeStyle = PALETTE.crimson;
       ctx.lineWidth = 4.5;

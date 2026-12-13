@@ -114,8 +114,19 @@ export function hash2(a, b = 0) {
 
 // Map live player physics state to animation clips in assets/sprites/hd/side.json
 export function selectHeroClip(player) {
+  if ((player.dashTimer || 0) > 0) {
+    return { clip: 'dash_side', speed: 1.0 };
+  }
   if (!player.grounded) {
-    if (player.vy < -60) return { clip: 'jump_side', speed: 1.0 };
+    if (player.springLaunch && (player.vy || 0) < 40) {
+      return { clip: 'spring_launch_side', speed: 1.0 };
+    }
+    if (player.vy < -60) {
+      if (player.airJumpsLeft === 0) {
+        return { clip: 'double_jump_side', speed: 1.0 };
+      }
+      return { clip: 'jump_side', speed: 1.0 };
+    }
     return { clip: 'fall_side', speed: 1.0 };
   }
   if (player.squashY < 0.9) {
@@ -123,12 +134,12 @@ export function selectHeroClip(player) {
   }
   const absVx = Math.abs(player.vx || 0);
   if (absVx > 245) {
-    return { clip: 'run_reach_side', speed: 1.18 };
+    return { clip: 'run_reach_side', speed: 1.15 };
   }
   if (absVx > 14) {
-    return { clip: 'run_side', speed: Math.max(0.65, Math.min(1.25, absVx / 205)) };
+    return { clip: 'run_side', speed: Math.max(0.7, Math.min(1.25, absVx / 215)) };
   }
-  return { clip: 'idle_side', speed: 0.75 };
+  return { clip: 'idle_side', speed: 1.0 };
 }
 
 // Locate the topmost head-crown center (x, y) from a sprite frame's RGBA pixel buffer.

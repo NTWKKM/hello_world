@@ -38,6 +38,9 @@ test('selectHeroClip maps player velocity and air state to sprite-sheet clips', 
   assert.equal(selectHeroClip({ grounded: true, vx: 180, vy: 0, squashY: 1 }).clip, 'run_side');
   assert.equal(selectHeroClip({ grounded: true, vx: 300, vy: 0, squashY: 1 }).clip, 'run_reach_side');
   assert.equal(selectHeroClip({ grounded: false, vx: 120, vy: -320, squashY: 1 }).clip, 'jump_side');
+  assert.equal(selectHeroClip({ grounded: false, vx: 120, vy: -320, airJumpsLeft: 0, squashY: 1 }).clip, 'double_jump_side');
+  assert.equal(selectHeroClip({ grounded: false, vx: 120, vy: -320, springLaunch: true, squashY: 1 }).clip, 'spring_launch_side');
+  assert.equal(selectHeroClip({ grounded: false, vx: 660, vy: 0, dashTimer: 0.12, squashY: 1 }).clip, 'dash_side');
   assert.equal(selectHeroClip({ grounded: false, vx: 120, vy: 220, squashY: 1 }).clip, 'fall_side');
   assert.equal(selectHeroClip({ grounded: true, vx: 0, vy: 0, squashY: 0.82 }).clip, 'land_side');
 });

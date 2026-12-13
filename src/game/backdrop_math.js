@@ -23,12 +23,11 @@ export const CHAPTER_BACKDROPS = [
   },
   {
     id: 'windmill_cliffs',
-    // Uses painterly sunlit coastal sky base tinted crisp cerulean + live giant animated windmills
-    src: '/src/assets/images/painted_blossom_courtyard_1797134387867.jpg',
-    veilColor: 'rgba(196, 230, 242, 0.24)',
+    src: '/src/assets/images/painted_windmill_cliffs.jpg',
+    veilColor: 'rgba(196, 230, 242, 0.14)',
     horizonGlow: 'rgba(145, 214, 198, 0.20)',
     ambientKind: 'breeze',
-    tint: 'rgba(84, 168, 210, 0.22)',
+    tint: null,
   },
   {
     id: 'rainy_lanterns',
@@ -56,12 +55,11 @@ export const CHAPTER_BACKDROPS = [
   },
   {
     id: 'crimson_summit',
-    // Uses cloudsea skybridge with fiery sunset crimson grading + monumental silhouetted Torii gates
-    src: '/src/assets/images/painted_cloudsea_skybridge_1797134390574.jpg',
-    veilColor: 'rgba(200, 70, 66, 0.20)',
-    horizonGlow: 'rgba(255, 138, 91, 0.28)',
+    src: '/src/assets/images/painted_crimson_summit.jpg',
+    veilColor: 'rgba(200, 70, 66, 0.12)',
+    horizonGlow: 'rgba(255, 138, 91, 0.24)',
     ambientKind: 'leaf',
-    tint: 'rgba(176, 44, 58, 0.34)',
+    tint: null,
   },
   {
     id: 'aurora_fjord',
@@ -73,12 +71,11 @@ export const CHAPTER_BACKDROPS = [
   },
   {
     id: 'celestial_mirror',
-    // Uses aurora fjord deepened into royal cosmic indigo + live ascending paper lantern fleet & golden astrolabe
-    src: '/src/assets/images/painted_aurora_fjord_1797134393700.jpg',
-    veilColor: 'rgba(22, 24, 58, 0.22)',
+    src: '/src/assets/images/painted_celestial_mirror.jpg',
+    veilColor: 'rgba(22, 24, 58, 0.14)',
     horizonGlow: 'rgba(240, 196, 108, 0.22)',
     ambientKind: 'lanterns',
-    tint: 'rgba(42, 28, 86, 0.36)',
+    tint: null,
   },
 ];
 

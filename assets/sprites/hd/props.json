@@ -1,0 +1,73 @@
+{
+  "image": "props.png",
+  "cell": [
+    256,
+    256
+  ],
+  "sprites": {
+    "cat_idle": {
+      "x": 0,
+      "y": 0,
+      "w": 256,
+      "h": 256,
+      "contentW": 192,
+      "contentH": 244
+    },
+    "cat_walk": {
+      "x": 256,
+      "y": 0,
+      "w": 256,
+      "h": 256,
+      "contentW": 243,
+      "contentH": 244
+    },
+    "shrine_unlit": {
+      "x": 512,
+      "y": 0,
+      "w": 256,
+      "h": 256,
+      "contentW": 141,
+      "contentH": 244
+    },
+    "shrine_lit": {
+      "x": 768,
+      "y": 0,
+      "w": 256,
+      "h": 256,
+      "contentW": 140,
+      "contentH": 244
+    },
+    "checkpoint_unlit": {
+      "x": 0,
+      "y": 256,
+      "w": 256,
+      "h": 256,
+      "contentW": 105,
+      "contentH": 244
+    },
+    "checkpoint_lit": {
+      "x": 256,
+      "y": 256,
+      "w": 256,
+      "h": 256,
+      "contentW": 104,
+      "contentH": 244
+    },
+    "sky_relic": {
+      "x": 512,
+      "y": 256,
+      "w": 256,
+      "h": 256,
+      "contentW": 239,
+      "contentH": 244
+    },
+    "spring_canopy": {
+      "x": 768,
+      "y": 256,
+      "w": 256,
+      "h": 256,
+      "contentW": 225,
+      "contentH": 244
+    }
+  }
+}
