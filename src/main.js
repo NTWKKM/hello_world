@@ -1,7 +1,7 @@
-// Realmwalker: City of Tides — 9-Chapter Grand Painted Campaign Shell & Loop Controller.
+// Realmwalker: City of Tides — Full 3D Three.js + HD-2D Hybrid Campaign Controller.
 // Supports Diegetic Title Screen (?autostart=1 bypass), Continue Saved Journey (localStorage),
-// Active HUD with 9 Shrine pips + Relic tracker, Ephemeral Chapter Banner, World Atlas Fast Travel,
-// Pause (Esc / P), and Grand Victory modal.
+// Third-Person Chase Camera with drag/Q-E orbit, World Atlas Fast Travel across 9 Procedural
+// 3D Chapters, Active HUD, Pause (Esc / P), and Grand Victory modal.
 
 import { WORLD_WIDTH, ZONES } from './game/level.js';
 import {
@@ -12,36 +12,29 @@ import {
   serializeSave,
   applySave,
 } from './game/simulation.js';
-import { createMinimalRenderer } from './game/renderer.js';
+import { createThreeRenderer, detectSoftwareWebGL } from './three/renderer3d.js';
 import { createSoundEngine } from './game/audio.js';
-import { readInput, clearInputState, bindTouchPad } from './input.js';
+import { readInput, clearInputState, bindTouchPad, bindCameraDrag } from './input.js';
 
 const $ = (id) => document.getElementById(id);
 const BEST_KEY = 'realmwalker_grand_best_v2';
 const SAVE_KEY = 'realmwalker_grand_save_v2';
 
-const isSoftwareRenderer = (() => {
-  try {
-    const gl = document.createElement('canvas').getContext('webgl2') || document.createElement('canvas').getContext('webgl');
-    if (!gl) return true;
-    const ext = gl.getExtension('WEBGL_debug_renderer_info');
-    const gpu = String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || '');
-    gl.getExtension('WEBGL_lose_context')?.loseContext();
-    return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
-  } catch {
-    return true;
-  }
-})();
-
+const isSoftwareGl = detectSoftwareWebGL();
 const canvas = $('gameCanvas');
-const renderer = createMinimalRenderer(canvas, isSoftwareRenderer);
+
+let world = createWorld();
+const renderer = createThreeRenderer(canvas, world, isSoftwareGl);
 const sound = createSoundEngine();
+
 bindTouchPad();
+bindCameraDrag(canvas, (deltaRad) => {
+  if (gameState === 'playing') renderer.orbitYaw(deltaRad);
+});
 window.addEventListener('resize', () => renderer.resize());
 
 const autoStart = new URLSearchParams(window.location.search).get('autostart') === '1';
 
-let world = createWorld();
 let gameState = autoStart ? 'playing' : 'title'; // 'title' | 'playing' | 'paused' | 'gameover'
 let atlasOpen = false;
 let victoryDismissed = false;
@@ -49,7 +42,6 @@ let bestScore = (() => {
   try { return Number(localStorage.getItem(BEST_KEY) || 0) || 0; } catch { return 0; }
 })();
 
-let camX = 0;
 let lastStepMark = 0;
 let lastHudSync = 0;
 let chapterBannerTimer = 0;
@@ -92,7 +84,6 @@ function refreshTitleContinueBtn() {
   $('btnContinue').hidden = !hasProgress;
 }
 
-// Build 9 Shrine Lantern Pips once inside #beaconTrack
 function initBeaconTrack() {
   const track = $('beaconTrack');
   track.innerHTML = '';
@@ -150,8 +141,7 @@ function renderAtlasModal() {
       e.currentTarget.blur();
       if (fastTravelToShrine(world, i)) {
         sound.fastTravel();
-        const { width } = renderer.getSize();
-        camX = Math.max(0, Math.min(WORLD_WIDTH - width, world.player.x - width * 0.44));
+        renderer.snapCamera(world);
         atlasOpen = false;
         setGameState('playing');
         showChapterBanner(ZONES[i]);
@@ -215,8 +205,9 @@ function startNewGame() {
   clearStoredSave();
   victoryDismissed = false;
   atlasOpen = false;
-  camX = 0;
   lastStepMark = 0;
+  renderer.resetCameraBehind();
+  renderer.snapCamera(world);
   setGameState('playing');
   showChapterBanner(ZONES[0]);
   syncHud(true);
@@ -228,9 +219,9 @@ function continueSavedGame() {
   if (saved) applySave(world, saved);
   victoryDismissed = world.victory;
   atlasOpen = false;
-  const { width } = renderer.getSize();
-  camX = Math.max(0, Math.min(WORLD_WIDTH - width, world.player.x - width * 0.44));
   lastStepMark = world.player.stepDist;
+  renderer.resetCameraBehind();
+  renderer.snapCamera(world);
   setGameState('playing');
   showChapterBanner(getActiveZone(world));
   syncHud(true);
@@ -321,71 +312,64 @@ function syncHud(force = false) {
   }
 }
 
-// Wire controls
+// Wire DOM controls
 $('btnStart').onclick = (e) => {
   e.currentTarget.blur();
   startNewGame();
 };
-
 $('btnContinue').onclick = (e) => {
   e.currentTarget.blur();
   continueSavedGame();
 };
-
+$('btnCamera').onclick = (e) => {
+  e.currentTarget.blur();
+  renderer.toggleCameraMode();
+  canvas.focus();
+};
 $('btnAtlas').onclick = (e) => {
   e.currentTarget.blur();
   if (gameState === 'paused' && atlasOpen) closeAtlas();
   else openAtlas();
 };
-
 $('btnCloseAtlas').onclick = (e) => {
   e.currentTarget.blur();
   closeAtlas();
 };
-
 $('btnPauseAtlas').onclick = (e) => {
   e.currentTarget.blur();
   openAtlas();
 };
-
 $('btnMute').onclick = (e) => {
   e.currentTarget.blur();
   toggleMuteUI();
   canvas.focus();
 };
-
 $('btnPause').onclick = (e) => {
   e.currentTarget.blur();
   atlasOpen = false;
   if (gameState === 'playing') setGameState('paused');
   else if (gameState === 'paused') setGameState('playing');
 };
-
 $('btnRestart').onclick = (e) => {
   e.currentTarget.blur();
   startNewGame();
 };
-
 $('btnResume').onclick = (e) => {
   e.currentTarget.blur();
   setGameState('playing');
 };
-
 $('btnPauseRestart').onclick = (e) => {
   e.currentTarget.blur();
   startNewGame();
 };
-
 $('btnBackTitle').onclick = (e) => {
   e.currentTarget.blur();
   returnToTitle();
 };
-
 $('btnPlayAgain').onclick = (e) => {
   e.currentTarget.blur();
   startNewGame();
 };
-
 $('btnKeepExploring').onclick = (e) => {
   e.currentTarget.blur();
   victoryDismissed = true;
@@ -396,9 +380,9 @@ setGameState(gameState);
 syncHud(true);
 
 const IDLE_INPUT = {
-  left: false,
-  right: false,
-  down: false,
+  moveForward: 0,
+  moveRight: 0,
+  cameraYaw: 0,
   jumpHeld: false,
   jumpPressed: false,
   dashPressed: false,
@@ -429,7 +413,7 @@ function tick(now) {
       startGame();
     } else {
       stepWorld(world, IDLE_INPUT, dt);
-      renderer.render(world, 0, dt);
+      renderer.render(world, 'title', dt);
     }
   } else if (gameState === 'paused') {
     if (inp.atlasPressed) {
@@ -454,7 +438,20 @@ function tick(now) {
     } else if (inp.restartPressed) {
       startNewGame();
     } else {
-      stepWorld(world, inp, dt);
+      if (inp.camOrbit !== 0) {
+        renderer.orbitYaw(inp.camOrbit * 1.9 * dt);
+      }
+      if (inp.camTogglePressed) {
+        renderer.toggleCameraMode();
+      }
+      if (inp.camResetPressed) {
+        renderer.resetCameraBehind();
+      }
+
+      stepWorld(world, {
+        ...inp,
+        cameraYaw: renderer.getCameraYaw(),
+      }, dt);
 
       let shouldSave = false;
       for (const ev of world.events) {
@@ -483,14 +480,7 @@ function tick(now) {
         sound.step();
       }
 
-      const { width } = renderer.getSize();
-      const targetCamX = Math.max(
-        0,
-        Math.min(WORLD_WIDTH - width, world.player.x + world.player.facing * 92 + world.player.vx * 0.18 - width * 0.44),
-      );
-      camX += (targetCamX - camX) * (1 - Math.exp(-7 * dt));
-
-      renderer.render(world, camX, dt);
+      renderer.render(world, 'playing', dt);
 
       lastHudSync += dt;
       if (lastHudSync >= 0.08 || world.events.length > 0) {
@@ -500,32 +490,34 @@ function tick(now) {
     }
   }
 
-  if (isSoftwareRenderer) {
-    window.setTimeout(() => requestAnimationFrame(tick), 180);
-  } else {
-    requestAnimationFrame(tick);
-  }
+  renderer.scheduleNextFrame(tick);
 }
 
 // Quiet inspection handle for automated checks (invisible to users)
 window.__game = {
   get world() { return world; },
-  get camX() { return camX; },
   get state() { return gameState; },
+  get cameraYaw() { return renderer.getCameraYaw(); },
   start: startGame,
   reset: startNewGame,
   openAtlas,
-  teleport(x, y = null) {
+  orbit: (rad) => renderer.orbitYaw(rad),
+  teleport(x, y = null, z = 0) {
     if (gameState !== 'playing') setGameState('playing');
     world.player.x = x;
     world.player.y = y !== null ? y : 0;
+    world.player.z = z;
     world.player.vx = 0;
     world.player.vy = 0;
-    const { width } = renderer.getSize();
-    camX = Math.max(0, Math.min(WORLD_WIDTH - width, x - width * 0.44));
-    renderer.render(world, camX, 0.016);
+    world.player.vz = 0;
+    const zInfo = getActiveZone(world);
+    world.activeZoneIndex = zInfo.index;
+    showChapterBanner(zInfo);
+    renderer.snapCamera(world);
+    renderer.render(world, 'playing', 0.016);
     syncHud(true);
   },
 };
 
-requestAnimationFrame(tick);
+renderer.render(world, gameState, 0.016);
+renderer.scheduleNextFrame(tick);

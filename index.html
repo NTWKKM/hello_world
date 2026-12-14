@@ -3,10 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta name="description" content="Realmwalker: City of Tides — a grand 9-chapter hand-painted 2D precision platformer across sunlit blossom cliffs, sunken aqueducts, rainy lantern markets, cloudsea skybridges, bioluminescent grottos, aurora fjords, and the celestial mirror.">
+<meta name="description" content="Realmwalker: City of Tides — a full-3D Three.js + HD-2D hybrid precision platformer across nine procedural 3D chapters.">
 <meta property="og:title" content="Realmwalker: City of Tides">
-<meta property="og:description" content="Journey across nine breathtaking hand-painted chapters with Celeste-inspired precision movement, moving ferries, crumbling ledges, hidden sky relics, alley cats, and fast-travel lantern shrines.">
+<meta property="og:description" content="Explore nine procedural 3D chapters with an HD-2D protagonist, third-person camera, moving lantern ferries, crumbling ledges, hidden sky relics, alley cats, and fast-travel shrines.">
 <title>Realmwalker: City of Tides</title>
+<script type="importmap">
+{
+  "imports": {
+    "three": "/node_modules/three/build/three.module.js",
+    "three/addons/": "/node_modules/three/examples/jsm/"
+  }
+}
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
@@ -297,33 +305,38 @@ html,body{
 
 /* Minimal Touch Controls (touch devices only) */
 #pad{
-  display:none;position:fixed;inset:auto 0 0 0;height:118px;pointer-events:none;z-index:7;
+  display:none;position:fixed;inset:auto 0 0 0;height:168px;pointer-events:none;z-index:7;
 }
 @media (pointer:coarse){
   body[data-state="playing"] #pad{display:block}
 }
 #pad button{
-  position:absolute;width:54px;height:54px;border-radius:8px;
+  position:absolute;width:48px;height:48px;border-radius:8px;
   border:2px solid var(--ink);background:var(--day-card);color:var(--ink);
   box-shadow:0 3px 0 var(--ink);
   font-family:var(--font-mono);font-size:15px;font-weight:700;pointer-events:auto;
   touch-action:none;user-select:none;
 }
 #pad button.on{background:var(--apricot);transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
-[data-k="left"]{left:16px;bottom:24px}
-[data-k="right"]{left:82px;bottom:24px}
+[data-k="up"]{left:66px;bottom:108px}
+[data-k="down"]{left:66px;bottom:16px}
+[data-k="left"]{left:14px;bottom:62px}
+[data-k="right"]{left:118px;bottom:62px}
 [data-k="dash"]{right:92px;bottom:24px}
 [data-k="jump"]{right:16px;bottom:20px;width:64px!important;height:64px!important}
 
 @media (max-width:640px){
   #titleOverlay{padding:22px 18px 18px 18px}
-  .hud-plaque{left:10px;top:10px;padding:8px 10px;gap:5px;max-width:calc(100vw - 156px)}
-  .hud-top-row{flex-wrap:wrap;gap:6px}
-  .hud-progress-wrap{min-width:140px}
-  #hudZone{font-size:14px}
-  .hud-meta{font-size:10.5px;gap:6px;flex-wrap:wrap}
-  .hud-right{right:10px;top:10px;gap:5px}
-  .icon-btn{width:34px;height:34px}
+  .hud-plaque{left:8px;top:8px;padding:6px 9px;gap:4px;max-width:calc(100vw - 188px)}
+  .hud-top-row{flex-wrap:wrap;gap:4px}
+  .hud-progress-wrap{min-width:96px}
+  #hudZone{font-size:12.5px}
+  .beacon-pip,.beacon-pip svg{width:10px;height:10px}
+  #beaconTrack{gap:2px}
+  .hud-meta{font-size:10px;gap:5px;flex-wrap:wrap}
+  .hud-right{right:8px;top:8px;gap:4px}
+  .icon-btn{width:30px;height:30px}
+  .icon-btn svg{width:14px;height:14px}
   .atlas-grid{grid-template-columns:1fr}
   .title-controls{font-size:11px;white-space:normal;text-align:center}
 }
@@ -354,7 +367,7 @@ html,body{
     </div>
   </div>
 
-  <div class="title-controls">A / D Move · Space Jump · Shift Dash · Tab Atlas · Esc Pause</div>
+  <div class="title-controls">WASD / Arrows Move · Space Jump · Shift Dash · Drag / Q E Camera · Tab Atlas · Esc Pause</div>
 </div>
 
 <!-- Ephemeral Chapter Crossing Banner -->
@@ -398,6 +411,9 @@ html,body{
   </div>
 
   <div class="hud-right">
+    <button id="btnCamera" class="icon-btn" type="button" aria-label="Toggle Camera Distance" title="Toggle Camera View (V) · Reset (C)" tabindex="-1">
+      <svg viewBox="0 0 24 24"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+    </button>
     <button id="btnAtlas" class="icon-btn" type="button" aria-label="World Atlas" title="World Atlas & Fast Travel (Tab / G)" tabindex="-1">
       <svg viewBox="0 0 24 24"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
     </button>
@@ -472,10 +488,12 @@ html,body{
 </div>
 
 <div id="pad">
+  <button data-k="up" type="button" aria-label="Move Forward">▲</button>
+  <button data-k="down" type="button" aria-label="Move Backward">▼</button>
   <button data-k="left" type="button" aria-label="Move Left">◀</button>
   <button data-k="right" type="button" aria-label="Move Right">▶</button>
   <button data-k="dash" type="button" aria-label="Dash">»</button>
-  <button data-k="jump" type="button" aria-label="Jump">▲</button>
+  <button data-k="jump" type="button" aria-label="Jump">⤒</button>
 </div>
 
 <script type="module" src="src/main.js"></script>

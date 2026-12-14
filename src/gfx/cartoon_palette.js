@@ -132,12 +132,12 @@ export function selectHeroClip(player) {
   if (player.squashY < 0.9) {
     return { clip: 'land_side', speed: 1.0 };
   }
-  const absVx = Math.abs(player.vx || 0);
-  if (absVx > 245) {
-    return { clip: 'run_reach_side', speed: 1.15 };
+  const absSpeed = Math.hypot(player.vx || 0, player.vz || 0);
+  if (absSpeed > 245) {
+    return { clip: 'run_reach_side', speed: 1.0 };
   }
-  if (absVx > 14) {
-    return { clip: 'run_side', speed: Math.max(0.7, Math.min(1.25, absVx / 215)) };
+  if (absSpeed > 14) {
+    return { clip: 'run_side', speed: Math.max(0.65, Math.min(1.05, absSpeed / 245)) };
   }
   return { clip: 'idle_side', speed: 1.0 };
 }

@@ -35,8 +35,12 @@ test('Hero-aligned pixel palette math produces chromatic shadows, warm highlight
 
 test('selectHeroClip maps player velocity and air state to sprite-sheet clips', () => {
   assert.equal(selectHeroClip({ grounded: true, vx: 0, vy: 0, squashY: 1 }).clip, 'idle_side');
-  assert.equal(selectHeroClip({ grounded: true, vx: 180, vy: 0, squashY: 1 }).clip, 'run_side');
-  assert.equal(selectHeroClip({ grounded: true, vx: 300, vy: 0, squashY: 1 }).clip, 'run_reach_side');
+  const jog = selectHeroClip({ grounded: true, vx: 180, vy: 0, squashY: 1 });
+  assert.equal(jog.clip, 'run_side');
+  assert.ok(jog.speed >= 0.65 && jog.speed <= 1.05);
+  const sprint = selectHeroClip({ grounded: true, vx: 300, vy: 0, squashY: 1 });
+  assert.equal(sprint.clip, 'run_reach_side');
+  assert.equal(sprint.speed, 1.0);
   assert.equal(selectHeroClip({ grounded: false, vx: 120, vy: -320, squashY: 1 }).clip, 'jump_side');
   assert.equal(selectHeroClip({ grounded: false, vx: 120, vy: -320, airJumpsLeft: 0, squashY: 1 }).clip, 'double_jump_side');
   assert.equal(selectHeroClip({ grounded: false, vx: 120, vy: -320, springLaunch: true, squashY: 1 }).clip, 'spring_launch_side');

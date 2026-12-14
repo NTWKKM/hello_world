@@ -1,5 +1,6 @@
-// Unified Keyboard & Touch Input Controller.
-// Edge-triggered one-shots for Jump, Dash, Interact, Atlas/Map, Restart, Mute, Pause + focus-loss hygiene.
+// Unified Full-3D Keyboard, Mouse-Drag Orbit & Touch Input Controller.
+// WASD / Arrows steer camera-relative 3D movement, Space jumps, Shift dashes,
+// Q / E or pointer drag orbits the third-person camera, V toggles camera distance, C resets view.
 
 const held = new Set();
 const pressed = new Set();
@@ -34,14 +35,22 @@ document.addEventListener('visibilitychange', () => {
 });
 
 export function readInput() {
+  const forward = (held.has('KeyW') || held.has('ArrowUp') ? 1 : 0) -
+    (held.has('KeyS') || held.has('ArrowDown') ? 1 : 0);
+  const right = (held.has('KeyD') || held.has('ArrowRight') ? 1 : 0) -
+    (held.has('KeyA') || held.has('ArrowLeft') ? 1 : 0);
+  const camOrbit = (held.has('KeyE') ? 1 : 0) - (held.has('KeyQ') ? 1 : 0);
+
   const inp = {
-    left: held.has('ArrowLeft') || held.has('KeyA'),
-    right: held.has('ArrowRight') || held.has('KeyD'),
-    down: held.has('ArrowDown') || held.has('KeyS'),
-    jumpHeld: held.has('Space') || held.has('ArrowUp') || held.has('KeyW'),
-    jumpPressed: pressed.has('Space') || pressed.has('ArrowUp') || pressed.has('KeyW'),
+    moveForward: forward,
+    moveRight: right,
+    camOrbit,
+    jumpHeld: held.has('Space'),
+    jumpPressed: pressed.has('Space'),
     dashPressed: pressed.has('ShiftLeft') || pressed.has('ShiftRight') || pressed.has('KeyK') || pressed.has('KeyX'),
-    actPressed: pressed.has('KeyE'),
+    actPressed: pressed.has('KeyF'),
+    camTogglePressed: pressed.has('KeyV'),
+    camResetPressed: pressed.has('KeyC'),
     atlasPressed: pressed.has('Tab') || pressed.has('KeyG'),
     restartPressed: pressed.has('KeyR'),
     mutePressed: pressed.has('KeyM') || pressed.has('KeyU'),
@@ -52,12 +61,40 @@ export function readInput() {
   return inp;
 }
 
+export function bindCameraDrag(canvas, onOrbitDelta) {
+  let dragging = false;
+  let lastX = 0;
+
+  canvas.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 && e.button !== 2) return;
+    dragging = true;
+    lastX = e.clientX;
+    canvas.setPointerCapture?.(e.pointerId);
+  });
+
+  canvas.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    const dx = e.clientX - lastX;
+    lastX = e.clientX;
+    if (Math.abs(dx) > 0) {
+      onOrbitDelta(dx * 0.0065);
+    }
+  });
+
+  const endDrag = () => { dragging = false; };
+  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointercancel', endDrag);
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+}
+
 export function bindTouchPad() {
   const pad = document.getElementById('pad');
   if (!pad) return;
   const map = {
-    left: 'ArrowLeft',
-    right: 'ArrowRight',
+    up: 'KeyW',
+    down: 'KeyS',
+    left: 'KeyA',
+    right: 'KeyD',
     dash: 'ShiftLeft',
     jump: 'Space',
   };
