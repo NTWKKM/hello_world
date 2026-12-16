@@ -1,19 +1,17 @@
-// Full 3D Three.js WebGL Renderer for Realmwalker: City of Tides.
-// Orchestrates ACESFilmic tone mapping, RoomEnvironment IBL, warm/cool 3-point lighting,
-// horizon-matched FogExp2, 100% procedural sky & ocean shaders, 9-chapter procedural 3D world,
-// HD-2D billboarded actors, smooth damped Third-Person Chase Camera (with yaw orbit + scenic
-// Title orbit), and Software-WebGL fenceSync frame pacing.
+// Full-3D Zelda (BotW/TotK) x Honkai: Star Rail Open-World Renderer Orchestrator.
+// Manages ACESFilmic tone mapping, RoomEnvironment IBL, vibrant anime 3-point lighting,
+// cerulean horizon-matched FogExp2, continuous cel-shaded island terrain, floating sky islands,
+// articulated 3D Anime Hero (with Paraglider) / Voidranger Enemy / Starlight Fox rigs,
+// pooled 3D starlight particles & plasma bolts, damped third-person camera with terrain guard,
+// and Software-WebGL fenceSync pacing.
 
 import * as THREE from 'three';
-import { ZONES, ZONE_WIDTH, WORLD_SCALE as S } from '../game/level.js';
+import { ATMOSPHERES, terrainHeightAt } from '../world/terrain.js';
 import { createEnvironmentMap, createMaterialLibrary } from './materials.js';
 import { createProceduralSky, createProceduralSea } from './sky_and_sea.js';
-import { buildProceduralWorld } from './world_builder.js';
-import { createHD2DActors } from './hd2d_actors.js';
-
-function toX(x) { return x * S; }
-function toY(y) { return -y * S; }
-function toZ(z) { return (z || 0) * S; }
+import { buildTsushimaWorld } from './tsushima_world.js';
+import { createHD2DHero } from './hd2d_hero.js';
+import { createFoxRig } from './samurai_rig.js';
 
 export function detectSoftwareWebGL() {
   try {
@@ -44,23 +42,24 @@ export function createThreeRenderer(canvas, world, isSoftwareGl) {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(ZONES[0].fogColor);
-  scene.fog = new THREE.FogExp2(ZONES[0].fogColor, 0.0085);
+  const initAtmo = ATMOSPHERES[0];
+  scene.background = new THREE.Color(initAtmo.fogColor);
+  scene.fog = new THREE.FogExp2(initAtmo.fogColor, initAtmo.fogDensity);
 
-  // Mandatory procedural Studio IBL on every device so metallic brass/crystal/water never go black
+  // Mandatory Studio IBL so champagne-gold trims, armillary rings, and crystal cores gleam
   const envTex = createEnvironmentMap(renderer);
   scene.environment = envTex;
 
-  const camera = new THREE.PerspectiveCamera(50, window.innerWidth / Math.max(1, window.innerHeight), 0.15, 360);
+  const camera = new THREE.PerspectiveCamera(48, window.innerWidth / Math.max(1, window.innerHeight), 0.15, 440);
 
-  // Warm/Cool 3-Point Lighting Rig (1 shadow-casting directional key + hemisphere fill + rim + dynamic lantern point light)
-  const keyLight = new THREE.DirectionalLight(0xfff0d4, 2.05);
+  // Vibrant Anime 3-Point Lighting Rig (Warm Sun Key + Luminous Sky Fill + Crisp Rim)
+  const keyLight = new THREE.DirectionalLight(initAtmo.keyColor, initAtmo.keyIntensity);
   keyLight.castShadow = !isSoftwareGl;
   keyLight.shadow.mapSize.width = 1024;
   keyLight.shadow.mapSize.height = 1024;
   keyLight.shadow.camera.near = 1;
-  keyLight.shadow.camera.far = 70;
-  const sd = 20;
+  keyLight.shadow.camera.far = 90;
+  const sd = 26;
   keyLight.shadow.camera.left = -sd;
   keyLight.shadow.camera.right = sd;
   keyLight.shadow.camera.top = sd;
@@ -70,14 +69,11 @@ export function createThreeRenderer(canvas, world, isSoftwareGl) {
   scene.add(keyLight);
   scene.add(keyLight.target);
 
-  const hemiLight = new THREE.HemisphereLight(0xa8d8f0, 0x756352, 0.95);
+  const hemiLight = new THREE.HemisphereLight(initAtmo.hemiSky, initAtmo.hemiGround, initAtmo.hemiIntensity);
   scene.add(hemiLight);
 
-  const rimLight = new THREE.DirectionalLight(0xa8d8ff, 0.45);
+  const rimLight = new THREE.DirectionalLight(0xa8e8ff, 0.72);
   scene.add(rimLight);
-
-  const heroLanternLight = new THREE.PointLight(0xffcf80, 1.4, 16, 1.8);
-  scene.add(heroLanternLight);
 
   const mats = createMaterialLibrary(renderer);
   const sky = createProceduralSky();
@@ -85,18 +81,38 @@ export function createThreeRenderer(canvas, world, isSoftwareGl) {
   scene.add(sky.mesh);
   scene.add(sea.mesh);
 
-  const worldScene = buildProceduralWorld(scene, world, mats, !isSoftwareGl);
-  const actors = createHD2DActors(scene, world, mats, isSoftwareGl);
+  const worldScene = buildTsushimaWorld(scene, world, mats, isSoftwareGl);
 
-  // Pre-warm shaders once on GPU (skip on software WebGL)
+  // Upgraded Original Illustrated HD-2D Protagonist (with Companion Lantern & Astral Paraglider!)
+  const maxAniso = renderer.capabilities.getMaxAnisotropy ? renderer.capabilities.getMaxAnisotropy() : 4;
+  const hero = createHD2DHero(isSoftwareGl, maxAniso);
+  scene.add(hero.root);
+
+  const shadowGeo = new THREE.CircleGeometry(0.95, 20);
+  shadowGeo.rotateX(-Math.PI / 2);
+  const heroShadow = new THREE.Mesh(shadowGeo, mats.shared.contactShadowMat);
+  scene.add(heroShadow);
+
+  // Friendly 3D Starlight Spirit Fox Guides
+  const foxRigs = world.foxes.map(() => {
+    const rig = createFoxRig(isSoftwareGl);
+    scene.add(rig.root);
+    return rig;
+  });
+
+  // Pooled 3D Starlight & Sparkle Particles (InstancedMesh)
+  const partCount = world.particles.items.length;
+  const partGeo = new THREE.OctahedronGeometry(0.14, 0);
+  const partMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const partMesh = new THREE.InstancedMesh(partGeo, partMat, partCount);
+  partMesh.frustumCulled = false;
+  scene.add(partMesh);
+
   if (!isSoftwareGl) {
     renderer.compile(scene, camera);
   }
 
-  // Handle WebGL context loss gracefully
-  canvas.addEventListener('webglcontextlost', (e) => {
-    e.preventDefault();
-  });
+  canvas.addEventListener('webglcontextlost', (e) => e.preventDefault());
 
   let width = window.innerWidth;
   let height = window.innerHeight;
@@ -110,109 +126,42 @@ export function createThreeRenderer(canvas, world, isSoftwareGl) {
   }
   resize();
 
-  // Reusable interpolated chapter palette (zero allocations per frame)
-  const pal = {
-    skyTop: new THREE.Color(),
-    skyBot: new THREE.Color(),
-    fogColor: new THREE.Color(),
-    sunColor: new THREE.Color(),
-    waterColor: new THREE.Color(),
-    keyColor: new THREE.Color(),
-    hemiSky: new THREE.Color(),
-    hemiGround: new THREE.Color(),
+  // Reusable scratch state (zero per-frame allocations)
+  const atmoColors = {
+    skyTop: new THREE.Color(initAtmo.skyTop),
+    skyMid: new THREE.Color(initAtmo.skyMid),
+    skyBot: new THREE.Color(initAtmo.skyBot),
+    fogColor: new THREE.Color(initAtmo.fogColor),
+    sunColor: new THREE.Color(initAtmo.sunColor),
+    waterColor: new THREE.Color(initAtmo.waterColor),
+    sunDir: new THREE.Vector3(...initAtmo.sunDir).normalize(),
     darkFactor: 0,
-    cloudseaWeight: 0,
-    auroraWeight: 0,
-    celestialWeight: 0,
+    astralStrength: initAtmo.astralStrength ?? 0.34,
   };
-  const _cA = new THREE.Color();
-  const _cB = new THREE.Color();
+  const _keyCol = new THREE.Color();
+  const _hemiSky = new THREE.Color();
+  const _hemiGnd = new THREE.Color();
   const _desiredPos = new THREE.Vector3();
   const _desiredLook = new THREE.Vector3();
-  const _smoothPos = new THREE.Vector3(toX(130) - 10, 5.2, 6.2);
-  const _smoothLook = new THREE.Vector3(toX(130) + 6, 1.9, 0);
+  const _smoothPos = new THREE.Vector3(0, terrainHeightAt(0, 32) + 4.2, 41);
+  const _smoothLook = new THREE.Vector3(0, terrainHeightAt(0, 32) + 2.0, 12);
+  const _dummy = new THREE.Object3D();
+  const _color = new THREE.Color();
 
-  // Third-person camera state
-  // Default yaw = -0.46 rad (~-26 deg) gives an unobstructed scenic 3/4 platformer angle showing X depth, Z width, and vertical jump arcs cleanly!
-  const DEFAULT_CAM_YAW = -0.46;
+  // Third-person camera state: camYaw = PI looks straight along -Z toward Astral Spire & Sky Islands!
+  const DEFAULT_CAM_YAW = Math.PI;
   let camYaw = DEFAULT_CAM_YAW;
   let targetCamYaw = DEFAULT_CAM_YAW;
-  let camPitch = 0.30;
-  let camDistance = 13.0;
-  let camMode = 0; // 0 = Third-Person Chase, 1 = Wide Scenic 3/4
-
-  // Lightweight camera-to-hero platform occlusion check: if an elevated platform slab sits directly
-  // along the camera-to-hero line of sight, gently elevate or step the camera clear so the hero is always visible.
-  function clearPlatformOcclusion(worldState, hx, hy, hz, camVec) {
-    const plats = worldState.platforms;
-    if (!plats) return;
-    const minX = Math.min(hx, camVec.x) - 0.6;
-    const maxX = Math.max(hx, camVec.x) + 0.6;
-    const minZ = Math.min(hz, camVec.z) - 0.6;
-    const maxZ = Math.max(hz, camVec.z) + 0.6;
-
-    for (let i = 0; i < plats.length; i++) {
-      const pl = plats[i];
-      const px0 = toX(pl.x0);
-      const px1 = toX(pl.x1);
-      if (px1 < minX || px0 > maxX) continue;
-      const halfD = ((pl.d || 150) * 0.5) * S;
-      const pz = toZ(pl.z);
-      if (pz + halfD < minZ || pz - halfD > maxZ) continue;
-      const platTopY = toY(pl.y);
-      const platBotY = platTopY - 0.85;
-      // Sample camera-to-hero ray at platform's X center (clamped to [0.15, 0.92])
-      const dx = hx - camVec.x;
-      const t = Math.abs(dx) > 0.01
-        ? Math.max(0.15, Math.min(0.92, ((px0 + px1) * 0.5 - camVec.x) / dx))
-        : 0.5;
-      const rayY = camVec.y + (hy + 1.6 - camVec.y) * t;
-      const rayZ = camVec.z + (hz - camVec.z) * t;
-      if (rayZ >= pz - halfD - 0.45 && rayZ <= pz + halfD + 0.45 && rayY >= platBotY - 0.75 && rayY <= platTopY + 0.95) {
-        // Pull camera slightly higher & further outward along +Z to look cleanly past the slab
-        camVec.y = Math.max(camVec.y, platTopY + 2.8);
-        camVec.z += 2.6;
-      }
-    }
-  }
-
-  function blendColor(out, hexA, hexB, t) {
-    _cA.set(hexA);
-    _cB.set(hexB);
-    out.copy(_cA).lerp(_cB, t);
-  }
-
-  function sampleChapterPalette(playerX) {
-    const f = Math.max(0, Math.min(ZONES.length - 1, (playerX - ZONE_WIDTH * 0.5) / ZONE_WIDTH));
-    const i0 = Math.floor(f);
-    const i1 = Math.min(ZONES.length - 1, i0 + 1);
-    const t = f - i0;
-    const s = t * t * (3 - 2 * t);
-    const a = ZONES[i0];
-    const b = ZONES[i1];
-
-    blendColor(pal.skyTop, a.skyTop, b.skyTop, s);
-    blendColor(pal.skyBot, a.skyBot, b.skyBot, s);
-    blendColor(pal.fogColor, a.fogColor, b.fogColor, s);
-    blendColor(pal.sunColor, a.sunColor, b.sunColor, s);
-    blendColor(pal.waterColor, a.waterColor, b.waterColor, s);
-    blendColor(pal.keyColor, a.keyColor, b.keyColor, s);
-    blendColor(pal.hemiSky, a.hemiSky, b.hemiSky, s);
-    blendColor(pal.hemiGround, a.hemiGround, b.hemiGround, s);
-
-    pal.darkFactor = (a.dark ? 1 : 0) * (1 - s) + (b.dark ? 1 : 0) * s;
-    const zWeight = (idx) => (i0 === idx ? 1 - s : 0) + (i1 === idx ? s : 0);
-    pal.cloudseaWeight = zWeight(4);
-    pal.auroraWeight = zWeight(7);
-    pal.celestialWeight = zWeight(8);
-  }
+  let camPitch = 0.22;
+  let camDistance = 8.4;
+  let camMode = 0; // 0 = Over-Shoulder Adventure Chase, 1 = Wide Panoramic Open-World Vista
 
   function orbitYaw(deltaRad) {
     targetCamYaw += deltaRad;
   }
 
-  function resetCameraBehind() {
-    targetCamYaw = DEFAULT_CAM_YAW;
+  function resetCameraBehind(playerYaw = DEFAULT_CAM_YAW) {
+    targetCamYaw = playerYaw;
   }
 
   function toggleCameraMode() {
@@ -220,18 +169,79 @@ export function createThreeRenderer(canvas, world, isSoftwareGl) {
     return camMode;
   }
 
+  function computeSafeCamera(worldState, fx, fz, baseHDist, baseVDist) {
+    const p = worldState.player;
+    let hDist = baseHDist;
+    let vDist = baseVDist;
+    let lookY = 1.75;
+
+    // 1. If inside or entering a vaulted Secret Tunnel, lower camera under the stone roof
+    const tunnels = worldState.alleyDistricts?.tunnels || [];
+    for (let i = 0; i < tunnels.length; i++) {
+      const t = tunnels[i];
+      const dx = p.x - t.x;
+      const dz = p.z - t.z;
+      const cos = Math.cos(t.rotY || 0);
+      const sin = Math.sin(t.rotY || 0);
+      const lx = dx * cos - dz * sin;
+      const lz = dx * sin + dz * cos;
+      if (Math.abs(lx) < t.width * 0.5 + 1.4 && Math.abs(lz) < t.length * 0.5 + 2.2) {
+        hDist = Math.min(hDist, 4.6);
+        vDist = Math.min(vDist, 1.32);
+        lookY = 1.45;
+        break;
+      }
+    }
+
+    // 2. Raymarch OUTWARD from player toward camera so walls between player & camera ALWAYS pull camera forward
+    const walls = worldState.wallColliders || [];
+    const margin = 0.52;
+    for (let d = 0.6; d <= hDist; d += 0.26) {
+      const tx = p.x - fx * d;
+      const tz = p.z - fz * d;
+      let hit = false;
+      for (let i = 0; i < walls.length; i++) {
+        const w = walls[i];
+        const dx = tx - w.x;
+        const dz = tz - w.z;
+        const cos = Math.cos(w.rotY || 0);
+        const sin = Math.sin(w.rotY || 0);
+        const lx = dx * cos - dz * sin;
+        const lz = dx * sin + dz * cos;
+        if (Math.abs(lx) < w.hx + margin && Math.abs(lz) < w.hz + margin) {
+          hit = true;
+          break;
+        }
+      }
+      if (hit) {
+        hDist = Math.max(1.95, d - 0.55);
+        break;
+      }
+    }
+
+    // Gently lower camera pitch when pulled close in narrow alleys so protagonist stays framed cleanly
+    if (hDist < baseHDist * 0.85) {
+      const ratio = Math.max(0.25, hDist / Math.max(1, baseHDist));
+      vDist = Math.min(vDist, 1.18 + ratio * (baseVDist - 1.18));
+      lookY = Math.min(lookY, 1.48 + ratio * 0.27);
+    }
+
+    return { hDist, vDist, lookY };
+  }
+
   function snapCamera(worldState) {
-    const px = toX(worldState.player.x);
-    const py = toY(worldState.player.y);
-    const pz = toZ(worldState.player.z);
+    const p = worldState.player;
     camYaw = targetCamYaw;
-    const cosY = Math.cos(camYaw);
-    const sinY = Math.sin(camYaw);
-    const horizD = Math.cos(camPitch) * camDistance;
-    const vertH = Math.sin(camPitch) * camDistance + 1.5;
-    _smoothPos.set(px - cosY * horizD, Math.max(1.2, py + vertH), pz - sinY * horizD);
-    clearPlatformOcclusion(worldState, px, py, pz, _smoothPos);
-    _smoothLook.set(px + cosY * 4.4, py + 1.85, pz + sinY * 4.4);
+    const fx = Math.sin(camYaw);
+    const fz = Math.cos(camYaw);
+    const baseHDist = Math.cos(camPitch) * camDistance;
+    const baseVDist = Math.sin(camPitch) * camDistance + 1.65;
+    const safe = computeSafeCamera(worldState, fx, fz, baseHDist, baseVDist);
+    const cx = p.x - fx * safe.hDist;
+    const cz = p.z - fz * safe.hDist;
+    const cy = Math.max(terrainHeightAt(cx, cz) + 1.15, p.y + safe.vDist);
+    _smoothPos.set(cx, cy, cz);
+    _smoothLook.set(p.x + fx * 4.8, p.y + safe.lookY, p.z + fz * 4.8);
     camera.position.copy(_smoothPos);
     camera.lookAt(_smoothLook);
   }
@@ -239,84 +249,134 @@ export function createThreeRenderer(canvas, world, isSoftwareGl) {
   function render(worldState, gameState, dt) {
     const time = worldState.time;
     const p = worldState.player;
-    const px = toX(p.x);
-    const py = toY(p.y);
-    const pz = toZ(p.z);
+    const atmo = ATMOSPHERES[worldState.atmosphereIndex] || ATMOSPHERES[0];
 
-    sampleChapterPalette(p.x);
+    canvas.style.filter = 'none';
 
-    // Sync scene fog, background, and lighting with live chapter atmosphere
-    scene.background.copy(pal.fogColor);
-    scene.fog.color.copy(pal.fogColor);
-    scene.fog.density = 0.0068 + pal.darkFactor * 0.0018;
+    // Smoothly transition atmosphere colors & lighting
+    atmoColors.skyTop.set(atmo.skyTop);
+    atmoColors.skyMid.set(atmo.skyMid || atmo.skyTop);
+    atmoColors.skyBot.set(atmo.skyBot);
+    atmoColors.fogColor.set(atmo.fogColor);
+    atmoColors.sunColor.set(atmo.sunColor);
+    atmoColors.waterColor.set(atmo.waterColor);
+    atmoColors.sunDir.set(...atmo.sunDir).normalize();
+    atmoColors.darkFactor = atmo.dark ? 1 : 0;
+    atmoColors.astralStrength = atmo.astralStrength ?? 0.4;
 
-    keyLight.color.copy(pal.keyColor);
-    keyLight.intensity = 2.15 - pal.darkFactor * 0.72;
-    keyLight.position.set(px + 14, py + 24, pz - 16);
-    keyLight.target.position.set(px, py, pz);
+    const atmoLerp = 1 - Math.exp(-3.8 * dt);
+    scene.background.lerp(atmoColors.fogColor, atmoLerp);
+    scene.fog.color.lerp(atmoColors.fogColor, atmoLerp);
+    scene.fog.density += (atmo.fogDensity - scene.fog.density) * atmoLerp;
 
-    hemiLight.color.copy(pal.hemiSky);
-    hemiLight.groundColor.copy(pal.hemiGround);
-    hemiLight.intensity = 1.0 - pal.darkFactor * 0.22;
+    _keyCol.set(atmo.keyColor);
+    keyLight.color.lerp(_keyCol, atmoLerp);
+    keyLight.intensity += (atmo.keyIntensity - keyLight.intensity) * atmoLerp;
+    keyLight.position.set(
+      p.x + atmoColors.sunDir.x * 32,
+      p.y + Math.max(12, atmoColors.sunDir.y * 42),
+      p.z + atmoColors.sunDir.z * 32,
+    );
+    keyLight.target.position.set(p.x, p.y, p.z);
 
-    rimLight.position.set(px - 12, py + 10, pz + 16);
-    heroLanternLight.position.set(px, py + 2.2, pz + 0.6);
-    heroLanternLight.intensity = 0.75 + pal.darkFactor * 2.2 + (p.dashTimer > 0 ? 1.5 : 0);
+    _hemiSky.set(atmo.hemiSky);
+    _hemiGnd.set(atmo.hemiGround);
+    hemiLight.color.lerp(_hemiSky, atmoLerp);
+    hemiLight.groundColor.lerp(_hemiGnd, atmoLerp);
+    hemiLight.intensity += (atmo.hemiIntensity - hemiLight.intensity) * atmoLerp;
 
-    // Smooth camera yaw & mode damping
-    const yawK = 1 - Math.exp(-10 * dt);
-    camYaw += (targetCamYaw - camYaw) * yawK;
+    rimLight.position.set(p.x - atmoColors.sunDir.x * 16, p.y + 12, p.z - atmoColors.sunDir.z * 16);
 
-    const targetDist = camMode === 1 ? 17.0 : 12.8;
-    const targetPitch = camMode === 1 ? 0.36 : 0.30;
+    // Smooth camera yaw & distance damping
+    camYaw += (targetCamYaw - camYaw) * (1 - Math.exp(-10 * dt));
+    const targetDist = p.gliding ? 10.6 : (camMode === 1 ? 14.5 : 8.2);
+    const targetPitch = p.gliding ? 0.16 : (camMode === 1 ? 0.28 : 0.21);
     camDistance += (targetDist - camDistance) * (1 - Math.exp(-6 * dt));
     camPitch += (targetPitch - camPitch) * (1 - Math.exp(-6 * dt));
 
+    let pulledCloser = false;
     if (gameState === 'title') {
-      // Live World Camera Tour / Diegetic Awakening framing the protagonist & Blossom Promenade vista
-      const sway = Math.sin(time * 0.35) * 0.12;
-      const titleYaw = -0.40 + sway;
-      const d = 10.8;
-      _desiredPos.set(px - Math.cos(titleYaw) * d, py + 4.0 + Math.sin(time * 0.5) * 0.16, pz - Math.sin(titleYaw) * d + 1.2);
-      // Shift look point slightly left/up so Title Emblem sits cleanly over calm sky negative space
-      _desiredLook.set(px + 4.4, py + 2.55, pz - 0.7);
+      // Diegetic In-World Awakening: frames Hero on right-third overlook gazing across Emerald Plains
+      // toward the Astral Spire Sanctuary & Floating Sky Islands, keeping calm cerulean sky on the left for Title Lockup!
+      const sway = Math.sin(time * 0.30) * 0.11;
+      const titleYaw = Math.PI - 0.18 + sway;
+      const fx = Math.sin(titleYaw);
+      const fz = Math.cos(titleYaw);
+      const cx = p.x - fx * 6.2 - 1.35;
+      const cz = p.z - fz * 6.2;
+      const cy = Math.max(terrainHeightAt(cx, cz) + 1.4, p.y + 2.35 + Math.sin(time * 0.42) * 0.10);
+      _desiredPos.set(cx, cy, cz);
+      _desiredLook.set(p.x - 1.6 + fx * 14.0, p.y + 2.95, p.z + fz * 14.0);
     } else {
-      const cosY = Math.cos(camYaw);
-      const sinY = Math.sin(camYaw);
-      const horizD = Math.cos(camPitch) * camDistance;
-      const vertH = Math.sin(camPitch) * camDistance + 1.5;
-      _desiredPos.set(px - cosY * horizD, Math.max(1.2, py + vertH), pz - sinY * horizD);
-      clearPlatformOcclusion(worldState, px, py, pz, _desiredPos);
-      _desiredLook.set(px + cosY * 4.4, py + 1.80, pz + sinY * 4.4);
+      const fx = Math.sin(camYaw);
+      const fz = Math.cos(camYaw);
+      const baseHDist = Math.cos(camPitch) * camDistance;
+      const baseVDist = Math.sin(camPitch) * camDistance + 1.65;
+      const safe = computeSafeCamera(worldState, fx, fz, baseHDist, baseVDist);
+      pulledCloser = safe.hDist < baseHDist - 0.35;
+      const cx = p.x - fx * safe.hDist;
+      const cz = p.z - fz * safe.hDist;
+      const minCamY = terrainHeightAt(cx, cz) + 1.15;
+      _desiredPos.set(cx, Math.max(minCamY, p.y + safe.vDist), cz);
+      _desiredLook.set(p.x + fx * 4.8, p.y + safe.lookY, p.z + fz * 4.8);
     }
 
-    const camK = 1 - Math.exp(-7.5 * dt);
+    const camK = 1 - Math.exp(-(pulledCloser ? 22 : 9.0) * dt);
     _smoothPos.lerp(_desiredPos, camK);
     _smoothLook.lerp(_desiredLook, camK);
 
-    // Decaying trauma^2 camera shake + subtle dash FOV kick
+    // Trauma^2 camera shake + sprint/glide/burst FOV punch
     const trauma = worldState.shake * worldState.shake;
-    const shakeX = trauma > 0.001 ? Math.sin(time * 74) * trauma * 0.42 : 0;
-    const shakeY = trauma > 0.001 ? Math.cos(time * 63) * trauma * 0.36 : 0;
-
-    camera.position.set(_smoothPos.x + shakeX, _smoothPos.y + shakeY, _smoothPos.z);
+    const sx = trauma > 0.001 ? Math.sin(time * 72) * trauma * 0.38 : 0;
+    const sy = trauma > 0.001 ? Math.cos(time * 61) * trauma * 0.32 : 0;
+    camera.position.set(_smoothPos.x + sx, _smoothPos.y + sy, _smoothPos.z);
     camera.lookAt(_smoothLook);
 
-    const targetFov = p.dashTimer > 0 ? 55 : 50;
+    const targetFov = p.ultimateAnimTimer > 0.25 ? 56 : (p.gliding || p.sprinting || p.dodgeTimer > 0 || worldState.windGustTimer > 1.8 ? 53 : 48);
     if (Math.abs(camera.fov - targetFov) > 0.05) {
-      camera.fov += (targetFov - camera.fov) * (1 - Math.exp(-12 * dt));
+      camera.fov += (targetFov - camera.fov) * (1 - Math.exp(-8 * dt));
       camera.updateProjectionMatrix();
     }
 
-    sky.update(camera.position, pal, time);
-    sea.update(camera.position, pal, time);
+    // Update sky, sea, world, hero, enemies, foxes, particles & plasma bolts
+    sky.update(camera.position, atmoColors, time);
+    sea.update(camera.position, atmoColors, time);
     worldScene.update(worldState, time);
-    actors.update(worldState, camera, camYaw, dt, time);
+
+    hero.update(p, worldState, camera, dt, time, Boolean(atmo.dark));
+    const groundY = terrainHeightAt(p.x, p.z);
+    heroShadow.position.set(p.x, groundY + 0.04, p.z);
+    heroShadow.scale.setScalar(Math.max(0.35, 1.0 - (p.y - groundY) * 0.12));
+
+    for (let i = 0; i < foxRigs.length; i++) {
+      foxRigs[i].update(worldState.foxes[i], time);
+    }
+
+    for (let i = 0; i < partCount; i++) {
+      const pt = worldState.particles.items[i];
+      if (!pt.active) {
+        _dummy.position.set(0, -999, 0);
+        _dummy.scale.setScalar(0.0001);
+        _dummy.updateMatrix();
+        partMesh.setMatrixAt(i, _dummy.matrix);
+        continue;
+      }
+      const life = Math.max(0.01, 1 - pt.age / pt.maxAge);
+      const sc = pt.size * 5.4 * life;
+      _dummy.position.set(pt.x, pt.y, pt.z);
+      _dummy.rotation.set(time * 4 + i, time * 3, i);
+      _dummy.scale.set(sc, pt.kind === 'bamboo' ? sc * 2.2 : sc, sc);
+      _dummy.updateMatrix();
+      partMesh.setMatrixAt(i, _dummy.matrix);
+      _color.set(pt.color);
+      partMesh.setColorAt(i, _color);
+    }
+    partMesh.instanceMatrix.needsUpdate = true;
+    if (partMesh.instanceColor) partMesh.instanceColor.needsUpdate = true;
 
     renderer.render(scene, camera);
   }
 
-  // Software WebGL fenceSync frame pacer (never starves CPU/Chromium screenshots)
   function scheduleNextFrame(cb) {
     if (!isSoftwareGl) {
       return requestAnimationFrame(cb);
@@ -342,7 +402,12 @@ export function createThreeRenderer(canvas, world, isSoftwareGl) {
   function dispose() {
     sky.dispose();
     sea.dispose();
-    actors.dispose();
+    worldScene.dispose();
+    hero.dispose();
+    foxRigs.forEach((f) => f.dispose());
+    shadowGeo.dispose();
+    partGeo.dispose();
+    partMat.dispose();
     mats.dispose();
     envTex.dispose();
     renderer.dispose();
@@ -358,6 +423,5 @@ export function createThreeRenderer(canvas, world, isSoftwareGl) {
     scheduleNextFrame,
     dispose,
     getCameraYaw: () => camYaw,
-    getSize: () => ({ width, height }),
   };
 }

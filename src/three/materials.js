@@ -1,6 +1,6 @@
-// Procedural PBR Surface Textures & Shared Material Library for Three.js.
-// Generates tileable CanvasTextures (carved stone pavers, timber planks, marble, contact shadow)
-// with SRGBColorSpace on color maps, linear bump maps, max anisotropy, and RoomEnvironment IBL.
+// Procedural Cel-Shaded Anime & PBR Material Library for Zelda x Honkai: Star Rail.
+// Generates a 4-band anime toon DataTexture gradientMap, alabaster-gold carved ruin stone,
+// warm sanctuary timber, soft contact shadow, glow sprite, and RoomEnvironment IBL.
 
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -29,11 +29,22 @@ function seededRand(seed) {
   return x - Math.floor(x);
 }
 
-// Tileable carved limestone ashlar paver texture (albedo + bump)
+// 4-step anime cel-shading gradient map (Zelda BotW / Honkai: Star Rail crisp stylized shading)
+export function createToonGradientMap() {
+  const data = new Uint8Array([92, 152, 212, 255]);
+  const tex = new THREE.DataTexture(data, 4, 1, THREE.RedFormat);
+  tex.minFilter = THREE.NearestFilter;
+  tex.magFilter = THREE.NearestFilter;
+  tex.generateMipmaps = false;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+// Tileable carved alabaster-gold Zonai / Astral ruin stone texture (albedo + bump)
 function buildStoneTextures(anisotropy) {
   const size = 256;
   const colorCanvas = makeCanvas(size, size, (g) => {
-    g.fillStyle = '#ddd6c7';
+    g.fillStyle = '#ece8df';
     g.fillRect(0, 0, size, size);
     const rows = 4;
     const cols = 4;
@@ -45,31 +56,28 @@ function buildStoneTextures(anisotropy) {
         const x = c * cw + offset;
         const y = r * rh;
         const v = seededRand(r * 19 + c * 7 + 3);
-        const shade = Math.round(212 + (v - 0.5) * 26);
-        const warm = Math.round(shade * 0.96);
-        const cool = Math.round(shade * 0.89);
+        const shade = Math.round(230 + (v - 0.5) * 18);
+        const warm = Math.round(shade * 0.98);
+        const cool = Math.round(shade * 0.94);
         g.fillStyle = `rgb(${shade},${warm},${cool})`;
         g.fillRect(x + 2, y + 2, cw - 4, rh - 4);
-        // subtle top highlight
-        g.fillStyle = 'rgba(255,252,244,0.28)';
+        // Subtle sunlit ivory bevel highlight
+        g.fillStyle = 'rgba(255,254,248,0.45)';
         g.fillRect(x + 3, y + 3, cw - 6, 4);
-        // subtle mortar edge
-        g.strokeStyle = 'rgba(72,66,58,0.42)';
+        // Fine gold-tinted geometric groove
+        g.strokeStyle = 'rgba(132,126,114,0.34)';
         g.lineWidth = 2;
         g.strokeRect(x + 1, y + 1, cw - 2, rh - 2);
       }
     }
-    // fine mineral grain
-    for (let i = 0; i < 650; i++) {
-      const gx = seededRand(i * 3.1) * size;
-      const gy = seededRand(i * 5.7) * size;
-      g.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.08)' : 'rgba(40,36,30,0.08)';
-      g.fillRect(gx, gy, 2, 2);
-    }
+    // Delicate Zonai / Star Rail geometric hairline accent
+    g.strokeStyle = 'rgba(218,186,112,0.22)';
+    g.lineWidth = 1.5;
+    g.strokeRect(10, 10, size - 20, size - 20);
   });
 
   const bumpCanvas = makeCanvas(size, size, (g) => {
-    g.fillStyle = '#b0b0b0';
+    g.fillStyle = '#b4b4b4';
     g.fillRect(0, 0, size, size);
     const rows = 4;
     const cols = 4;
@@ -80,10 +88,10 @@ function buildStoneTextures(anisotropy) {
       for (let c = -1; c <= cols; c++) {
         const x = c * cw + offset;
         const y = r * rh;
-        const v = Math.round(175 + seededRand(r * 13 + c * 11) * 55);
+        const v = Math.round(182 + seededRand(r * 13 + c * 11) * 45);
         g.fillStyle = `rgb(${v},${v},${v})`;
         g.fillRect(x + 3, y + 3, cw - 6, rh - 6);
-        g.strokeStyle = '#383838';
+        g.strokeStyle = '#404040';
         g.lineWidth = 3;
         g.strokeRect(x + 1, y + 1, cw - 2, rh - 2);
       }
@@ -96,29 +104,28 @@ function buildStoneTextures(anisotropy) {
   };
 }
 
-// Tileable weathered cedar / lacquered timber plank texture
+// Tileable warm sunlit cedar / temple timber plank texture
 function buildWoodTextures(anisotropy) {
   const size = 256;
   const colorCanvas = makeCanvas(size, size, (g) => {
-    g.fillStyle = '#a47952';
+    g.fillStyle = '#b4875d';
     g.fillRect(0, 0, size, size);
     const planks = 6;
     const ph = size / planks;
     for (let p = 0; p < planks; p++) {
       const y = p * ph;
       const v = seededRand(p * 17 + 5);
-      const r = Math.round(152 + (v - 0.5) * 28);
-      const gr = Math.round(112 + (v - 0.5) * 22);
-      const b = Math.round(78 + (v - 0.5) * 18);
+      const r = Math.round(176 + (v - 0.5) * 24);
+      const gr = Math.round(134 + (v - 0.5) * 18);
+      const b = Math.round(92 + (v - 0.5) * 16);
       g.fillStyle = `rgb(${r},${gr},${b})`;
       g.fillRect(0, y + 1, size, ph - 2);
-      // wood grain streaks
-      for (let s = 0; s < 14; s++) {
-        const sy = y + 3 + seededRand(p * 31 + s) * (ph - 6);
-        g.fillStyle = s % 2 === 0 ? 'rgba(65,38,20,0.16)' : 'rgba(240,210,175,0.12)';
+      for (let s = 0; s < 10; s++) {
+        const sy = y + 4 + seededRand(p * 31 + s) * (ph - 8);
+        g.fillStyle = s % 2 === 0 ? 'rgba(84,52,28,0.14)' : 'rgba(255,230,196,0.14)';
         g.fillRect(0, sy, size, 1.5);
       }
-      g.fillStyle = 'rgba(38,24,14,0.48)';
+      g.fillStyle = 'rgba(56,36,20,0.38)';
       g.fillRect(0, y, size, 2);
     }
   });
@@ -132,7 +139,7 @@ function buildWoodTextures(anisotropy) {
       const y = p * ph;
       g.fillStyle = '#d4d4d4';
       g.fillRect(0, y + 2, size, ph - 4);
-      g.fillStyle = '#303030';
+      g.fillStyle = '#383838';
       g.fillRect(0, y, size, 2);
     }
   });
@@ -143,13 +150,13 @@ function buildWoodTextures(anisotropy) {
   };
 }
 
-// Soft radial contact shadow texture (for actors, crates, pickups)
+// Soft cool-indigo contact shadow texture (matches BotW/HSR cool shadow palette)
 function buildContactShadowTexture() {
   const c = makeCanvas(128, 128, (g, w, h) => {
     const grad = g.createRadialGradient(w * 0.5, h * 0.5, 6, w * 0.5, h * 0.5, w * 0.48);
-    grad.addColorStop(0, 'rgba(10, 14, 28, 0.72)');
-    grad.addColorStop(0.52, 'rgba(10, 14, 28, 0.34)');
-    grad.addColorStop(1, 'rgba(10, 14, 28, 0.0)');
+    grad.addColorStop(0, 'rgba(18, 32, 62, 0.58)');
+    grad.addColorStop(0.54, 'rgba(18, 32, 62, 0.24)');
+    grad.addColorStop(1, 'rgba(18, 32, 62, 0.0)');
     g.fillStyle = grad;
     g.fillRect(0, 0, w, h);
   });
@@ -159,14 +166,14 @@ function buildContactShadowTexture() {
   return tex;
 }
 
-// Soft radial glow sprite texture (additive lantern halos & wind chimes)
+// Soft luminous starlight glow sprite texture
 function buildGlowTexture() {
   const c = makeCanvas(128, 128, (g, w, h) => {
     const grad = g.createRadialGradient(w * 0.5, h * 0.5, 2, w * 0.5, h * 0.5, w * 0.5);
     grad.addColorStop(0, 'rgba(255, 255, 255, 1.0)');
-    grad.addColorStop(0.32, 'rgba(255, 240, 210, 0.55)');
-    grad.addColorStop(0.7, 'rgba(255, 220, 170, 0.14)');
-    grad.addColorStop(1, 'rgba(255, 200, 140, 0.0)');
+    grad.addColorStop(0.32, 'rgba(165, 245, 255, 0.62)');
+    grad.addColorStop(0.7, 'rgba(255, 224, 156, 0.16)');
+    grad.addColorStop(1, 'rgba(120, 210, 255, 0.0)');
     g.fillStyle = grad;
     g.fillRect(0, 0, w, h);
   });
@@ -185,17 +192,28 @@ export function createEnvironmentMap(renderer) {
 
 export function createMaterialLibrary(renderer) {
   const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy() || 1);
+  const toonGradient = createToonGradientMap();
   const stone = buildStoneTextures(maxAniso);
   const wood = buildWoodTextures(maxAniso);
   const contactShadowTex = buildContactShadowTexture();
   const glowTex = buildGlowTexture();
 
   const cache = new Map();
-  const textures = [stone.map, stone.bumpMap, wood.map, wood.bumpMap, contactShadowTex, glowTex];
+  const textures = [toonGradient, stone.map, stone.bumpMap, wood.map, wood.bumpMap, contactShadowTex, glowTex];
 
   function getStandard(key, opts) {
     if (cache.has(key)) return cache.get(key);
     const mat = new THREE.MeshStandardMaterial(opts);
+    cache.set(key, mat);
+    return mat;
+  }
+
+  function getToon(key, opts) {
+    if (cache.has(key)) return cache.get(key);
+    const mat = new THREE.MeshToonMaterial({
+      gradientMap: toonGradient,
+      ...opts,
+    });
     cache.set(key, mat);
     return mat;
   }
@@ -210,123 +228,122 @@ export function createMaterialLibrary(renderer) {
     bumpMap.repeat.set(repeatX, repeatY);
     bumpMap.needsUpdate = true;
     textures.push(map, bumpMap);
-    const mat = new THREE.MeshStandardMaterial({
+    const mat = new THREE.MeshToonMaterial({
       color: new THREE.Color(hexColor),
       map,
       bumpMap,
-      bumpScale: 0.06,
-      roughness: 0.82,
-      metalness: 0.06,
+      bumpScale: 0.04,
+      gradientMap: toonGradient,
     });
     cache.set(key, mat);
     return mat;
   }
 
-  function makeWoodMaterial(hexColor = '#c89b6e', roughness = 0.72) {
+  function makeWoodMaterial(hexColor = '#c49668', roughness = 0.72) {
     const key = `wood_${hexColor}_${roughness}`;
     if (cache.has(key)) return cache.get(key);
-    const mat = new THREE.MeshStandardMaterial({
+    const mat = new THREE.MeshToonMaterial({
       color: new THREE.Color(hexColor),
       map: wood.map,
-      bumpMap: wood.bumpMap,
-      bumpScale: 0.05,
-      roughness,
-      metalness: 0.08,
+      gradientMap: toonGradient,
     });
     cache.set(key, mat);
     return mat;
   }
 
   const shared = {
-    stoneBase: getStandard('stoneBase', {
+    // Cel-shaded bright Zonai / Astral alabaster masonry
+    stoneBase: getToon('stoneBase', {
       color: 0xffffff,
       map: stone.map,
       bumpMap: stone.bumpMap,
-      bumpScale: 0.06,
-      roughness: 0.84,
-      metalness: 0.05,
+      bumpScale: 0.04,
     }),
-    crimsonLacquer: getStandard('crimsonLacquer', {
-      color: 0xc84642,
-      roughness: 0.34,
-      metalness: 0.14,
+    // Honkai: Star Rail deep celestial indigo-navy enamel (used for roofs, monoliths, trims)
+    crimsonLacquer: getToon('astralNavy', {
+      color: 0x223866,
     }),
-    darkTimber: makeWoodMaterial('#6e4e39', 0.78),
-    warmTimber: makeWoodMaterial('#b5855a', 0.70),
+    // Xianzhou vermilion-coral accent for maple ridge accents & war banners
+    coralBanner: getToon('coralBanner', {
+      color: 0xd94b54,
+    }),
+    darkTimber: makeWoodMaterial('#7a5b44', 0.76),
+    warmTimber: makeWoodMaterial('#c89c6c', 0.68),
+    // Gleaming Champagne-Gold HSR / Zonai filigree (PBR metallic with RoomEnvironment reflection!)
     brassGold: getStandard('brassGold', {
-      color: 0xf0c46c,
-      roughness: 0.24,
-      metalness: 0.86,
+      color: 0xf4d27a,
+      emissive: 0x5c4214,
+      emissiveIntensity: 0.22,
+      roughness: 0.22,
+      metalness: 0.88,
     }),
+    // Luminous Zelda Zonai Emerald-Jade rune stone
     seafoamRune: getStandard('seafoamRune', {
-      color: 0x6eb5a8,
-      emissive: 0x3b8f82,
-      emissiveIntensity: 0.65,
-      roughness: 0.32,
+      color: 0x5ce6c8,
+      emissive: 0x24c9a8,
+      emissiveIntensity: 0.95,
+      roughness: 0.26,
       metalness: 0.25,
     }),
+    // Honkai: Star Rail Space Anchor Astral Cyan crystal
     cyanCrystal: getStandard('cyanCrystal', {
-      color: 0x5ce6d6,
-      emissive: 0x2ec8ba,
-      emissiveIntensity: 0.85,
-      roughness: 0.18,
+      color: 0x70f4ff,
+      emissive: 0x2ed8ff,
+      emissiveIntensity: 1.35,
+      roughness: 0.14,
       metalness: 0.22,
     }),
+    // Warm Starlight Gold core glow
     amberGlow: getStandard('amberGlow', {
-      color: 0xffd78a,
-      emissive: 0xff9e44,
-      emissiveIntensity: 1.35,
-      roughness: 0.28,
-      metalness: 0.05,
+      color: 0xfff0b8,
+      emissive: 0xffc65c,
+      emissiveIntensity: 1.45,
+      roughness: 0.22,
+      metalness: 0.08,
     }),
-    lanternUnlit: getStandard('lanternUnlit', {
-      color: 0xd8d0c0,
-      roughness: 0.68,
-      metalness: 0.05,
+    lanternUnlit: getToon('lanternUnlit', {
+      color: 0xe6e2d8,
     }),
-    marble: getStandard('marble', {
-      color: 0xf4ece0,
-      bumpMap: stone.bumpMap,
-      bumpScale: 0.025,
-      roughness: 0.36,
-      metalness: 0.10,
+    // Crisp sunlit white-ivory marble (Temple of Time / Astral Express aesthetic)
+    marble: getToon('marble', {
+      color: 0xf7f4ec,
+      map: stone.map,
     }),
-    darkIron: getStandard('darkIron', {
-      color: 0x26303d,
-      roughness: 0.42,
-      metalness: 0.78,
+    // Sleek Royal Sapphire Roof Slate (Zelda Castle & HSR architectural roofs!)
+    darkIron: getToon('sapphireSlate', {
+      color: 0x244675,
     }),
-    clothCream: getStandard('clothCream', {
-      color: 0xf5efe2,
-      roughness: 0.88,
-      metalness: 0.02,
+    // Warm Alabaster Plaster
+    clothCream: getToon('clothCream', {
+      color: 0xfaf7ef,
       side: THREE.DoubleSide,
     }),
+    // Antimatter Legion Violet-Crimson Energy
     emberHazard: getStandard('emberHazard', {
-      color: 0xd44638,
-      emissive: 0x991e14,
-      emissiveIntensity: 0.85,
-      roughness: 0.36,
-      metalness: 0.2,
+      color: 0xb85cff,
+      emissive: 0x8f2be8,
+      emissiveIntensity: 1.25,
+      roughness: 0.24,
+      metalness: 0.30,
     }),
     brineHazard: getStandard('brineHazard', {
-      color: 0x4b2a54,
-      emissive: 0x9c3d7a,
-      emissiveIntensity: 0.65,
-      roughness: 0.4,
-      metalness: 0.22,
+      color: 0x262040,
+      emissive: 0x7c3aed,
+      emissiveIntensity: 0.72,
+      roughness: 0.36,
+      metalness: 0.45,
     }),
     iceCrystal: getStandard('iceCrystal', {
-      color: 0xa6e3f5,
-      emissive: 0x3b8ea8,
-      emissiveIntensity: 0.42,
+      color: 0xb8f0ff,
+      emissive: 0x4bc2f0,
+      emissiveIntensity: 0.65,
       roughness: 0.16,
-      metalness: 0.15,
+      metalness: 0.18,
     }),
     contactShadowMat: new THREE.MeshBasicMaterial({
       map: contactShadowTex,
       transparent: true,
-      opacity: 0.56,
+      opacity: 0.52,
       depthWrite: false,
       polygonOffset: true,
       polygonOffsetFactor: -1,
@@ -341,12 +358,14 @@ export function createMaterialLibrary(renderer) {
   }
 
   return {
+    toonGradient,
     stone,
     wood,
     contactShadowTex,
     glowTex,
     shared,
     getStandard,
+    getToon,
     makeStoneDeckMaterial,
     makeWoodMaterial,
     dispose,

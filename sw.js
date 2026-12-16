@@ -16,6 +16,8 @@ const FILES = [
   'assets/sprites/hd/base.png',
   'assets/sprites/hd/side.json',
   'assets/sprites/hd/side.png',
+  'assets/sprites/hd/hero_dirs.json',
+  'assets/sprites/hd/hero_dirs.png',
   'assets/sprites/hd/chibi.json',
   'assets/sprites/hd/chibi.png',
   'assets/sprites/hd/top_down.json',

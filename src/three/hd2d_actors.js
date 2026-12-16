@@ -1,23 +1,23 @@
-// HD-2D Hybrid Actors (Hero & 6 Alley Cats as crisp billboarded pixel/illustrated sprites
-// inside the 3D PBR world), live 3D landing contact shadows, dash afterimages,
-// pooled 3D gameplay particles, and chapter-adaptive 3D weather motes.
+// HD-2D Hybrid Actors (Hero & 6 Alley Cats as crisp billboarded illustrated sprites
+// inside the 3D PBR world), 8-direction smooth hero sprite system with continuous stride
+// phase preservation, live 3D landing contact shadows, directional frozen-frame dash
+// afterimages, pooled 3D gameplay particles, and chapter-adaptive 3D weather motes.
 
 import * as THREE from 'three';
 import { WORLD_SCALE as S, ZONES } from '../game/level.js';
 import { getSupportYBelow } from '../game/simulation.js';
-import { selectHeroClip } from '../gfx/cartoon_palette.js';
+import { resolveHeroViewDirection, selectDirectionalHeroClip } from '../game/hero_direction.js';
 
 function toX(x) { return x * S; }
 function toY(y) { return -y * S; }
 function toZ(z) { return (z || 0) * S; }
 
-// Synchronous fallback hero texture so frame 0 is never invisible while side.png loads
+// Synchronous fallback hero texture so frame 0 is never invisible while HD sheets load
 function makeFallbackHeroTex() {
   const c = document.createElement('canvas');
   c.width = 64;
   c.height = 64;
   const g = c.getContext('2d');
-  // Cloaked wayfarer silhouette
   g.fillStyle = '#c84642';
   g.beginPath();
   g.moveTo(32, 18);
@@ -36,8 +36,8 @@ function makeFallbackHeroTex() {
   g.fillRect(34, 54, 4, 9);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.magFilter = THREE.NearestFilter;
-  tex.minFilter = THREE.NearestFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.minFilter = THREE.LinearFilter;
   return tex;
 }
 
@@ -53,7 +53,6 @@ function makeFallbackCatTex() {
   g.beginPath();
   g.arc(40, 32, 10, 0, Math.PI * 2);
   g.fill();
-  // ears
   g.beginPath();
   g.moveTo(32, 24); g.lineTo(35, 16); g.lineTo(39, 24);
   g.moveTo(41, 24); g.lineTo(45, 16); g.lineTo(48, 24);
@@ -65,8 +64,18 @@ function makeFallbackCatTex() {
   return tex;
 }
 
+function configureHeroTex(tex) {
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.magFilter = THREE.LinearFilter;
+  tex.minFilter = THREE.LinearFilter;
+  tex.generateMipmaps = false;
+  tex.wrapS = THREE.ClampToEdgeWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  return tex;
+}
+
 export function createHD2DActors(scene, world, mats, isSoftwareGl) {
-  // === 1. HD-2D Protagonist Billboard ===
+  // === 1. HD-2D Protagonist Billboard (Multi-Directional Illustrated Sprites) ===
   const heroGeo = new THREE.PlaneGeometry(3.55, 3.55);
   heroGeo.translate(0, 1.72, 0); // bottom-center grounded pivot
 
@@ -75,7 +84,7 @@ export function createHD2DActors(scene, world, mats, isSoftwareGl) {
   const heroMat = new THREE.MeshBasicMaterial({
     map: fallbackHeroTex,
     color: new THREE.Color(0xffffff),
-    alphaTest: 0.25,
+    alphaTest: 0.35,
     transparent: false,
     side: THREE.DoubleSide,
     toneMapped: false,
@@ -84,6 +93,7 @@ export function createHD2DActors(scene, world, mats, isSoftwareGl) {
 
   const heroGroup = new THREE.Group();
   const heroMesh = new THREE.Mesh(heroGeo, heroMat);
+  heroMesh.rotation.order = 'YXZ';
   heroMesh.castShadow = !isSoftwareGl;
   heroGroup.add(heroMesh);
   scene.add(heroGroup);
@@ -94,7 +104,7 @@ export function createHD2DActors(scene, world, mats, isSoftwareGl) {
   const heroShadow = new THREE.Mesh(shadowGeo, mats.shared.contactShadowMat);
   scene.add(heroShadow);
 
-  // Subtle glowing aura ring under hero when dash is ready / active
+  // Subtle glowing aura ring under hero when dash is active
   const dashRingGeo = new THREE.RingGeometry(0.68, 0.84, 24);
   dashRingGeo.rotateX(-Math.PI / 2);
   const dashRingMat = new THREE.MeshBasicMaterial({
@@ -107,59 +117,87 @@ export function createHD2DActors(scene, world, mats, isSoftwareGl) {
   const dashRing = new THREE.Mesh(dashRingGeo, dashRingMat);
   scene.add(dashRing);
 
-  // Load real HD sprite sheet (assets/sprites/hd/side.json + side.png)
-  const heroSheet = {
-    ready: false,
-    meta: null,
-    tex: null,
-    texW: 1,
-    texH: 1,
-    clipName: 'idle_side',
-    clipTime: 0,
-    screenFlip: 1,
-  };
-
-  fetch('assets/sprites/hd/side.json')
-    .then((r) => (r.ok ? r.json() : null))
-    .then((meta) => {
-      if (!meta || !meta.frames || !meta.clips) return;
-      const loader = new THREE.TextureLoader();
-      loader.load(`assets/sprites/hd/${meta.image || 'side.png'}`, (tex) => {
-        tex.colorSpace = THREE.SRGBColorSpace;
-        tex.magFilter = THREE.NearestFilter;
-        tex.minFilter = THREE.NearestFilter;
-        tex.generateMipmaps = false;
-        tex.wrapS = THREE.ClampToEdgeWrapping;
-        tex.wrapT = THREE.ClampToEdgeWrapping;
-        heroSheet.meta = meta;
-        heroSheet.tex = tex;
-        heroSheet.texW = tex.image.width || 1536;
-        heroSheet.texH = tex.image.height || 768;
-        heroSheet.ready = true;
-        heroMat.map = tex;
-        heroMat.needsUpdate = true;
-      });
-    })
-    .catch(() => { /* fallback silhouette remains active */ });
-
-  // === 2. 3D Dash Afterimage Billboards ===
-  const ghostMat = new THREE.MeshBasicMaterial({
+  // === 2. 3D Dash Afterimage Billboards (each slot freezes its spawn directional pose) ===
+  const baseGhostMat = new THREE.MeshBasicMaterial({
     color: 0xf7a674,
     map: fallbackHeroTex,
     transparent: true,
-    opacity: 0.48,
-    alphaTest: 0.25,
+    opacity: 0.45,
+    alphaTest: 0.35,
     depthWrite: false,
     side: THREE.DoubleSide,
     toneMapped: false,
   });
-  const ghostMeshes = [];
+  const ghostSlots = [];
   for (let i = 0; i < world.ghosts.items.length; i++) {
-    const m = new THREE.Mesh(heroGeo, ghostMat.clone());
-    m.visible = false;
-    scene.add(m);
-    ghostMeshes.push(m);
+    const mat = baseGhostMat.clone();
+    const mesh = new THREE.Mesh(heroGeo, mat);
+    mesh.rotation.order = 'YXZ';
+    mesh.visible = false;
+    scene.add(mesh);
+    ghostSlots.push({
+      mesh,
+      mat,
+      sideTex: null,
+      dirsTex: null,
+      prevAge: Infinity,
+      lockedFlip: 1,
+      lockedTilt: 0,
+    });
   }
+
+  // Dual HD sprite atlases: side.json/side.png (profile) + hero_dirs.json/hero_dirs.png (front, back, 3/4 diagonals)
+  const heroSheets = {
+    side: { ready: false, meta: null, tex: null, texW: 1536, texH: 768 },
+    dirs: { ready: false, meta: null, tex: null, texW: 1536, texH: 768 },
+  };
+
+  const heroAnim = {
+    dir: 'side',
+    flip: 1,
+    actionGroup: 'idle',
+    clipName: 'idle_side',
+    clipTime: 0,
+    turnScaleX: 1,
+    tilt: 0,
+    lastSheetKey: 'side',
+    lastRect: null,
+  };
+
+  function loadHeroAtlas(jsonUrl, sheetKey, fallbackImg) {
+    fetch(jsonUrl)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((meta) => {
+        if (!meta || !meta.frames || !meta.clips) return;
+        const loader = new THREE.TextureLoader();
+        loader.load(`assets/sprites/hd/${meta.image || fallbackImg}`, (tex) => {
+          configureHeroTex(tex);
+          const slot = heroSheets[sheetKey];
+          slot.meta = meta;
+          slot.tex = tex;
+          slot.texW = tex.image.width || 1536;
+          slot.texH = tex.image.height || 768;
+          slot.ready = true;
+
+          // Share underlying GPU texture source with per-ghost UV-independent wrappers
+          for (let i = 0; i < ghostSlots.length; i++) {
+            const cloneTex = configureHeroTex(tex.clone());
+            cloneTex.needsUpdate = true;
+            if (sheetKey === 'side') ghostSlots[i].sideTex = cloneTex;
+            else ghostSlots[i].dirsTex = cloneTex;
+          }
+
+          if (sheetKey === 'side' && heroMat.map === fallbackHeroTex) {
+            heroMat.map = tex;
+            heroMat.needsUpdate = true;
+          }
+        });
+      })
+      .catch(() => { /* fallback remains active */ });
+  }
+
+  loadHeroAtlas('assets/sprites/hd/side.json', 'side', 'side.png');
+  loadHeroAtlas('assets/sprites/hd/hero_dirs.json', 'dirs', 'hero_dirs.png');
 
   // === 3. 6 HD-2D Alley Cat Companions ===
   const catGeo = new THREE.PlaneGeometry(1.75, 1.75);
@@ -245,9 +283,9 @@ export function createHD2DActors(scene, world, mats, isSoftwareGl) {
   const _dummy = new THREE.Object3D();
   const _color = new THREE.Color();
 
-  function applyUvRect(tex, texW, texH, rect) {
-    tex.repeat.set(rect.w / texW, rect.h / texH);
-    tex.offset.set(rect.x / texW, 1 - (rect.y + rect.h) / texH);
+  function applyUvRect(tex, texW, texH, rect, inset = 0) {
+    tex.repeat.set((rect.w - inset * 2) / texW, (rect.h - inset * 2) / texH);
+    tex.offset.set((rect.x + inset) / texW, 1 - (rect.y + rect.h - inset) / texH);
   }
 
   function update(worldState, camera, camYaw, dt, time) {
@@ -257,35 +295,82 @@ export function createHD2DActors(scene, world, mats, isSoftwareGl) {
     const hz = toZ(p.z);
 
     // Cylindrical Y-axis billboard facing camera
-    const billYaw = Math.atan2(camera.position.x - hx, camera.position.z - hz);
+    const camDx = hx - camera.position.x;
+    const camDz = hz - camera.position.z;
+    const billYaw = Math.atan2(-camDx, -camDz);
+    const actualViewYaw = Math.hypot(camDx, camDz) > 0.05 ? Math.atan2(camDz, camDx) : camYaw;
 
-    // Determine screen-relative left/right sprite flip from player's 3D facing vector
-    const rightX = -Math.sin(camYaw);
-    const rightZ = Math.cos(camYaw);
-    const screenDot = (p.faceX || 1) * rightX + (p.faceZ || 0) * rightZ;
-    if (Math.abs(screenDot) > 0.18) {
-      heroSheet.screenFlip = screenDot >= 0 ? 1 : -1;
+    // Resolve smooth 8-direction camera-relative sprite orientation with angular hysteresis
+    const viewDir = resolveHeroViewDirection(
+      p.faceX || 1,
+      p.faceZ || 0,
+      actualViewYaw,
+      heroAnim.dir,
+      heroAnim.flip,
+    );
+
+    // Tactile HD-2D paper-turn micro-squash when flipping left/right or pivoting angles
+    if (viewDir.flip !== heroAnim.flip) {
+      heroAnim.turnScaleX = 0.72;
+    } else if (viewDir.dir !== heroAnim.dir) {
+      heroAnim.turnScaleX = Math.min(heroAnim.turnScaleX, 0.90);
     }
+    heroAnim.dir = viewDir.dir;
+    heroAnim.flip = viewDir.flip;
+    heroAnim.turnScaleX += (1 - heroAnim.turnScaleX) * (1 - Math.exp(-22 * dt));
 
-    // Advance HD sprite clip
-    if (heroSheet.ready && heroSheet.meta) {
-      const { clip, speed } = selectHeroClip(p);
-      const clipDef = heroSheet.meta.clips[clip] || heroSheet.meta.clips.idle_side;
-      if (heroSheet.clipName !== clip) {
-        heroSheet.clipName = clip;
-        heroSheet.clipTime = 0;
-      } else {
-        heroSheet.clipTime += dt * speed;
+    // Advance directional HD sprite clip while preserving stride phase across turns
+    const sel = selectDirectionalHeroClip(p, heroAnim.dir, heroSheets.dirs.ready);
+    const useDirs = sel.sheet === 'dirs' && heroSheets.dirs.ready;
+    const activeSheetKey = useDirs ? 'dirs' : 'side';
+    const sheetObj = useDirs ? heroSheets.dirs : heroSheets.side;
+
+    if (sel.actionGroup !== heroAnim.actionGroup) {
+      heroAnim.actionGroup = sel.actionGroup;
+      heroAnim.clipTime = 0;
+    } else {
+      heroAnim.clipTime += dt * sel.speed;
+    }
+    heroAnim.clipName = sel.clip;
+
+    if (sheetObj.ready && sheetObj.meta) {
+      const clipDef =
+        sheetObj.meta.clips[sel.clip] ||
+        sheetObj.meta.clips.idle_side ||
+        sheetObj.meta.clips.idle_front;
+      if (clipDef) {
+        const fps = clipDef.fps || 8;
+        const frames = clipDef.frames || [0];
+        const rawIdx = Math.floor(heroAnim.clipTime * fps);
+        const idx = clipDef.loop
+          ? frames[rawIdx % frames.length]
+          : frames[Math.min(frames.length - 1, rawIdx)];
+        const rect = sheetObj.meta.frames[idx] || sheetObj.meta.frames[0];
+        if (heroMat.map !== sheetObj.tex) {
+          heroMat.map = sheetObj.tex;
+          heroMat.needsUpdate = true;
+        }
+        applyUvRect(sheetObj.tex, sheetObj.texW, sheetObj.texH, rect, 0.5);
+        heroAnim.lastSheetKey = activeSheetKey;
+        heroAnim.lastRect = rect;
       }
-      const fps = clipDef.fps || 8;
-      const frames = clipDef.frames || [0];
-      const rawIdx = Math.floor(heroSheet.clipTime * fps);
-      const idx = clipDef.loop
-        ? frames[rawIdx % frames.length]
-        : frames[Math.min(frames.length - 1, rawIdx)];
-      const rect = heroSheet.meta.frames[idx] || heroSheet.meta.frames[0];
-      applyUvRect(heroSheet.tex, heroSheet.texW, heroSheet.texH, rect);
     }
+
+    // Subtle velocity banking tilt + idle breathing + ground stride micro-lift
+    const rightX = -Math.sin(actualViewYaw);
+    const rightZ = Math.cos(actualViewYaw);
+    const latVel = (p.vx || 0) * rightX + (p.vz || 0) * rightZ;
+    const maxTilt = (p.dashTimer || 0) > 0 ? 0.105 : 0.055;
+    const targetTilt = Math.max(-1, Math.min(1, -latVel / 310)) * maxTilt;
+    heroAnim.tilt += (targetTilt - heroAnim.tilt) * (1 - Math.exp(-14 * dt));
+
+    const horizSpeed = Math.hypot(p.vx || 0, p.vz || 0);
+    const isGroundedIdle = p.grounded && horizSpeed <= 14 && (p.dashTimer || 0) <= 0;
+    const breath = isGroundedIdle ? Math.sin(time * 2.6) : 0;
+    const breathX = 1 - breath * 0.009;
+    const breathY = 1 + breath * 0.013;
+    const runFactor = p.grounded && horizSpeed > 18 ? Math.min(1, horizSpeed / 260) : 0;
+    const runLift = runFactor > 0 ? Math.abs(Math.sin(heroAnim.clipTime * Math.PI * 3.4)) * 0.042 * runFactor : 0;
 
     // Subtle chapter-aware ambient tint so hero sits naturally inside twilight/night chapters without washing out ink
     const zoneNow = ZONES[worldState.activeZoneIndex] || ZONES[0];
@@ -295,11 +380,15 @@ export function createHD2DActors(scene, world, mats, isSoftwareGl) {
       heroMat.color.setRGB(1.0, 0.99, 0.97);
     }
 
-    // Hero visibility (dissolve blink during respawn) & squash-and-stretch
+    // Hero visibility (dissolve blink during respawn), banking lean & squash-and-stretch
     heroGroup.visible = worldState.respawnTimer <= 0;
-    heroGroup.position.set(hx, hy, hz);
-    heroMesh.rotation.y = billYaw;
-    heroMesh.scale.set(p.squashX * heroSheet.screenFlip, p.squashY, 1);
+    heroGroup.position.set(hx, hy + runLift, hz);
+    heroMesh.rotation.set(0, billYaw, heroAnim.tilt);
+    heroMesh.scale.set(
+      p.squashX * heroAnim.turnScaleX * breathX * heroAnim.flip,
+      p.squashY * breathY,
+      1,
+    );
 
     // Live 3D Ground Contact Shadow Disc
     const supportY = getSupportYBelow(worldState, p.x, p.y, p.z);
@@ -323,24 +412,38 @@ export function createHD2DActors(scene, world, mats, isSoftwareGl) {
       dashRing.visible = false;
     }
 
-    // Dash afterimage ghosts
+    // Frozen-frame directional dash afterimage ghosts
     for (let i = 0; i < worldState.ghosts.items.length; i++) {
       const g = worldState.ghosts.items[i];
-      const gm = ghostMeshes[i];
+      const slot = ghostSlots[i];
       if (!g.active) {
-        gm.visible = false;
+        slot.mesh.visible = false;
+        slot.prevAge = Infinity;
         continue;
       }
-      gm.visible = true;
-      const life = 1 - g.age / g.maxAge;
-      gm.position.set(toX(g.x), toY(g.y), toZ(g.z));
-      gm.rotation.y = billYaw;
-      gm.scale.set(heroSheet.screenFlip, 1, 1);
-      if (heroSheet.ready && heroSheet.tex && gm.material.map !== heroSheet.tex) {
-        gm.material.map = heroSheet.tex;
-        gm.material.needsUpdate = true;
+
+      if (!slot.mesh.visible || g.age < slot.prevAge) {
+        slot.lockedFlip = heroAnim.flip;
+        slot.lockedTilt = heroAnim.tilt;
+        const useGhostDirs = heroAnim.lastSheetKey === 'dirs' && slot.dirsTex && heroSheets.dirs.ready;
+        const gTex = useGhostDirs ? slot.dirsTex : slot.sideTex;
+        const gSheet = useGhostDirs ? heroSheets.dirs : heroSheets.side;
+        if (gTex && heroAnim.lastRect) {
+          applyUvRect(gTex, gSheet.texW, gSheet.texH, heroAnim.lastRect, 0.5);
+          if (slot.mat.map !== gTex) {
+            slot.mat.map = gTex;
+            slot.mat.needsUpdate = true;
+          }
+        }
       }
-      gm.material.opacity = life * 0.42;
+      slot.prevAge = g.age;
+
+      slot.mesh.visible = true;
+      const life = Math.max(0, 1 - g.age / g.maxAge);
+      slot.mesh.position.set(toX(g.x), toY(g.y), toZ(g.z));
+      slot.mesh.rotation.set(0, billYaw, slot.lockedTilt);
+      slot.mesh.scale.set(slot.lockedFlip, 1, 1);
+      slot.mat.opacity = life * 0.42;
     }
 
     // Update 6 HD-2D Alley Cat Companions
@@ -410,7 +513,7 @@ export function createHD2DActors(scene, world, mats, isSoftwareGl) {
       const spanX = 34;
       const spanZ = 26;
       const spanY = 14;
-      let wx = hx + (((s.ox * spanX + time * (wType === 'breeze' ? 3.2 : wType === 'rain' ? -1.4 : 0.8) * s.spd) % spanX + spanX * 1.5) % spanX - spanX * 0.5);
+      const wx = hx + (((s.ox * spanX + time * (wType === 'breeze' ? 3.2 : wType === 'rain' ? -1.4 : 0.8) * s.spd) % spanX + spanX * 1.5) % spanX - spanX * 0.5);
       let wy;
       if (wType === 'lanterns' || wType === 'spore') {
         wy = ((s.oy * spanY + time * 1.1 * s.spd) % spanY) - 0.5;
@@ -448,15 +551,24 @@ export function createHD2DActors(scene, world, mats, isSoftwareGl) {
     partGeo.dispose();
     weatherGeo.dispose();
     heroMat.dispose();
+    baseGhostMat.dispose();
     dashRingMat.dispose();
     partMat.dispose();
     weatherMat.dispose();
     fallbackHeroTex.dispose();
     fallbackCatTex.dispose();
-    if (heroSheet.tex) heroSheet.tex.dispose();
+    if (heroSheets.side.tex) heroSheets.side.tex.dispose();
+    if (heroSheets.dirs.tex) heroSheets.dirs.tex.dispose();
     if (catSheet.tex) catSheet.tex.dispose();
-    for (const gm of ghostMeshes) gm.material.dispose();
-    for (const ca of catActors) ca.mat.dispose();
+    for (const slot of ghostSlots) {
+      if (slot.sideTex) slot.sideTex.dispose();
+      if (slot.dirsTex) slot.dirsTex.dispose();
+      slot.mat.dispose();
+    }
+    for (const ca of catActors) {
+      if (ca.mat.map) ca.mat.map.dispose();
+      ca.mat.dispose();
+    }
   }
 
   return { update, dispose };
