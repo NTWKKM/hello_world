@@ -531,18 +531,22 @@ export function createOverworld(spriteBank) {
       seenLabels.add(portal.label);
       const px = (portal.x + 0.5) * TILE;
       const py = (portal.y + 0.5) * TILE;
-      g.font = '700 12px "Plus Jakarta Sans", sans-serif';
+      g.font = '600 11.5px "Manrope", system-ui, sans-serif';
       g.textAlign = 'center';
+      g.textBaseline = 'middle';
       const tx = Math.max(82, Math.min(c.width - 82, px));
       const ty = Math.max(26, py - 22);
-      const w = g.measureText(`→ ${portal.label}`).width + 20;
-      g.fillStyle = 'rgba(7, 11, 24, 0.90)';
-      g.fillRect(tx - w * 0.5, ty - 13, w, 21);
-      g.strokeStyle = 'rgba(240, 207, 123, 0.78)';
-      g.lineWidth = 1.2;
-      g.strokeRect(tx - w * 0.5, ty - 13, w, 21);
-      g.fillStyle = '#ffe69e';
-      g.fillText(`→ ${portal.label}`, tx, ty + 1);
+      const text = `→ ${portal.label}`;
+      const w = g.measureText(text).width + 16;
+      g.fillStyle = 'rgba(9, 11, 16, 0.74)';
+      g.beginPath();
+      g.roundRect(tx - w * 0.5, ty - 11, w, 20, 2);
+      g.fill();
+      g.strokeStyle = 'rgba(201, 171, 112, 0.34)';
+      g.lineWidth = 1;
+      g.stroke();
+      g.fillStyle = '#e2cb98';
+      g.fillText(text, tx, ty - 0.5);
     }
 
     bakedKey = `${zone.id}:${isRuined ? 'ruin' : 'balance'}`;
@@ -969,14 +973,16 @@ export function createOverworld(spriteBank) {
         y: (npc.y + 0.75) * TILE,
         draw: () => {
           spriteBank.drawNpc(ctx, npc, (npc.x + 0.5) * TILE, (npc.y + 0.78) * TILE, zoneTime);
-          const tagLabel = npc.shopId ? `${npc.name} · SHOP` : npc.name;
-          const tagColor = npc.shopId ? '#5ce896' : '#ffe59e';
+          const tagLabel = npc.shopId ? `${npc.name} · Shop` : npc.name;
+          const tagColor = npc.shopId ? '#b8e0c8' : '#f0ebe0';
           drawNameTag(ctx, (npc.x + 0.5) * TILE, (npc.y + 0.78) * TILE - 84, tagLabel, tagColor);
           if (npc.questId && gameState.quests?.[npc.questId] !== 'completed' && gameState.quests?.[npc.questId] !== 'locked') {
-            const qBob = Math.sin(zoneTime * 4.5) * 3;
-            ctx.font = '800 18px "Cinzel", serif';
+            const qBob = Math.sin(zoneTime * 4.2) * 2.5;
+            ctx.font = '700 18px "Cormorant Garamond", Georgia, serif';
             ctx.textAlign = 'center';
-            ctx.fillStyle = '#ffe066';
+            ctx.fillStyle = '#090b10';
+            ctx.fillText('!', (npc.x + 0.5) * TILE + 1, (npc.y + 0.78) * TILE - 101 + qBob);
+            ctx.fillStyle = '#e2cb98';
             ctx.fillText('!', (npc.x + 0.5) * TILE, (npc.y + 0.78) * TILE - 102 + qBob);
           }
         },
@@ -1000,9 +1006,9 @@ export function createOverworld(spriteBank) {
             scale: p.isBoss ? 0.78 : 0.62,
           });
           if (p.alertTimer > 0) {
-            ctx.font = '800 20px "Cinzel", serif';
+            ctx.font = '700 20px "Cormorant Garamond", Georgia, serif';
             ctx.textAlign = 'center';
-            ctx.fillStyle = '#ff5252';
+            ctx.fillStyle = '#d45d56';
             ctx.fillText('!', p.curX * TILE, p.curY * TILE - 48);
           }
           if (p.isBoss) {
@@ -1010,8 +1016,8 @@ export function createOverworld(spriteBank) {
               ctx,
               p.curX * TILE,
               p.curY * TILE - 150,
-              p.bossName || 'BOSS',
-              p.isSuperboss ? '#ff6961' : '#ff9ebb',
+              p.bossName || 'Guardian',
+              p.isSuperboss ? '#e88b84' : '#e2cb98',
             );
           }
         },
@@ -1417,15 +1423,15 @@ function drawChest(ctx, x, y, opened, time) {
 
 function drawNameTag(ctx, x, y, text, color) {
   ctx.save();
-  ctx.font = '700 11.5px "Plus Jakarta Sans", sans-serif';
+  ctx.font = '600 11.5px "Manrope", system-ui, sans-serif';
   ctx.textAlign = 'center';
-  const w = ctx.measureText(text).width + 18;
-  ctx.fillStyle = 'rgba(7, 11, 24, 0.88)';
-  ctx.fillRect(x - w * 0.5, y - 12, w, 17);
-  ctx.strokeStyle = 'rgba(240, 207, 123, 0.35)';
-  ctx.lineWidth = 1;
-  ctx.strokeRect(x - w * 0.5, y - 12, w, 17);
+  ctx.textBaseline = 'middle';
+  const w = ctx.measureText(text).width + 14;
+  ctx.fillStyle = 'rgba(9, 11, 16, 0.62)';
+  ctx.beginPath();
+  ctx.roundRect(x - w * 0.5, y - 10, w, 18, 2);
+  ctx.fill();
   ctx.fillStyle = color;
-  ctx.fillText(text, x, y);
+  ctx.fillText(text, x, y - 0.5);
   ctx.restore();
 }

@@ -251,12 +251,12 @@ export function renderPartyMenuContent(gameState, tab) {
                 const status = gameState.quests?.[q.id] || 'available';
                 const statusLabel =
                   status === 'completed'
-                    ? 'COMPLETED'
+                    ? 'Completed'
                     : status === 'active'
-                      ? 'ACTIVE'
+                      ? 'Active'
                       : status === 'locked'
-                        ? 'UNLOCKS ACT IV'
-                        : 'AVAILABLE';
+                        ? 'Act IV'
+                        : 'Available';
                 return `
                 <div class="item-row ${status === 'completed' ? 'row-done' : ''}">
                   <div>
@@ -308,12 +308,12 @@ export function renderPartyMenuContent(gameState, tab) {
     return `
       <div class="chronicle-wrap">
         <div class="chronicle-banner">
-          <div class="ow-kicker">${isRuined ? 'WORLD OF SHATTERED HOURS · ACT IV–V' : 'WORLD OF BALANCE · ACT I–III'}</div>
+          <div class="ow-kicker">${isRuined ? 'World of Shattered Hours · Act IV–V' : 'World of Balance · Act I–III'}</div>
           <p class="modal-copy">
-            Chrono-Compass Fast Travel: Open the full illustrated Atlas of Epochs to inspect all 9 regions, adjust the Chrono-Dial time of day, and compare World of Balance vs. World of Ruin.
+            Open the illustrated Atlas of Epochs to inspect all 9 regions, adjust time of day, and compare World of Balance and World of Ruin.
           </p>
           <div>
-            <button type="button" class="btn-primary btn-sm" data-open-worldmap="1">Open Interactive World Map [G]</button>
+            <button type="button" class="btn-primary btn-sm" data-open-worldmap="1">Open World Map</button>
           </div>
         </div>
         <div class="item-list">
@@ -329,10 +329,10 @@ export function renderPartyMenuContent(gameState, tab) {
                 </div>
                 ${
                   isHere
-                    ? `<span class="mono">CURRENT</span>`
+                    ? `<span class="mono muted-lbl">Current</span>`
                     : canWarp
-                      ? `<button type="button" class="btn-primary btn-sm" data-travel-zone="${zid}">Warp Here</button>`
-                      : `<span class="mono muted-lbl">LOCKED</span>`
+                      ? `<button type="button" class="btn-primary btn-sm" data-travel-zone="${zid}">Travel</button>`
+                      : `<span class="mono muted-lbl">Locked</span>`
                 }
               </div>
             `;

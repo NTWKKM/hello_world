@@ -9,26 +9,35 @@
   <meta property="og:description" content="5-Act classic JRPG across 9 zones and 4 time eras with ATB combat, regional equipment shops, secret superbosses, and multi-slot local saves." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=JetBrains+Mono:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=IBM+Plex+Mono:wght@400;500&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg-950: #070b18;
-      --indigo-900: #101936;
-      --indigo-850: rgba(16, 25, 54, 0.94);
-      --indigo-800: #1b2852;
-      --ivory: #f6f3ea;
-      --muted: #a9b8d4;
-      --gold: #f0cf7b;
-      --gold-hi: #ffe69e;
-      --crimson: #e04f47;
-      --crimson-hi: #ff6961;
-      --cyan: #5ce1ff;
-      --emerald: #5ce896;
-      --border: rgba(240, 207, 123, 0.34);
-      --border-hi: rgba(255, 230, 158, 0.72);
-      --font-display: 'Cinzel', Georgia, serif;
-      --font-ui: 'Plus Jakarta Sans', system-ui, sans-serif;
-      --font-mono: 'JetBrains Mono', monospace;
+      /* Bespoke Obsidian Ink & Burnished Brass JRPG Palette */
+      --bg-ink: #090b10;
+      --surface-950: rgba(11, 13, 19, 0.92);
+      --surface-900: rgba(14, 17, 25, 0.86);
+      --surface-800: rgba(22, 26, 38, 0.82);
+      --surface-hover: rgba(34, 40, 56, 0.88);
+      --ivory: #f0ebe0;
+      --stone: #adb2bf;
+      --ash: #7b8191;
+      --brass: #c9ab70;
+      --brass-hi: #e2cb98;
+      --brass-hairline: rgba(201, 171, 112, 0.24);
+      --brass-border: rgba(201, 171, 112, 0.44);
+      --line-subtle: rgba(240, 235, 224, 0.11);
+      --lacquer: #a6322b;
+      --lacquer-hi: #be3b33;
+      --ruin-wine: #6a2130;
+      --sage: #64b38b;
+      --azure: #6fa6cb;
+      --amber: #d4a65a;
+      --danger: #d45d56;
+      --radius: 3px;
+
+      --font-display: 'Cormorant Garamond', Georgia, serif;
+      --font-ui: 'Manrope', system-ui, -apple-system, sans-serif;
+      --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -36,17 +45,24 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: var(--bg-950);
+      background: var(--bg-ink);
       color: var(--ivory);
       font-family: var(--font-ui);
+      font-size: 14px;
+      line-height: 1.45;
       -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
       user-select: none;
       touch-action: none;
     }
-    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .mono {
+      font-family: var(--font-ui);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.01em;
+    }
     .hidden { display: none !important; }
     button:focus-visible, select:focus-visible, textarea:focus-visible {
-      outline: 2px solid var(--gold-hi);
+      outline: 1.5px solid var(--brass-hi);
       outline-offset: 2px;
     }
 
@@ -59,59 +75,72 @@
       z-index: 1;
     }
 
-    /* Classic FF6 Double-Bevel Panel Material */
+    /* Architectural Obsidian Folio Surface (Zero Clunky Double-Bevel Slop) */
     .rpg-panel {
-      background: linear-gradient(180deg, rgba(22, 34, 72, 0.96) 0%, rgba(11, 18, 40, 0.97) 100%);
-      border: 2px solid var(--gold);
-      box-shadow: inset 0 0 0 2px rgba(9, 14, 30, 0.85), 0 14px 36px rgba(3, 6, 16, 0.72);
+      background: var(--surface-950);
+      border: 1px solid var(--brass-hairline);
+      border-radius: var(--radius);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 250, 238, 0.05),
+        0 16px 40px rgba(3, 5, 10, 0.62);
     }
 
-    /* Primary & Secondary CTAs */
+    /* Refined Primary & Secondary Controls */
     .btn-primary {
       appearance: none;
       cursor: pointer;
-      border: 2px solid var(--gold-hi);
-      background: var(--crimson);
-      color: #ffffff;
+      border: 1px solid rgba(226, 203, 152, 0.42);
+      border-radius: var(--radius);
+      background: var(--lacquer);
+      color: #faf6ee;
       font-family: var(--font-ui);
-      font-size: 14px;
-      font-weight: 800;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      padding: 12px 28px;
-      min-height: 44px;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      padding: 10px 22px;
+      min-height: 40px;
       white-space: nowrap;
-      clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
-      transition: transform 0.14s ease, filter 0.14s ease;
+      transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.12s ease;
     }
-    .btn-primary:hover:not(:disabled) { filter: brightness(1.12); transform: translateY(-1px); }
-    .btn-primary:disabled { opacity: 0.44; cursor: not-allowed; filter: grayscale(0.4); }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--lacquer-hi);
+      border-color: var(--brass-hi);
+      transform: translateY(-1px);
+    }
+    .btn-primary:disabled {
+      opacity: 0.38;
+      cursor: not-allowed;
+      background: rgba(54, 48, 48, 0.65);
+      border-color: var(--line-subtle);
+    }
 
     .btn-secondary {
       appearance: none;
       cursor: pointer;
-      border: 1.5px solid var(--border-hi);
-      background: var(--indigo-850);
+      border: 1px solid var(--brass-hairline);
+      border-radius: var(--radius);
+      background: rgba(16, 19, 28, 0.78);
       color: var(--ivory);
       font-family: var(--font-ui);
       font-size: 13px;
-      font-weight: 700;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      padding: 11px 22px;
-      min-height: 44px;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      padding: 9px 18px;
+      min-height: 40px;
       white-space: nowrap;
-      clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
-      transition: border-color 0.14s ease, color 0.14s ease;
+      transition: border-color 0.14s ease, color 0.14s ease, background-color 0.14s ease;
     }
-    .btn-secondary:hover:not(:disabled) { border-color: var(--gold-hi); color: var(--gold-hi); }
-    .btn-secondary:disabled { opacity: 0.44; cursor: not-allowed; }
+    .btn-secondary:hover:not(:disabled) {
+      border-color: var(--brass-border);
+      background: var(--surface-hover);
+      color: var(--brass-hi);
+    }
+    .btn-secondary:disabled { opacity: 0.38; cursor: not-allowed; }
 
     .btn-sm {
-      min-height: 36px;
-      padding: 7px 16px;
-      font-size: 12px;
-      letter-spacing: 0.05em;
+      min-height: 34px;
+      padding: 6px 14px;
+      font-size: 12.5px;
     }
 
     /* ===================== TITLE SCREEN ===================== */
@@ -122,71 +151,76 @@
       display: none;
       flex-direction: column;
       justify-content: space-between;
-      padding: clamp(28px, 5vh, 54px) clamp(28px, 5.5vw, 84px);
+      padding: clamp(32px, 5.5vh, 60px) clamp(32px, 6vw, 88px);
       background-image:
-        linear-gradient(98deg, rgba(7, 11, 24, 0.92) 0%, rgba(10, 16, 36, 0.64) 42%, rgba(10, 16, 36, 0.08) 72%),
+        linear-gradient(100deg, rgba(9, 11, 16, 0.90) 0%, rgba(9, 11, 16, 0.62) 38%, rgba(9, 11, 16, 0.08) 70%),
         url('/src/assets/images/title_keyart_1797487926548.jpg');
       background-size: cover;
       background-position: right 46%;
-      transform: scale(1.015);
     }
     body[data-state="title"] #titleScreen { display: flex; }
 
     .title-lockup {
-      margin-top: clamp(26px, 8vh, 84px);
+      margin-top: auto;
       margin-bottom: auto;
-      max-width: 500px;
+      max-width: 460px;
       display: flex;
       flex-direction: column;
       align-items: flex-start;
       gap: 14px;
     }
     .title-emblem {
-      width: 248px;
-      height: 32px;
+      width: 144px;
+      height: 20px;
       display: block;
+      opacity: 0.88;
     }
     .title-h1 {
       font-family: var(--font-display);
-      font-size: clamp(38px, 5vw, 64px);
-      font-weight: 800;
-      line-height: 1.02;
-      letter-spacing: 0.08em;
-      color: #ffffff;
-      text-shadow: 0 5px 24px rgba(5, 9, 22, 0.92);
-      text-wrap: balance;
+      font-size: clamp(46px, 6vw, 76px);
+      font-weight: 600;
+      line-height: 0.96;
+      letter-spacing: 0.02em;
+      color: #f6f1e7;
+      text-shadow: 0 6px 28px rgba(4, 6, 12, 0.85);
     }
     .title-sub {
       font-family: var(--font-display);
-      font-size: clamp(14px, 1.55vw, 19px);
-      font-weight: 600;
-      letter-spacing: 0.2em;
-      text-transform: uppercase;
-      color: var(--gold-hi);
-      text-shadow: 0 2px 12px rgba(5, 9, 22, 0.9);
-      margin-top: -4px;
+      font-style: italic;
+      font-size: clamp(18px, 2vw, 24px);
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      color: var(--brass-hi);
+      text-shadow: 0 2px 14px rgba(4, 6, 12, 0.9);
+      margin-top: -6px;
     }
     .title-tagline {
       font-size: 14px;
-      line-height: 1.5;
-      color: var(--muted);
-      max-width: 440px;
+      font-weight: 400;
+      line-height: 1.6;
+      color: rgba(240, 235, 224, 0.78);
+      max-width: 390px;
+      text-shadow: 0 2px 10px rgba(4, 6, 12, 0.85);
     }
     .title-actions {
       display: flex;
       flex-wrap: wrap;
-      gap: 12px;
-      margin-top: 8px;
+      gap: 10px;
+      margin-top: 12px;
     }
     .title-hint {
-      font-size: 12.5px;
-      color: rgba(246, 243, 234, 0.85);
-      letter-spacing: 0.04em;
-      text-shadow: 0 2px 8px rgba(5, 9, 22, 0.95);
+      font-size: 12px;
+      font-weight: 500;
+      color: rgba(240, 235, 224, 0.64);
+      letter-spacing: 0.02em;
+      text-shadow: 0 2px 10px rgba(4, 6, 12, 0.95);
     }
-    .title-hint strong { color: var(--gold-hi); font-weight: 700; }
+    .title-hint strong {
+      color: var(--ivory);
+      font-weight: 600;
+    }
 
-    /* ===================== OVERWORLD HUD ===================== */
+    /* ===================== OVERWORLD HUD (FRAMELESS EDITORIAL) ===================== */
     #overworldHud {
       position: fixed;
       inset: 0;
@@ -196,45 +230,221 @@
     }
     body[data-state="playing"][data-mode="overworld"] #overworldHud { display: block; }
 
+    /* Soft corner scrim for legibility without a clunky box */
+    #overworldHud::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: min(540px, 76vw);
+      height: 156px;
+      background: radial-gradient(ellipse at top left, rgba(7, 9, 14, 0.68) 0%, rgba(7, 9, 14, 0.34) 48%, rgba(7, 9, 14, 0) 78%);
+      pointer-events: none;
+    }
+
     .ow-tl {
       position: absolute;
-      top: 18px;
-      left: 22px;
+      top: 20px;
+      left: 26px;
       display: flex;
       flex-direction: column;
       gap: 3px;
-      padding: 10px 16px;
-      max-width: min(410px, 64vw);
+      max-width: min(390px, 56vw);
+      text-shadow: 0 2px 12px rgba(4, 6, 12, 0.95), 0 1px 2px rgba(4, 6, 12, 0.98);
+    }
+    .ow-zone-row {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      flex-wrap: wrap;
     }
     .ow-zone {
       font-family: var(--font-display);
-      font-size: 18px;
-      font-weight: 700;
-      color: var(--gold-hi);
-      letter-spacing: 0.05em;
+      font-size: 27px;
+      font-weight: 600;
+      line-height: 1.06;
+      color: #f6f1e7;
+      letter-spacing: 0.01em;
     }
     .ow-kicker {
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.14em;
-      color: var(--cyan);
-      text-transform: uppercase;
-    }
-    .ow-obj {
-      font-size: 12.5px;
-      color: var(--ivory);
-      margin-top: 2px;
-      line-height: 1.38;
-    }
-    .ow-meta-line {
       font-size: 11.5px;
-      color: var(--gold-hi);
-      margin-top: 2px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: var(--brass-hi);
+    }
+    .ow-meta-strip {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 500;
+      color: rgba(240, 235, 224, 0.80);
+    }
+    .ow-dot {
+      color: rgba(201, 171, 112, 0.55);
+      font-size: 10px;
     }
     .ow-time-line {
+      color: rgba(240, 235, 224, 0.78);
+    }
+    .ow-meta-line {
+      color: var(--brass-hi);
+      font-weight: 600;
+    }
+    .ow-obj {
+      margin-top: 4px;
+      padding-left: 10px;
+      border-left: 1px solid rgba(201, 171, 112, 0.52);
+      font-size: 12px;
+      font-weight: 400;
+      color: rgba(240, 235, 224, 0.84);
+      line-height: 1.4;
+      max-width: 340px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    /* Unified Minimal Hairline Utility Bar */
+    .ow-tr {
+      position: absolute;
+      top: 20px;
+      right: 24px;
+      display: inline-flex;
+      align-items: center;
+      background: rgba(11, 13, 19, 0.76);
+      border: 1px solid var(--brass-hairline);
+      border-radius: var(--radius);
+      box-shadow: 0 8px 24px rgba(4, 6, 12, 0.45);
+      pointer-events: auto;
+      overflow: hidden;
+    }
+    .util-btn {
+      appearance: none;
+      cursor: pointer;
+      height: 36px;
+      padding: 0 12px;
+      border: 0;
+      border-right: 1px solid var(--line-subtle);
+      background: transparent;
+      color: rgba(240, 235, 224, 0.88);
+      font-family: var(--font-ui);
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background-color 0.14s ease, color 0.14s ease;
+    }
+    .util-btn:last-child { border-right: 0; }
+    .util-btn:hover {
+      background: rgba(201, 171, 112, 0.12);
+      color: var(--brass-hi);
+    }
+    .util-btn svg {
+      width: 14px;
+      height: 14px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.7;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      opacity: 0.82;
+      flex-shrink: 0;
+    }
+    .util-btn:hover svg { opacity: 1; }
+    .util-btn.standalone {
+      background: rgba(11, 13, 19, 0.78);
+      border: 1px solid var(--brass-hairline);
+      border-radius: var(--radius);
+    }
+    .util-btn.standalone:hover {
+      border-color: var(--brass-border);
+      background: var(--surface-hover);
+    }
+
+    /* Compact Low-Profile Party Strip */
+    .ow-bl {
+      position: absolute;
+      bottom: 20px;
+      left: 24px;
+      display: flex;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .ow-member {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px 6px 6px;
+      background: rgba(11, 13, 19, 0.76);
+      border: 1px solid var(--line-subtle);
+      border-radius: var(--radius);
+      min-width: 142px;
+    }
+    .ow-portrait {
+      width: 32px;
+      height: 32px;
+      object-fit: cover;
+      object-position: center 15%;
+      border: 1px solid var(--brass-hairline);
+      border-radius: 2px;
+      flex: 0 0 32px;
+    }
+    .ow-meta { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+    .ow-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ivory);
+    }
+    .ow-row span { font-size: 10.5px; font-weight: 500; color: var(--stone); }
+    .ow-bars { display: flex; flex-direction: column; gap: 3px; }
+    .mini-bar { width: 100%; height: 3px; background: rgba(255, 255, 255, 0.12); border-radius: 1px; overflow: hidden; }
+    .mini-bar i { display: block; height: 100%; }
+
+    /* Minimal Interaction Prompt */
+    #interactPrompt {
+      position: absolute;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%);
+      pointer-events: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 16px 8px 10px;
+      border: 1px solid var(--brass-border);
+      border-radius: var(--radius);
+      background: rgba(11, 13, 19, 0.88);
+      box-shadow: 0 10px 26px rgba(3, 5, 10, 0.56);
+      color: var(--ivory);
+      font-family: var(--font-ui);
+      font-size: 13px;
+      font-weight: 500;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+    }
+    #interactPrompt.show { opacity: 1; pointer-events: auto; }
+    .key-cap {
+      display: inline-grid;
+      place-items: center;
+      min-width: 22px;
+      height: 22px;
+      padding: 0 6px;
+      border: 1px solid rgba(226, 203, 152, 0.45);
+      border-radius: 2px;
+      background: rgba(201, 171, 112, 0.16);
+      color: var(--brass-hi);
       font-size: 11px;
-      color: var(--muted);
-      letter-spacing: 0.04em;
+      font-weight: 700;
     }
 
     /* ===================== INTERACTIVE WORLD MAP HUD ===================== */
@@ -247,281 +457,220 @@
     }
     body[data-state="playing"][data-mode="worldmap"] #worldMapHud { display: block; }
 
+    #worldMapHud::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: min(500px, 74vw);
+      height: 152px;
+      background: radial-gradient(ellipse at top left, rgba(7, 9, 14, 0.64) 0%, rgba(7, 9, 14, 0.30) 50%, rgba(7, 9, 14, 0) 78%);
+      pointer-events: none;
+    }
+
+    /* Frameless Editorial Cartographic Title */
     .wm-tl {
       position: absolute;
-      top: 16px;
-      left: 20px;
-      max-width: min(410px, 44vw);
-      padding: 11px 16px;
-      pointer-events: auto;
+      top: 20px;
+      left: 26px;
+      max-width: min(380px, 42vw);
+      pointer-events: none;
       display: flex;
       flex-direction: column;
-      gap: 3px;
+      gap: 2px;
+      text-shadow: 0 2px 14px rgba(4, 6, 12, 0.96), 0 1px 2px rgba(4, 6, 12, 0.98);
     }
     .wm-realm {
       font-family: var(--font-display);
-      font-size: 20px;
-      font-weight: 800;
-      color: var(--gold-hi);
-      letter-spacing: 0.05em;
+      font-size: 29px;
+      font-weight: 600;
+      line-height: 1.05;
+      color: #f6f1e7;
+      letter-spacing: 0.01em;
+    }
+    .wm-kicker {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--brass-hi);
+      letter-spacing: 0.02em;
     }
     .wm-desc {
       font-size: 12px;
-      line-height: 1.42;
-      color: var(--muted);
+      line-height: 1.45;
+      color: rgba(240, 235, 224, 0.86);
       margin-top: 2px;
+      max-width: 340px;
     }
 
+    /* Compact Hairline Map Controls */
     .wm-tr {
       position: absolute;
-      top: 16px;
-      right: 20px;
+      top: 20px;
+      right: 24px;
       display: flex;
       flex-wrap: wrap;
       justify-content: flex-end;
       align-items: center;
       gap: 8px;
       pointer-events: auto;
-      max-width: 52vw;
+      max-width: 54vw;
     }
     .wm-seg-group {
       display: inline-flex;
-      background: rgba(10, 16, 38, 0.94);
-      border: 1.5px solid var(--border-hi);
+      background: rgba(11, 13, 19, 0.78);
+      border: 1px solid var(--brass-hairline);
+      border-radius: var(--radius);
+      overflow: hidden;
     }
     .wm-seg-btn {
       appearance: none;
       cursor: pointer;
       border: 0;
-      border-right: 1px solid rgba(240, 207, 123, 0.24);
+      border-right: 1px solid var(--line-subtle);
       background: transparent;
-      color: var(--muted);
+      color: var(--stone);
       font-family: var(--font-ui);
       font-size: 11.5px;
-      font-weight: 700;
-      letter-spacing: 0.04em;
-      padding: 0 11px;
-      height: 36px;
+      font-weight: 500;
+      padding: 0 10px;
+      height: 32px;
       white-space: nowrap;
       transition: background-color 0.12s ease, color 0.12s ease;
     }
     .wm-seg-btn:last-child { border-right: 0; }
-    .wm-seg-btn:hover { color: var(--ivory); background: rgba(36, 54, 108, 0.55); }
-    .wm-seg-btn.active { background: #263b7a; color: var(--gold-hi); }
-    .wm-seg-btn.ruin-active { background: #6b1a30; color: #ffd4d8; }
+    .wm-seg-btn:hover { color: var(--ivory); background: rgba(255, 255, 255, 0.05); }
+    .wm-seg-btn.active { background: rgba(201, 171, 112, 0.18); color: var(--brass-hi); font-weight: 600; }
+    .wm-seg-btn.ruin-active { background: rgba(154, 42, 62, 0.45); color: #f6ced4; font-weight: 600; }
+    .wm-tr .util-btn.standalone { height: 32px; padding: 0 12px; }
 
+    /* Low-Profile Museum-Grade Zone Inspector */
     .wm-bottom {
       position: absolute;
       left: 50%;
-      bottom: 16px;
+      bottom: 18px;
       transform: translateX(-50%);
-      width: min(760px, calc(100vw - 36px));
-      padding: 12px 16px;
+      width: min(700px, calc(100vw - 40px));
+      padding: 11px 14px;
       pointer-events: auto;
       display: grid;
-      grid-template-columns: 142px 1fr auto;
+      grid-template-columns: 120px 1fr auto;
       align-items: center;
-      gap: 16px;
+      gap: 14px;
     }
     .wm-thumb {
-      width: 142px;
-      height: 86px;
+      width: 120px;
+      height: 74px;
       object-fit: cover;
-      border: 1.5px solid var(--gold);
-      background: #0a1126;
+      border: 1px solid var(--brass-hairline);
+      border-radius: 2px;
+      background: #0d1018;
       display: block;
     }
     .wm-zone-info {
       display: flex;
       flex-direction: column;
-      gap: 3px;
+      gap: 2px;
       min-width: 0;
+    }
+    .wm-zone-meta {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--stone);
+      letter-spacing: 0.02em;
     }
     .wm-zone-name {
       font-family: var(--font-display);
-      font-size: 19px;
-      font-weight: 700;
-      color: var(--gold-hi);
-      letter-spacing: 0.04em;
+      font-size: 22px;
+      font-weight: 600;
+      line-height: 1.1;
+      color: #f6f1e7;
     }
     .wm-zone-lore {
       font-size: 12.5px;
       line-height: 1.42;
-      color: var(--ivory);
+      color: rgba(240, 235, 224, 0.80);
     }
     .wm-zone-status {
       font-size: 11.5px;
-      color: var(--cyan);
+      font-weight: 500;
+      color: var(--brass-hi);
       margin-top: 2px;
     }
     .wm-actions {
       display: flex;
       flex-direction: column;
       align-items: flex-end;
-      gap: 8px;
+      gap: 7px;
     }
     .wm-step-row {
       display: flex;
-      gap: 6px;
+      gap: 5px;
     }
     .wm-step-btn {
       appearance: none;
       cursor: pointer;
-      width: 34px;
-      height: 30px;
-      border: 1.5px solid var(--border);
-      background: rgba(11, 18, 42, 0.92);
-      color: var(--ivory);
+      width: 30px;
+      height: 28px;
+      border: 1px solid var(--brass-hairline);
+      border-radius: var(--radius);
+      background: rgba(16, 19, 28, 0.8);
+      color: var(--stone);
       font-size: 12px;
-      font-weight: 700;
-    }
-    .wm-step-btn:hover { border-color: var(--gold-hi); color: var(--gold-hi); }
-
-    .ow-tr {
-      position: absolute;
-      top: 18px;
-      right: 22px;
-      display: flex;
-      gap: 8px;
-      pointer-events: auto;
-    }
-    .util-btn {
-      appearance: none;
-      cursor: pointer;
-      height: 40px;
-      padding: 0 14px;
-      border: 1.5px solid var(--border-hi);
-      background: var(--indigo-850);
-      color: var(--ivory);
-      font-family: var(--font-ui);
-      font-size: 12.5px;
-      font-weight: 700;
-      letter-spacing: 0.04em;
-      white-space: nowrap;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      transition: border-color 0.14s ease, color 0.14s ease;
-    }
-    .util-btn:hover { border-color: var(--gold-hi); color: var(--gold-hi); }
-
-    .ow-bl {
-      position: absolute;
-      bottom: 18px;
-      left: 22px;
-      display: flex;
-      gap: 10px;
-      pointer-events: none;
-    }
-    .ow-member {
-      display: flex;
-      align-items: center;
-      gap: 9px;
-      padding: 7px 11px 7px 7px;
-      background: var(--indigo-850);
-      border: 1.5px solid var(--border);
-      min-width: 158px;
-    }
-    .ow-portrait {
-      width: 38px;
-      height: 38px;
-      object-fit: cover;
-      border: 1.5px solid var(--gold);
-      flex: 0 0 38px;
-    }
-    .ow-meta { flex: 1; display: flex; flex-direction: column; gap: 4px; }
-    .ow-row { display: flex; justify-content: space-between; align-items: baseline; font-size: 12.5px; }
-    .ow-row span { font-size: 11px; color: var(--gold-hi); }
-    .ow-bars { display: flex; flex-direction: column; gap: 3px; }
-    .mini-bar { width: 100%; height: 4px; background: rgba(255, 255, 255, 0.14); }
-    .mini-bar i { display: block; height: 100%; }
-
-    #interactPrompt {
-      position: absolute;
-      left: 50%;
-      bottom: 26px;
-      transform: translateX(-50%);
-      pointer-events: auto;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 10px 18px;
-      border: 2px solid var(--gold-hi);
-      background: var(--indigo-850);
-      color: var(--ivory);
-      font-family: var(--font-ui);
-      font-size: 13.5px;
-      font-weight: 700;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.15s ease;
-    }
-    #interactPrompt.show { opacity: 1; pointer-events: auto; }
-    .key-cap {
       display: inline-grid;
       place-items: center;
-      min-width: 24px;
-      height: 24px;
-      padding: 0 6px;
-      background: var(--crimson);
-      color: #ffffff;
-      font-size: 12px;
-      font-weight: 800;
+      transition: border-color 0.12s ease, color 0.12s ease;
     }
+    .wm-step-btn:hover { border-color: var(--brass-border); color: var(--brass-hi); }
 
-    /* Cinematic Act / Chapter Banner */
+    /* ===================== CINEMATIC ACT BANNER ===================== */
     #actBanner {
       position: fixed;
       top: 22%;
       left: 50%;
-      transform: translate(-50%, -14px);
+      transform: translate(-50%, -10px);
       z-index: 42;
-      min-width: min(560px, 90vw);
-      padding: 18px 34px;
+      min-width: min(520px, 90vw);
+      padding: 20px 36px;
       text-align: center;
-      background: linear-gradient(90deg, rgba(7, 11, 24, 0) 0%, rgba(11, 18, 42, 0.96) 14%, rgba(11, 18, 42, 0.96) 86%, rgba(7, 11, 24, 0) 100%);
-      border-top: 1.5px solid var(--gold);
-      border-bottom: 1.5px solid var(--gold);
+      background: linear-gradient(90deg, rgba(9, 11, 16, 0) 0%, rgba(11, 13, 19, 0.92) 16%, rgba(11, 13, 19, 0.92) 84%, rgba(9, 11, 16, 0) 100%);
+      border-top: 1px solid var(--brass-border);
+      border-bottom: 1px solid var(--brass-border);
       pointer-events: none;
       opacity: 0;
-      transition: opacity 0.3s ease, transform 0.3s ease;
+      transition: opacity 0.35s ease, transform 0.35s ease;
     }
-    #actBanner.show {
-      opacity: 1;
-      transform: translate(-50%, 0);
-    }
+    #actBanner.show { opacity: 1; transform: translate(-50%, 0); }
     .act-kicker {
-      font-size: 12px;
-      font-weight: 800;
-      letter-spacing: 0.22em;
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.16em;
       text-transform: uppercase;
-      color: var(--cyan);
-      margin-bottom: 6px;
+      color: var(--brass);
+      margin-bottom: 5px;
     }
     .act-title {
       font-family: var(--font-display);
-      font-size: clamp(22px, 3vw, 34px);
-      font-weight: 800;
-      letter-spacing: 0.06em;
-      color: var(--gold-hi);
-      text-shadow: 0 4px 18px rgba(4, 7, 18, 0.95);
+      font-size: clamp(26px, 3.4vw, 38px);
+      font-weight: 600;
+      color: #f6f1e7;
+      text-shadow: 0 4px 18px rgba(4, 6, 12, 0.9);
     }
 
     /* Toast Notification */
     #toastBanner {
       position: fixed;
-      top: 22px;
+      top: 20px;
       left: 50%;
-      transform: translateX(-50%) translateY(-8px);
+      transform: translateX(-50%) translateY(-6px);
       z-index: 45;
-      padding: 10px 22px;
-      background: rgba(11, 18, 42, 0.96);
-      border: 2px solid var(--gold-hi);
-      box-shadow: 0 10px 28px rgba(3, 6, 18, 0.85);
-      color: var(--gold-hi);
-      font-size: 13.5px;
-      font-weight: 700;
+      padding: 8px 18px;
+      background: rgba(11, 13, 19, 0.92);
+      border: 1px solid var(--brass-border);
+      border-radius: var(--radius);
+      box-shadow: 0 10px 26px rgba(3, 5, 10, 0.65);
+      color: var(--ivory);
+      font-size: 12.5px;
+      font-weight: 500;
       pointer-events: none;
       opacity: 0;
       transition: opacity 0.2s ease, transform 0.2s ease;
@@ -536,7 +685,7 @@
       left: 50%;
       bottom: 24px;
       transform: translateX(-50%);
-      width: min(860px, 94vw);
+      width: min(800px, 92vw);
       z-index: 25;
       padding: 18px 22px;
       display: flex;
@@ -544,55 +693,57 @@
       gap: 18px;
     }
     #dialoguePortraitWrap {
-      width: 94px;
-      height: 94px;
-      flex: 0 0 94px;
-      border: 2px solid var(--gold);
+      width: 84px;
+      height: 84px;
+      flex: 0 0 84px;
+      border: 1px solid var(--brass-border);
+      border-radius: 2px;
       overflow: hidden;
-      background: #0b1126;
+      background: #0d1018;
     }
     #dialoguePortrait { width: 100%; height: 100%; object-fit: cover; object-position: center 14%; display: block; }
-    .dlg-body { flex: 1; display: flex; flex-direction: column; gap: 10px; }
+    .dlg-body { flex: 1; display: flex; flex-direction: column; gap: 8px; }
     .dlg-speaker {
       font-family: var(--font-display);
-      font-size: 16px;
-      font-weight: 700;
-      color: var(--gold-hi);
-      letter-spacing: 0.05em;
+      font-size: 21px;
+      font-weight: 600;
+      line-height: 1.1;
+      color: var(--brass-hi);
     }
-    .dlg-text { font-size: 15px; line-height: 1.55; color: var(--ivory); }
+    .dlg-text {
+      font-size: 14.5px;
+      line-height: 1.62;
+      color: var(--ivory);
+    }
     #dialogueChoices {
       display: flex;
       flex-direction: column;
-      gap: 8px;
-      margin-top: 4px;
+      gap: 7px;
+      margin-top: 6px;
     }
     .choice-btn {
       appearance: none;
       cursor: pointer;
       text-align: left;
-      padding: 11px 16px;
-      border: 1.5px solid var(--gold);
-      background: rgba(14, 24, 56, 0.96);
+      padding: 10px 14px;
+      border: 1px solid var(--brass-hairline);
+      border-radius: var(--radius);
+      background: rgba(20, 24, 34, 0.85);
       color: var(--ivory);
       font-family: var(--font-ui);
       font-size: 13.5px;
-      font-weight: 700;
-      line-height: 1.35;
+      font-weight: 500;
+      line-height: 1.4;
       transition: border-color 0.14s ease, background-color 0.14s ease, transform 0.12s ease;
     }
     .choice-btn:hover:not(:disabled) {
-      border-color: var(--gold-hi);
-      background: #233772;
-      color: var(--gold-hi);
-      transform: translateX(4px);
+      border-color: var(--brass-hi);
+      background: rgba(201, 171, 112, 0.12);
+      color: var(--brass-hi);
+      transform: translateX(3px);
     }
-    .choice-btn:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-      border-color: var(--border);
-    }
-    .dlg-foot { display: flex; justify-content: flex-end; margin-top: 2px; }
+    .choice-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .dlg-foot { display: flex; justify-content: flex-end; margin-top: 4px; }
 
     /* ===================== BATTLE HUD ===================== */
     #battleHud {
@@ -602,13 +753,13 @@
       pointer-events: none;
     }
 
-    /* Top-center Chained Echoes Overdrive Bar */
+    /* Sleek Top-Center Overdrive Gauge */
     .battle-top {
       position: absolute;
-      top: 14px;
+      top: 16px;
       left: 50%;
       transform: translateX(-50%);
-      width: min(640px, 92vw);
+      width: min(520px, 86vw);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -616,77 +767,84 @@
     }
     .od-shell {
       width: 100%;
-      padding: 9px 14px 10px;
-      background: rgba(10, 16, 36, 0.92);
-      border: 1.5px solid var(--border-hi);
+      padding: 8px 14px 10px;
+      background: rgba(11, 13, 19, 0.82);
+      border: 1px solid var(--brass-hairline);
+      border-radius: var(--radius);
     }
     .od-meta {
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 12px;
-      font-size: 11.5px;
-      font-weight: 800;
+      font-size: 11px;
+      font-weight: 600;
       letter-spacing: 0.06em;
       margin-bottom: 6px;
     }
-    #odZoneLabel[data-zone="warmup"] { color: var(--gold-hi); }
-    #odZoneLabel[data-zone="overdrive"] { color: var(--emerald); }
-    #odZoneLabel[data-zone="overheat"] { color: var(--crimson-hi); }
-    #odBonusLabel { color: var(--cyan); white-space: nowrap; }
+    #odZoneLabel[data-zone="warmup"] { color: var(--brass-hi); }
+    #odZoneLabel[data-zone="overdrive"] { color: var(--sage); }
+    #odZoneLabel[data-zone="overheat"] { color: var(--danger); }
+    #odBonusLabel { color: var(--stone); white-space: nowrap; }
 
     .od-bar-wrap {
       position: relative;
-      height: 14px;
+      height: 8px;
       display: flex;
-      border: 1px solid rgba(255, 255, 255, 0.28);
-      background: #090e1f;
+      border-radius: 1px;
+      overflow: visible;
+      background: rgba(255, 255, 255, 0.08);
     }
-    .od-seg.warmup { width: 50%; background: linear-gradient(90deg, #9a6d28, #d9a74a); }
-    .od-seg.overdrive { width: 33%; background: linear-gradient(90deg, #219653, #5ce896); }
-    .od-seg.overheat { width: 17%; background: linear-gradient(90deg, #c62828, #ff5252); }
+    .od-seg.warmup { width: 50%; background: linear-gradient(90deg, #7c5c2a, #bfa05a); }
+    .od-seg.overdrive { width: 33%; background: linear-gradient(90deg, #327a57, #64b38b); }
+    .od-seg.overheat { width: 17%; background: linear-gradient(90deg, #8e2d2d, #c84b45); }
     #odNeedle {
       position: absolute;
       top: -4px;
-      width: 6px;
-      height: 22px;
-      margin-left: -3px;
-      background: #ffffff;
-      border: 1.5px solid #080d1c;
+      width: 4px;
+      height: 16px;
+      margin-left: -2px;
+      background: #f6f1e7;
+      border: 1px solid #090b10;
+      border-radius: 1px;
       transition: left 0.2s cubic-bezier(0.16, 1, 0.3, 1);
     }
     #battleLogLine {
       font-size: 12.5px;
-      font-weight: 600;
-      color: var(--ivory);
-      text-shadow: 0 2px 10px rgba(4, 7, 18, 0.95);
+      font-weight: 500;
+      color: rgba(240, 235, 224, 0.88);
+      text-shadow: 0 2px 10px rgba(4, 6, 12, 0.95);
       text-align: center;
     }
 
     .battle-utils {
       position: absolute;
-      top: 14px;
-      right: 18px;
-      display: flex;
-      gap: 6px;
+      top: 16px;
+      right: 20px;
+      display: inline-flex;
+      background: rgba(11, 13, 19, 0.76);
+      border: 1px solid var(--brass-hairline);
+      border-radius: var(--radius);
       pointer-events: auto;
+      overflow: hidden;
     }
 
-    /* Persona-Style Kinetic Cut-In Banner */
+    /* Kinetic Battle Cut-In Banner */
     #battleBanner {
       position: absolute;
       top: 30%;
       left: 50%;
-      transform: translate(-50%, -50%) skewX(-12deg) scale(0.85);
-      padding: 12px 42px;
+      transform: translate(-50%, -50%) scale(0.92);
+      padding: 10px 38px;
       font-family: var(--font-display);
-      font-size: clamp(24px, 3.6vw, 44px);
-      font-weight: 800;
-      letter-spacing: 0.1em;
-      color: #ffffff;
-      background: var(--crimson);
-      border: 3px solid var(--gold-hi);
-      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.72);
+      font-size: clamp(26px, 3.6vw, 44px);
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: #f6f1e7;
+      background: rgba(142, 36, 32, 0.94);
+      border-top: 1.5px solid var(--brass-hi);
+      border-bottom: 1.5px solid var(--brass-hi);
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.7);
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.16s ease, transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
@@ -695,43 +853,44 @@
     }
     #battleBanner.show {
       opacity: 1;
-      transform: translate(-50%, -50%) skewX(-12deg) scale(1);
+      transform: translate(-50%, -50%) scale(1);
     }
-    #battleBanner[data-style="baton"] { background: #1e40af; }
-    #battleBanner[data-style="combo"] { background: #0f766e; }
-    #battleBanner[data-style="boss"] { background: #3b134a; }
-    #battleBanner[data-style="allout"] { background: #c81e1e; }
+    #battleBanner[data-style="baton"] { background: rgba(31, 56, 108, 0.94); }
+    #battleBanner[data-style="combo"] { background: rgba(24, 84, 78, 0.94); }
+    #battleBanner[data-style="boss"] { background: rgba(58, 22, 46, 0.95); }
+    #battleBanner[data-style="allout"] { background: rgba(154, 30, 28, 0.96); }
 
-    /* Persona ALL-OUT ATTACK! Trigger Bar */
+    /* ALL-OUT ATTACK Bar */
     #battleAllOutBar {
       position: absolute;
-      bottom: 22px;
+      bottom: 20px;
       left: 22px;
       display: flex;
       align-items: center;
-      gap: 12px;
-      padding: 14px 18px;
+      gap: 10px;
+      padding: 12px 14px;
       pointer-events: auto;
     }
     #battleAllOutBtn {
-      background: var(--crimson);
-      border: 2px solid var(--gold-hi);
-      color: #ffffff;
+      background: var(--lacquer);
+      border: 1px solid var(--brass-hi);
+      border-radius: var(--radius);
+      color: #faf6ee;
       font-family: var(--font-display);
-      font-size: 18px;
-      font-weight: 800;
-      letter-spacing: 0.08em;
-      padding: 12px 28px;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      padding: 10px 24px;
       cursor: pointer;
-      clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
     }
+    #battleAllOutBtn:hover { background: var(--lacquer-hi); }
 
     /* Bottom-Left Command Deck */
     #battleCommandDeck {
       position: absolute;
-      left: 20px;
-      bottom: 18px;
-      width: min(460px, 52vw);
+      left: 22px;
+      bottom: 20px;
+      width: min(420px, 48vw);
       padding: 12px 14px;
       pointer-events: auto;
       display: flex;
@@ -745,46 +904,60 @@
       gap: 10px;
     }
     .deck-actor-left { display: flex; align-items: center; gap: 10px; }
-    .deck-portrait { width: 42px; height: 42px; object-fit: cover; border: 2px solid var(--gold); }
-    .deck-actor-name { font-family: var(--font-display); font-size: 16px; font-weight: 700; color: var(--gold-hi); }
-    .deck-role { font-size: 11.5px; color: var(--muted); }
-    .deck-onemore { font-size: 11.5px; font-weight: 800; color: var(--crimson-hi); letter-spacing: 0.06em; }
-    .deck-target-hint { font-size: 12px; color: var(--muted); }
-    .deck-target-hint strong { color: var(--gold-hi); }
-    .deck-waiting { font-size: 13px; color: var(--muted); padding: 8px 0; }
+    .deck-portrait {
+      width: 38px;
+      height: 38px;
+      object-fit: cover;
+      object-position: center 15%;
+      border: 1px solid var(--brass-border);
+      border-radius: 2px;
+    }
+    .deck-actor-name {
+      font-family: var(--font-display);
+      font-size: 20px;
+      font-weight: 600;
+      line-height: 1.05;
+      color: #f6f1e7;
+    }
+    .deck-role { font-size: 11.5px; color: var(--stone); }
+    .deck-onemore { font-size: 11.5px; font-weight: 600; color: var(--brass-hi); }
+    .deck-target-hint { font-size: 12px; color: var(--stone); text-align: right; }
+    .deck-target-hint strong { color: var(--ivory); font-weight: 600; }
+    .deck-waiting { font-size: 13px; color: var(--stone); padding: 6px 0; }
 
     #battlePrimaryBtns {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 7px;
+      gap: 6px;
     }
     .cmd-btn {
       appearance: none;
       cursor: pointer;
-      min-height: 40px;
-      padding: 8px 10px;
-      border: 1.5px solid var(--border);
-      background: rgba(12, 20, 46, 0.94);
+      min-height: 36px;
+      padding: 7px 10px;
+      border: 1px solid var(--line-subtle);
+      border-radius: var(--radius);
+      background: rgba(20, 24, 34, 0.88);
       color: var(--ivory);
       font-family: var(--font-ui);
-      font-size: 13px;
-      font-weight: 700;
-      letter-spacing: 0.04em;
+      font-size: 12.5px;
+      font-weight: 500;
       white-space: nowrap;
-      transition: border-color 0.12s ease, background-color 0.12s ease, transform 0.12s ease;
+      transition: border-color 0.12s ease, background-color 0.12s ease, color 0.12s ease;
     }
-    .cmd-btn:hover { border-color: var(--gold-hi); background: #203166; transform: translateY(-1px); }
-    .cmd-btn.primary-cmd { border-color: var(--crimson-hi); background: rgba(168, 36, 36, 0.55); }
-    .cmd-btn.active { border-color: var(--gold-hi); background: #293e7a; color: var(--gold-hi); }
-    .cmd-btn.ready-glow { border-color: var(--cyan); color: var(--cyan); }
-    .cmd-btn.baton-cmd { grid-column: span 3; border-color: var(--gold-hi); background: rgba(224, 79, 71, 0.85); color: #ffffff; }
+    .cmd-btn:hover { border-color: var(--brass-border); background: var(--surface-hover); color: var(--brass-hi); }
+    .cmd-btn.primary-cmd { border-color: rgba(190, 59, 51, 0.6); background: rgba(138, 38, 34, 0.42); font-weight: 600; }
+    .cmd-btn.primary-cmd:hover { border-color: var(--brass-hi); background: rgba(166, 50, 43, 0.65); color: #ffffff; }
+    .cmd-btn.active { border-color: var(--brass-hi); background: rgba(201, 171, 112, 0.16); color: var(--brass-hi); }
+    .cmd-btn.ready-glow { border-color: rgba(100, 179, 139, 0.55); color: #a7dfc0; }
+    .cmd-btn.baton-cmd { grid-column: span 3; border-color: var(--brass-border); background: var(--lacquer); color: #faf6ee; font-weight: 600; }
 
     #battleSubpanel {
       position: absolute;
       left: 0;
       bottom: calc(100% + 8px);
-      width: min(500px, 92vw);
-      max-height: 240px;
+      width: min(460px, 92vw);
+      max-height: 230px;
       overflow-y: auto;
       padding: 12px;
       display: flex;
@@ -795,8 +968,8 @@
       #battleSubpanel {
         left: calc(100% + 12px);
         bottom: 0;
-        width: min(460px, calc(100vw - 910px));
-        max-height: 230px;
+        width: min(430px, calc(100vw - 860px));
+        max-height: 224px;
       }
     }
     .subpanel-head {
@@ -804,82 +977,93 @@
       justify-content: space-between;
       align-items: center;
       font-size: 12px;
-      font-weight: 700;
-      color: var(--gold-hi);
+      font-weight: 600;
+      color: var(--brass-hi);
       padding-bottom: 6px;
-      border-bottom: 1px solid var(--border);
+      border-bottom: 1px solid var(--line-subtle);
     }
     .sub-back {
       appearance: none;
       cursor: pointer;
-      border: 1px solid var(--border);
+      border: 1px solid var(--line-subtle);
+      border-radius: var(--radius);
       background: transparent;
-      color: var(--muted);
+      color: var(--stone);
       font-size: 11.5px;
-      font-weight: 700;
-      padding: 4px 10px;
+      font-weight: 500;
+      padding: 3px 9px;
     }
-    .sub-back:hover { color: var(--ivory); border-color: var(--gold-hi); }
-    .subpanel-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+    .sub-back:hover { color: var(--ivory); border-color: var(--brass-border); }
+    .subpanel-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
     .sub-item {
       appearance: none;
       cursor: pointer;
       text-align: left;
-      padding: 9px 10px;
-      border: 1.5px solid var(--border);
-      background: rgba(10, 16, 38, 0.92);
+      padding: 8px 10px;
+      border: 1px solid var(--line-subtle);
+      border-radius: var(--radius);
+      background: rgba(18, 22, 32, 0.88);
       color: var(--ivory);
       font-family: var(--font-ui);
       display: flex;
       flex-direction: column;
-      gap: 3px;
+      gap: 2px;
     }
-    .sub-item:hover:not(:disabled) { border-color: var(--gold-hi); background: #1e2f63; }
-    .sub-item:disabled { opacity: 0.42; cursor: not-allowed; }
-    .sub-item.bonus-match { border-color: var(--emerald); }
+    .sub-item:hover:not(:disabled) { border-color: var(--brass-border); background: var(--surface-hover); }
+    .sub-item:disabled { opacity: 0.4; cursor: not-allowed; }
+    .sub-item.bonus-match { border-color: rgba(100, 179, 139, 0.55); }
     .sub-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 12.5px; }
-    .sub-desc { font-size: 11px; color: var(--muted); line-height: 1.35; }
-    .sub-empty { font-size: 12.5px; color: var(--muted); padding: 8px; }
+    .sub-desc { font-size: 11px; color: var(--stone); line-height: 1.35; }
+    .sub-empty { font-size: 12.5px; color: var(--stone); padding: 8px; }
 
     /* Bottom-Right Party Status Cards */
     #battlePartyCards {
       position: absolute;
-      right: 20px;
-      bottom: 18px;
-      width: min(410px, 43vw);
+      right: 22px;
+      bottom: 20px;
+      width: min(376px, 40vw);
       display: flex;
       flex-direction: column;
-      gap: 7px;
+      gap: 6px;
       pointer-events: auto;
     }
     .bp-card {
       display: flex;
       align-items: center;
       gap: 10px;
-      padding: 8px 11px 8px 8px;
-      background: rgba(13, 21, 46, 0.95);
-      border: 1.5px solid var(--border);
-      transition: transform 0.16s ease, border-color 0.16s ease;
+      padding: 7px 11px 7px 7px;
+      background: rgba(11, 13, 19, 0.86);
+      border: 1px solid var(--line-subtle);
+      border-radius: var(--radius);
+      transition: transform 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
     }
     .bp-card.active-turn {
-      border-color: var(--gold-hi);
-      transform: translateX(-8px);
-      background: rgba(24, 38, 82, 0.98);
+      border-color: var(--brass-hi);
+      transform: translateX(-6px);
+      background: rgba(20, 24, 36, 0.94);
     }
-    .bp-card.ko { opacity: 0.52; }
-    .bp-portrait { width: 50px; height: 50px; object-fit: cover; border: 1.5px solid var(--gold); flex: 0 0 50px; }
-    .bp-info { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+    .bp-card.ko { opacity: 0.48; }
+    .bp-portrait {
+      width: 44px;
+      height: 44px;
+      object-fit: cover;
+      object-position: center 15%;
+      border: 1px solid var(--brass-hairline);
+      border-radius: 2px;
+      flex: 0 0 44px;
+    }
+    .bp-info { flex: 1; display: flex; flex-direction: column; gap: 3px; }
     .bp-head { display: flex; justify-content: space-between; align-items: baseline; }
-    .bp-name { font-family: var(--font-display); font-size: 14px; font-weight: 700; color: #ffffff; }
-    .bp-tag { font-size: 11px; color: var(--gold-hi); }
-    .bp-meter-row { display: grid; grid-template-columns: 26px 1fr 68px; align-items: center; gap: 6px; }
-    .bp-lbl { font-size: 10px; font-weight: 800; color: var(--muted); }
-    .bp-track { height: 7px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+    .bp-name { font-family: var(--font-display); font-size: 17px; font-weight: 600; color: #f6f1e7; line-height: 1; }
+    .bp-tag { font-size: 11px; font-weight: 500; color: var(--brass-hi); }
+    .bp-meter-row { display: grid; grid-template-columns: 24px 1fr 62px; align-items: center; gap: 6px; }
+    .bp-lbl { font-size: 10px; font-weight: 600; color: var(--ash); }
+    .bp-track { height: 5px; background: rgba(255, 255, 255, 0.10); border-radius: 1px; overflow: hidden; }
     .bp-fill { width: 100%; height: 100%; transform-origin: left center; }
-    .bp-fill.hp { background: var(--emerald); }
-    .bp-fill.sp { background: var(--cyan); }
-    .bp-fill.atb { background: var(--gold); }
-    .bp-num { font-size: 11px; text-align: right; color: var(--ivory); }
+    .bp-fill.hp { background: var(--sage); }
+    .bp-fill.sp { background: var(--azure); }
+    .bp-fill.atb { background: var(--brass); }
+    .bp-num { font-size: 11px; font-weight: 500; text-align: right; color: var(--ivory); }
 
     /* Battle Victory Summary Card */
     #battleVictoryCard {
@@ -887,31 +1071,31 @@
       top: 50%;
       left: 50%;
       transform: translate(-50%, -50%);
-      width: min(460px, 92vw);
+      width: min(440px, 92vw);
       padding: 24px 26px;
       pointer-events: auto;
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 14px;
       z-index: 26;
     }
-    .vic-title { font-family: var(--font-display); font-size: 24px; font-weight: 800; color: var(--gold-hi); }
-    .vic-row { display: flex; justify-content: space-between; font-size: 15px; padding: 6px 0; border-bottom: 1px solid var(--border); }
-    .vic-note { font-size: 12.5px; color: var(--emerald); margin-top: 8px; }
-    .vic-lvls { font-size: 13px; font-weight: 700; color: var(--gold-hi); margin-top: 6px; }
+    .vic-title { font-family: var(--font-display); font-size: 30px; font-weight: 600; color: var(--brass-hi); }
+    .vic-row { display: flex; justify-content: space-between; font-size: 14px; padding: 7px 0; border-bottom: 1px solid var(--line-subtle); }
+    .vic-note { font-size: 12.5px; color: var(--sage); margin-top: 6px; }
+    .vic-lvls { font-size: 13px; font-weight: 600; color: var(--brass-hi); margin-top: 4px; }
 
     /* ===================== MODALS (MENU / SHOP / SAVES / PAUSE / OUTCOME) ===================== */
     .modal-backdrop {
       position: fixed;
       inset: 0;
       z-index: 35;
-      background: rgba(5, 8, 20, 0.80);
+      background: rgba(5, 7, 11, 0.78);
       display: grid;
       place-items: center;
       padding: 18px;
     }
     .modal-card {
-      width: min(900px, 94vw);
+      width: min(880px, 94vw);
       max-height: 88vh;
       overflow-y: auto;
       padding: 24px 26px;
@@ -919,112 +1103,123 @@
       flex-direction: column;
       gap: 16px;
     }
-    .modal-card.compact { width: min(520px, 92vw); }
+    .modal-card.compact { width: min(500px, 92vw); }
     .modal-head {
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 14px;
       padding-bottom: 12px;
-      border-bottom: 1px solid var(--border);
+      border-bottom: 1px solid var(--line-subtle);
     }
-    .modal-title { font-family: var(--font-display); font-size: 23px; font-weight: 700; color: var(--gold-hi); }
-    .modal-copy { font-size: 14px; line-height: 1.55; color: var(--muted); }
+    .modal-title { font-family: var(--font-display); font-size: 28px; font-weight: 600; line-height: 1.08; color: #f6f1e7; }
+    .modal-copy { font-size: 14px; line-height: 1.6; color: var(--stone); }
 
-    .menu-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+    .menu-tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--line-subtle); padding-bottom: 8px; }
     .menu-tabs button {
       appearance: none;
       cursor: pointer;
-      padding: 8px 14px;
-      min-height: 38px;
-      border: 1.5px solid var(--border);
-      background: rgba(11, 17, 38, 0.9);
-      color: var(--muted);
+      padding: 7px 13px;
+      min-height: 34px;
+      border: 1px solid transparent;
+      border-radius: var(--radius);
+      background: transparent;
+      color: var(--stone);
       font-family: var(--font-ui);
       font-size: 12.5px;
-      font-weight: 700;
+      font-weight: 500;
       white-space: nowrap;
+      transition: color 0.12s ease, background-color 0.12s ease, border-color 0.12s ease;
     }
-    .menu-tabs button:hover { border-color: var(--gold); color: var(--ivory); }
-    .menu-tabs button.active { border-color: var(--gold-hi); color: var(--gold-hi); background: #213268; }
+    .menu-tabs button:hover { color: var(--ivory); background: rgba(255, 255, 255, 0.04); }
+    .menu-tabs button.active {
+      border-color: var(--brass-hairline);
+      color: var(--brass-hi);
+      background: rgba(201, 171, 112, 0.12);
+      font-weight: 600;
+    }
 
-    .menu-party-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .menu-party-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
     .menu-member-card {
       padding: 14px;
-      border: 1px solid var(--border);
-      background: rgba(9, 15, 34, 0.85);
+      border: 1px solid var(--line-subtle);
+      border-radius: var(--radius);
+      background: rgba(16, 19, 28, 0.78);
       display: flex;
       flex-direction: column;
       gap: 10px;
     }
     .mm-top { display: flex; gap: 10px; align-items: center; }
-    .mm-top img { width: 54px; height: 54px; object-fit: cover; border: 1.5px solid var(--gold); flex: 0 0 54px; }
-    .mm-top h3 { font-family: var(--font-display); font-size: 16px; color: #ffffff; }
-    .mm-sub { font-size: 12px; color: var(--muted); line-height: 1.4; }
-    .mm-lvl { font-size: 11.5px; color: var(--gold-hi); margin-top: 2px; }
-    .mm-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px 10px; font-size: 12px; padding: 8px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+    .mm-top img { width: 48px; height: 48px; object-fit: cover; object-position: center 15%; border: 1px solid var(--brass-hairline); border-radius: 2px; flex: 0 0 48px; }
+    .mm-top h3 { font-family: var(--font-display); font-size: 20px; font-weight: 600; color: #f6f1e7; line-height: 1.05; }
+    .mm-sub { font-size: 12px; color: var(--stone); line-height: 1.45; }
+    .mm-lvl { font-size: 11.5px; color: var(--brass-hi); margin-top: 2px; font-weight: 500; }
+    .mm-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px 10px; font-size: 12px; padding: 8px 0; border-top: 1px solid var(--line-subtle); border-bottom: 1px solid var(--line-subtle); }
     .mm-stats div { display: flex; justify-content: space-between; }
-    .mm-stats span { color: var(--muted); }
+    .mm-stats span { color: var(--ash); }
     .mm-gear-summary {
-      font-size: 11.5px;
+      font-size: 12px;
       display: flex;
       flex-direction: column;
       gap: 3px;
       padding-bottom: 8px;
-      border-bottom: 1px solid var(--border);
+      border-bottom: 1px solid var(--line-subtle);
     }
-    .mm-gear-summary span { color: var(--cyan); }
-    .mm-skills { font-size: 11.5px; display: flex; flex-direction: column; gap: 4px; color: var(--ivory); }
+    .mm-gear-summary span { color: var(--stone); }
+    .mm-skills { font-size: 12px; display: flex; flex-direction: column; gap: 4px; color: var(--ivory); }
 
     /* Equipment 3-Slot Controls */
-    .equip-list { display: flex; flex-direction: column; gap: 12px; }
+    .equip-list { display: flex; flex-direction: column; gap: 10px; }
     .equip-hero-card {
       padding: 14px;
-      border: 1px solid var(--border);
-      background: rgba(9, 15, 34, 0.85);
+      border: 1px solid var(--line-subtle);
+      border-radius: var(--radius);
+      background: rgba(16, 19, 28, 0.78);
       display: flex;
       flex-direction: column;
       gap: 12px;
     }
     .equip-hero-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
     .equip-controls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-    .equip-field { display: flex; flex-direction: column; gap: 5px; font-size: 11.5px; color: var(--gold-hi); font-weight: 700; }
+    .equip-field { display: flex; flex-direction: column; gap: 5px; font-size: 11.5px; color: var(--brass-hi); font-weight: 600; }
 
     /* Chronicle, Quests, Epoch Map */
-    .chronicle-wrap { display: flex; flex-direction: column; gap: 16px; }
+    .chronicle-wrap { display: flex; flex-direction: column; gap: 14px; }
     .chronicle-banner {
       padding: 16px;
-      border: 1px solid var(--border-hi);
-      background: rgba(15, 24, 54, 0.92);
+      border: 1px solid var(--brass-hairline);
+      border-radius: var(--radius);
+      background: rgba(16, 19, 28, 0.82);
       display: flex;
       flex-direction: column;
       gap: 8px;
     }
-    .chronicle-h3 { font-family: var(--font-display); font-size: 20px; color: var(--gold-hi); }
+    .chronicle-h3 { font-family: var(--font-display); font-size: 24px; font-weight: 600; color: #f6f1e7; }
     .chronicle-obj { font-size: 13px; color: var(--ivory); }
     .chronicle-metrics {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
       gap: 10px 16px;
       padding: 12px 14px;
-      border: 1px solid var(--border);
-      background: rgba(9, 15, 34, 0.85);
+      border: 1px solid var(--line-subtle);
+      border-radius: var(--radius);
+      background: rgba(16, 19, 28, 0.65);
     }
-    .chronicle-section { display: flex; flex-direction: column; gap: 10px; }
+    .chronicle-section { display: flex; flex-direction: column; gap: 8px; }
     .chronicle-subhead {
       font-family: var(--font-display);
-      font-size: 15px;
-      color: var(--gold-hi);
-      letter-spacing: 0.04em;
+      font-size: 19px;
+      font-weight: 600;
+      color: var(--brass-hi);
     }
-    .row-highlight { border-color: var(--gold-hi) !important; background: rgba(29, 44, 92, 0.92) !important; }
-    .row-done { border-color: rgba(92, 232, 150, 0.55) !important; }
+    .row-highlight { border-color: var(--brass-border) !important; background: rgba(201, 171, 112, 0.08) !important; }
+    .row-done { border-color: rgba(100, 179, 139, 0.35) !important; }
     .quest-actions, .slot-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-    .quest-status-completed { color: var(--emerald); font-size: 12px; font-weight: 700; }
-    .quest-status-active { color: var(--cyan); font-size: 12px; font-weight: 700; }
-    .quest-status-available { color: var(--gold-hi); font-size: 12px; font-weight: 700; }
-    .quest-status-locked { color: var(--muted); font-size: 12px; }
-    .muted-lbl { color: var(--muted); font-size: 12px; }
+    .quest-status-completed { color: var(--sage); font-size: 12px; font-weight: 600; }
+    .quest-status-active { color: var(--azure); font-size: 12px; font-weight: 600; }
+    .quest-status-available { color: var(--brass-hi); font-size: 12px; font-weight: 600; }
+    .quest-status-locked { color: var(--ash); font-size: 12px; }
+    .muted-lbl { color: var(--ash); font-size: 12px; }
 
     /* Shop Modal Header */
     .shop-header-row {
@@ -1032,25 +1227,28 @@
       align-items: center;
       gap: 14px;
       padding: 12px 14px;
-      border: 1px solid var(--border);
-      background: rgba(9, 15, 34, 0.85);
+      border: 1px solid var(--line-subtle);
+      border-radius: var(--radius);
+      background: rgba(16, 19, 28, 0.72);
     }
     .shop-portrait {
-      width: 64px;
-      height: 64px;
+      width: 58px;
+      height: 58px;
       object-fit: cover;
       object-position: center 14%;
-      border: 2px solid var(--gold);
-      flex: 0 0 64px;
+      border: 1px solid var(--brass-border);
+      border-radius: 2px;
+      flex: 0 0 58px;
     }
-    .shop-keeper-name { font-family: var(--font-display); font-size: 15px; color: var(--gold-hi); margin-bottom: 4px; }
-    .shop-greeting { font-size: 13.5px; color: var(--ivory); line-height: 1.45; }
+    .shop-keeper-name { font-family: var(--font-display); font-size: 19px; font-weight: 600; color: var(--brass-hi); margin-bottom: 2px; }
+    .shop-greeting { font-size: 13.5px; color: var(--ivory); line-height: 1.5; }
 
     /* Export / Import Save Box */
     .import-export-box {
       padding: 14px;
-      border: 1px solid var(--border);
-      background: rgba(9, 15, 34, 0.85);
+      border: 1px solid var(--line-subtle);
+      border-radius: var(--radius);
+      background: rgba(16, 19, 28, 0.65);
       display: flex;
       flex-direction: column;
       gap: 10px;
@@ -1064,63 +1262,63 @@
     }
     .import-textarea {
       width: 100%;
-      min-height: 82px;
+      min-height: 78px;
       padding: 10px;
-      background: #070c1c;
+      background: #0a0c12;
       color: var(--ivory);
-      border: 1px solid var(--border);
+      border: 1px solid var(--line-subtle);
+      border-radius: var(--radius);
       font-family: var(--font-mono);
       font-size: 11.5px;
       resize: vertical;
       user-select: text;
     }
     .import-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-    .import-file-label {
-      display: inline-flex;
-      align-items: center;
-      cursor: pointer;
-    }
+    .import-file-label { display: inline-flex; align-items: center; cursor: pointer; }
     .import-file-label input { display: none; }
-    .import-status { font-size: 12.5px; color: var(--emerald); min-height: 18px; }
+    .import-status { font-size: 12.5px; color: var(--sage); min-height: 18px; }
 
     .outcome-badge {
-      font-size: 11.5px;
-      font-weight: 800;
-      letter-spacing: 0.16em;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
       text-transform: uppercase;
-      color: var(--cyan);
-      margin-bottom: -10px;
+      color: var(--brass);
+      margin-bottom: -8px;
     }
 
-    .relic-assign-list, .item-list { display: flex; flex-direction: column; gap: 10px; }
+    .relic-assign-list, .item-list { display: flex; flex-direction: column; gap: 8px; }
     .relic-row, .item-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 14px;
-      padding: 12px 14px;
-      border: 1px solid var(--border);
-      background: rgba(9, 15, 34, 0.85);
+      padding: 11px 14px;
+      border: 1px solid var(--line-subtle);
+      border-radius: var(--radius);
+      background: rgba(16, 19, 28, 0.72);
     }
     .relic-hero { display: flex; align-items: center; gap: 12px; }
-    .relic-hero img { width: 44px; height: 44px; object-fit: cover; border: 1.5px solid var(--gold); flex: 0 0 44px; }
+    .relic-hero img { width: 42px; height: 42px; object-fit: cover; object-position: center 15%; border: 1px solid var(--brass-hairline); border-radius: 2px; flex: 0 0 42px; }
     .bestiary-head { display: flex; align-items: center; gap: 12px; }
     .bestiary-thumb {
-      width: 52px;
-      height: 52px;
+      width: 48px;
+      height: 48px;
       object-fit: contain;
-      background: #ffffff;
-      border: 1.5px solid var(--gold);
+      background: #f4f1ea;
+      border: 1px solid var(--brass-hairline);
+      border-radius: 2px;
       padding: 2px;
-      flex: 0 0 52px;
+      flex: 0 0 48px;
     }
     .relic-select {
       width: 100%;
-      min-height: 38px;
+      min-height: 36px;
       padding: 6px 10px;
-      background: #101936;
+      background: #10131c;
       color: var(--ivory);
-      border: 1.5px solid var(--gold);
+      border: 1px solid var(--brass-hairline);
+      border-radius: var(--radius);
       font-family: var(--font-ui);
       font-size: 12.5px;
     }
@@ -1130,12 +1328,12 @@
       grid-template-columns: repeat(2, 1fr);
       gap: 12px 18px;
       padding: 14px 0;
-      border-top: 1px solid var(--border);
-      border-bottom: 1px solid var(--border);
+      border-top: 1px solid var(--line-subtle);
+      border-bottom: 1px solid var(--line-subtle);
     }
-    .stat-tile span { display: block; font-size: 12px; color: var(--muted); }
-    .stat-tile strong { font-size: 18px; color: var(--ivory); }
-    .modal-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; }
+    .stat-tile span { display: block; font-size: 11.5px; color: var(--stone); }
+    .stat-tile strong { font-size: 17px; font-weight: 600; color: var(--ivory); }
+    .modal-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
 
     /* Mobile Touch Pad */
     #touchPad {
@@ -1155,73 +1353,77 @@
       min-width: 44px;
       height: 44px;
       padding: 0 12px;
-      border: 1.5px solid var(--border-hi);
-      background: var(--indigo-850);
+      border: 1px solid var(--brass-hairline);
+      border-radius: var(--radius);
+      background: rgba(11, 13, 19, 0.84);
       color: var(--ivory);
-      font-weight: 700;
+      font-weight: 600;
       font-size: 12px;
     }
-    .tp-btn.active { background: var(--crimson); }
+    .tp-btn.active { background: var(--lacquer); border-color: var(--brass-hi); }
 
     @media (max-width: 900px) {
       .menu-party-grid { grid-template-columns: 1fr; }
       .equip-controls { grid-template-columns: 1fr; }
       .chronicle-metrics { grid-template-columns: 1fr; }
       .subpanel-grid { grid-template-columns: 1fr; }
-      .ow-tl { top: 10px; left: 10px; padding: 8px 12px; max-width: calc(100vw - 20px); }
-      .ow-tr { top: auto; bottom: 162px; right: 10px; gap: 5px; }
-      .ow-tr .util-btn { height: 34px; padding: 0 10px; font-size: 11px; }
-      #interactPrompt { bottom: 204px; padding: 8px 14px; font-size: 12px; max-width: calc(100vw - 20px); }
-      .battle-utils { top: 8px; right: 10px; gap: 5px; }
-      .battle-utils .util-btn { height: 30px; padding: 0 10px; font-size: 11px; }
-      .battle-top { top: 44px; width: calc(100vw - 20px); }
+      .ow-tl { top: 12px; left: 14px; max-width: calc(100vw - 28px); }
+      .ow-zone { font-size: 22px; }
+      .ow-obj { display: none; }
+      .ow-tr { top: auto; bottom: 162px; right: 12px; }
+      .ow-tr .util-btn { height: 34px; padding: 0 9px; font-size: 11px; }
+      .ow-tr .util-btn svg { width: 13px; height: 13px; }
+      #interactPrompt { bottom: 204px; padding: 7px 12px; font-size: 12px; max-width: calc(100vw - 24px); }
+      .battle-utils { top: 10px; right: 10px; }
+      .battle-utils .util-btn { height: 30px; padding: 0 9px; font-size: 11px; }
+      .battle-top { top: 46px; width: calc(100vw - 20px); }
       .od-meta { font-size: 10px; }
       #battleCommandDeck { width: calc(100vw - 20px); left: 10px; bottom: 10px; padding: 10px; }
       #battlePartyCards {
         top: auto;
-        bottom: 194px;
+        bottom: 186px;
         left: 10px;
         right: 10px;
         width: auto;
         flex-direction: row;
         gap: 6px;
       }
-      .bp-card { flex: 1; padding: 5px 6px; gap: 5px; }
+      .bp-card { flex: 1; padding: 5px 7px; gap: 5px; }
       .bp-card.active-turn { transform: translateY(-4px); }
       .bp-portrait { display: none; }
-      .bp-name { font-size: 11.5px; }
+      .bp-name { font-size: 14px; }
       .bp-tag { font-size: 9.5px; }
-      .bp-meter-row { grid-template-columns: 20px 1fr; gap: 4px; }
+      .bp-meter-row { grid-template-columns: 18px 1fr; gap: 4px; }
       .bp-num { display: none; }
       .ow-bl { display: none; }
       .modal-card { padding: 16px; }
       .modal-head { flex-direction: column; align-items: flex-start; }
       .item-row { flex-direction: column; align-items: flex-start; }
       .slot-actions, .quest-actions { width: 100%; justify-content: flex-end; }
-      .wm-tl { top: 10px; left: 10px; right: 10px; max-width: none; padding: 8px 12px; }
-      .wm-realm { font-size: 16px; }
+      .wm-tl { top: 12px; left: 14px; right: 14px; max-width: none; }
+      .wm-realm { font-size: 22px; }
       .wm-desc { display: none; }
       .wm-tr {
-        top: 74px;
-        left: 10px;
-        right: 10px;
+        top: 62px;
+        left: 12px;
+        right: 12px;
         max-width: none;
         justify-content: space-between;
         gap: 6px;
       }
       .wm-seg-btn { height: 30px; padding: 0 7px; font-size: 10.5px; }
-      .wm-tr .util-btn { height: 30px; padding: 0 10px; font-size: 11px; }
+      .wm-tr .util-btn.standalone { height: 30px; padding: 0 10px; font-size: 11px; }
       .wm-bottom {
-        bottom: 10px;
-        width: calc(100vw - 20px);
+        bottom: 12px;
+        width: calc(100vw - 24px);
         padding: 10px 12px;
         grid-template-columns: 1fr auto;
         gap: 10px;
       }
       .wm-thumb { display: none; }
-      .wm-zone-name { font-size: 16px; }
+      .wm-zone-name { font-size: 19px; }
       .wm-zone-lore { font-size: 11.5px; }
-      .wm-actions .btn-primary { min-height: 36px; padding: 7px 14px; font-size: 11.5px; }
+      .wm-actions .btn-primary { min-height: 34px; padding: 6px 14px; font-size: 12px; }
     }
     @media (pointer: coarse), (max-width: 720px) {
       body[data-state="playing"][data-mode="overworld"] #touchPad { display: flex; }
@@ -1236,42 +1438,61 @@
   <!-- TITLE SCREEN -->
   <section id="titleScreen" aria-label="Title Screen">
     <div class="title-lockup">
-      <svg class="title-emblem" viewBox="0 0 248 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-        <path d="M0 16 H94" stroke="#f0cf7b" stroke-width="1.5" stroke-opacity="0.78" />
-        <path d="M154 16 H248" stroke="#f0cf7b" stroke-width="1.5" stroke-opacity="0.78" />
-        <circle cx="124" cy="16" r="12" stroke="#ffe69e" stroke-width="1.8" />
-        <path d="M124 2 L127.5 12.5 L138 16 L127.5 19.5 L124 30 L120.5 19.5 L110 16 L120.5 12.5 Z" fill="#e04f47" stroke="#ffe69e" stroke-width="1.2" />
+      <svg class="title-emblem" viewBox="0 0 144 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <line x1="0" y1="10" x2="56" y2="10" stroke="#c9ab70" stroke-width="1" stroke-opacity="0.55" />
+        <line x1="88" y1="10" x2="144" y2="10" stroke="#c9ab70" stroke-width="1" stroke-opacity="0.55" />
+        <circle cx="72" cy="10" r="7" stroke="#e2cb98" stroke-width="1" />
+        <path d="M72 1 L74.2 7.8 L81 10 L74.2 12.2 L72 19 L69.8 12.2 L63 10 L69.8 7.8 Z" fill="#e2cb98" />
       </svg>
-      <h1 class="title-h1">REALMWALKER</h1>
+      <h1 class="title-h1">Realmwalker</h1>
       <div class="title-sub">City of Tides · Shattered Epochs</div>
-      <p class="title-tagline">Five-Act Chrono &amp; World of Ruin JRPG · 9 Zones Across 4 Eras · Forges, Side-Quests, Secret Superbosses &amp; 3 Endings.</p>
+      <p class="title-tagline">A coastal realm suspended at twilight, waiting for time to move again.</p>
       <div class="title-actions">
         <button id="startBtn" type="button" class="btn-primary" data-start="true">New Adventure</button>
-        <button id="continueBtn" type="button" class="btn-secondary hidden">Continue Save</button>
-        <button id="titleSlotsBtn" type="button" class="btn-secondary">Save Slots / Import</button>
+        <button id="continueBtn" type="button" class="btn-secondary hidden">Continue</button>
+        <button id="titleSlotsBtn" type="button" class="btn-secondary">Save Slots</button>
       </div>
     </div>
     <div class="title-hint">
-      <strong>WASD / Arrows</strong> Move · <strong>E / Space</strong> Talk &amp; Shop · <strong>G</strong> World Map · <strong>T</strong> Time of Day · <strong>M</strong> Party · <strong>Esc</strong> Pause
+      <strong>WASD</strong> Move · <strong>E</strong> Interact · <strong>G</strong> World Map · <strong>T</strong> Time of Day · <strong>M</strong> Party
     </div>
   </section>
 
-  <!-- OVERWORLD HUD -->
+  <!-- OVERWORLD HUD (FRAMELESS EDITORIAL) -->
   <div id="overworldHud">
-    <div class="ow-tl rpg-panel">
-      <div id="hudZoneKicker" class="ow-kicker">ACT I · 1000 A.T. PRESENT</div>
-      <div id="hudZoneName" class="ow-zone">Tidebreak Harbor</div>
-      <div id="hudObjective" class="ow-obj">Speak with Archivist Maren or upgrade gear at Garrick's Forge.</div>
-      <div id="hudTimePhase" class="ow-time-line mono">12:30 · Sunlit Tide · World of Balance</div>
-      <div id="hudPlaytime" class="ow-meta-line mono">00:00:00 · 180 G</div>
+    <div class="ow-tl">
+      <div class="ow-zone-row">
+        <div id="hudZoneName" class="ow-zone">Tidebreak Harbor</div>
+        <div id="hudZoneKicker" class="ow-kicker">Act I · 1000 A.T.</div>
+      </div>
+      <div class="ow-meta-strip">
+        <span id="hudTimePhase" class="ow-time-line mono">12:30 · Sunlit Tide</span>
+        <span class="ow-dot" aria-hidden="true">·</span>
+        <span id="hudPlaytime" class="ow-meta-line mono">180 G</span>
+      </div>
+      <div id="hudObjective" class="ow-obj">Speak with Archivist Maren or visit Garrick’s Forge.</div>
     </div>
 
     <div class="ow-tr">
-      <button id="btnWorldMap" type="button" class="util-btn" tabindex="-1">World Map [G]</button>
-      <button id="btnMenu" type="button" class="util-btn" tabindex="-1">Party [M]</button>
-      <button id="btnSaves" type="button" class="util-btn" tabindex="-1">Saves</button>
-      <button id="btnMute" type="button" class="util-btn" tabindex="-1">Audio: <span id="muteLabel">On</span></button>
-      <button id="btnPause" type="button" class="util-btn" tabindex="-1">Pause</button>
+      <button id="btnWorldMap" type="button" class="util-btn" tabindex="-1" title="World Map (G)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21" /><line x1="9" y1="3" x2="9" y2="18" /><line x1="15" y1="6" x2="15" y2="21" /></svg>
+        <span>Map</span>
+      </button>
+      <button id="btnMenu" type="button" class="util-btn" tabindex="-1" title="Party &amp; Chronicle (M)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>
+        <span>Party</span>
+      </button>
+      <button id="btnSaves" type="button" class="util-btn" tabindex="-1" title="Save Slots">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" /><polyline points="17 21 17 13 7 13 7 21" /><polyline points="7 3 7 8 15 8" /></svg>
+        <span>Save</span>
+      </button>
+      <button id="btnMute" type="button" class="util-btn" tabindex="-1" title="Toggle Audio">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" /><path d="M15.54 8.46a5 5 0 0 1 0 7.07" /></svg>
+        <span id="muteLabel">On</span>
+      </button>
+      <button id="btnPause" type="button" class="util-btn" tabindex="-1" title="Pause (Esc)" aria-label="Pause">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="4" height="16" /><rect x="14" y="4" width="4" height="16" /></svg>
+      </button>
     </div>
 
     <div id="hudPartyStrip" class="ow-bl"></div>
@@ -1284,9 +1505,9 @@
 
   <!-- INTERACTIVE WORLD MAP (ATLAS OF EPOCHS) HUD -->
   <div id="worldMapHud" aria-label="Interactive World Map">
-    <div class="wm-tl rpg-panel">
-      <div id="wmEpochKicker" class="ow-kicker">ACT I · THE STILL TWILIGHT · 1 / 9 ZONES</div>
+    <div class="wm-tl">
       <div id="wmRealmTitle" class="wm-realm">World of Balance</div>
+      <div id="wmEpochKicker" class="wm-kicker">Act I · 1 of 9 regions</div>
       <div id="wmEpochDesc" class="wm-desc">The coastal archipelago stands intact beneath a paused Astrolabe.</div>
     </div>
 
@@ -1299,34 +1520,37 @@
         <button type="button" class="wm-seg-btn" data-wm-time="night">Night</button>
       </div>
       <div id="wmEraControls" class="wm-seg-group" role="group" aria-label="World State Atlas View">
-        <button type="button" class="wm-seg-btn active" data-wm-era="live">Live Era</button>
+        <button type="button" class="wm-seg-btn active" data-wm-era="live">Live</button>
         <button type="button" class="wm-seg-btn" data-wm-era="balance">Balance</button>
         <button type="button" class="wm-seg-btn" data-wm-era="ruin">Ruin</button>
       </div>
-      <button id="wmCloseBtn" type="button" class="util-btn">Return [G]</button>
+      <button id="wmCloseBtn" type="button" class="util-btn standalone" title="Return to Overworld (G)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
+        <span>Close</span>
+      </button>
     </div>
 
     <div class="wm-bottom rpg-panel">
       <img id="wmZoneThumb" class="wm-thumb" src="/src/assets/images/battle_bg_harbor_1797487929137.jpg" alt="Zone Vista" referrerpolicy="no-referrer" />
       <div class="wm-zone-info">
-        <div id="wmZoneMeta" class="ow-kicker">ACT I · 1000 A.T. PRESENT · DISCOVERED</div>
+        <div id="wmZoneMeta" class="wm-zone-meta">Act I · 1000 A.T. Present · Discovered</div>
         <div id="wmZoneName" class="wm-zone-name">Tidebreak Harbor</div>
         <div id="wmZoneLore" class="wm-zone-lore">A warm maritime haven of brass shipwrights and sea-glass piers.</div>
-        <div id="wmZoneStatus" class="wm-zone-status mono">Current Location</div>
+        <div id="wmZoneStatus" class="wm-zone-status mono">Party Present</div>
       </div>
       <div class="wm-actions">
         <div class="wm-step-row">
-          <button id="wmPrevZoneBtn" type="button" class="wm-step-btn" aria-label="Previous Zone">◀</button>
-          <button id="wmNextZoneBtn" type="button" class="wm-step-btn" aria-label="Next Zone">▶</button>
+          <button id="wmPrevZoneBtn" type="button" class="wm-step-btn" aria-label="Previous Zone">‹</button>
+          <button id="wmNextZoneBtn" type="button" class="wm-step-btn" aria-label="Next Zone">›</button>
         </div>
-        <button id="wmWarpBtn" type="button" class="btn-primary btn-sm">Warp Here</button>
+        <button id="wmWarpBtn" type="button" class="btn-primary btn-sm">Travel</button>
       </div>
     </div>
   </div>
 
   <!-- CINEMATIC ACT TRANSITION BANNER -->
   <div id="actBanner" aria-live="polite">
-    <div id="actBannerKicker" class="act-kicker">ACT I · HARBOR OF STILL WATERS</div>
+    <div id="actBannerKicker" class="act-kicker">Act I · Harbor of Still Waters</div>
     <div id="actBannerTitle" class="act-title">Chapter 1: The Frozen Twilight</div>
   </div>
 
@@ -1340,7 +1564,7 @@
       <div id="dialogueText" class="dlg-text"></div>
       <div id="dialogueChoices" class="hidden" role="group" aria-label="Story Choices"></div>
       <div class="dlg-foot">
-        <button id="dialogueNextBtn" type="button" class="btn-primary">Next [Space]</button>
+        <button id="dialogueNextBtn" type="button" class="btn-primary btn-sm">Continue</button>
       </div>
     </div>
   </div>
@@ -1350,8 +1574,8 @@
     <div class="battle-top">
       <div class="od-shell">
         <div class="od-meta">
-          <span id="odZoneLabel" data-zone="warmup">WARMUP</span>
-          <span id="odBonusLabel">SYNC BONUS: MAGIC</span>
+          <span id="odZoneLabel" data-zone="warmup">Warmup</span>
+          <span id="odBonusLabel">Sync Bonus: Magic</span>
         </div>
         <div class="od-bar-wrap" aria-label="Overdrive Gauge">
           <div class="od-seg warmup"></div>
@@ -1360,19 +1584,19 @@
           <div id="odNeedle" style="left:32%"></div>
         </div>
       </div>
-      <div id="battleLogLine">Battle engaged!</div>
+      <div id="battleLogLine">Battle engaged.</div>
     </div>
 
     <div class="battle-utils">
-      <button id="btnBattleMute" type="button" class="util-btn" tabindex="-1">Mute</button>
+      <button id="btnBattleMute" type="button" class="util-btn" tabindex="-1">Audio</button>
       <button id="btnBattlePause" type="button" class="util-btn" tabindex="-1">Pause</button>
     </div>
 
-    <div id="battleBanner" aria-live="polite">1 MORE!</div>
+    <div id="battleBanner" aria-live="polite">1 More!</div>
 
     <div id="battleAllOutBar" class="rpg-panel hidden">
-      <button id="battleAllOutBtn" type="button">ALL-OUT ATTACK! [Space]</button>
-      <button id="battleAllOutSkipBtn" type="button" class="btn-secondary">Hold Off</button>
+      <button id="battleAllOutBtn" type="button">All-Out Attack</button>
+      <button id="battleAllOutSkipBtn" type="button" class="btn-secondary btn-sm">Hold Off</button>
     </div>
 
     <div id="battleCommandDeck" class="rpg-panel">
@@ -1384,10 +1608,10 @@
     <div id="battlePartyCards"></div>
 
     <div id="battleVictoryCard" class="rpg-panel hidden" role="dialog" aria-label="Battle Victory">
-      <h2 class="vic-title">Victory!</h2>
+      <h2 class="vic-title">Victory</h2>
       <div id="battleVictoryBody"></div>
       <div class="modal-actions">
-        <button id="battleVictoryBtn" type="button" class="btn-primary">Continue [Space]</button>
+        <button id="battleVictoryBtn" type="button" class="btn-primary">Continue</button>
       </div>
     </div>
   </div>
@@ -1397,19 +1621,19 @@
     <div class="modal-card rpg-panel">
       <div class="modal-head">
         <div>
-          <h2 class="modal-title">Party &amp; Epoch Chronicle</h2>
-          <div class="mm-sub">Treasury &amp; Playtime: <strong id="menuGil" class="mono">180 G · 00:00:00</strong></div>
+          <h2 class="modal-title">Party &amp; Chronicle</h2>
+          <div class="mm-sub">Treasury &amp; Playtime · <strong id="menuGil" class="mono">180 G · 00:00:00</strong></div>
         </div>
         <div class="modal-actions">
-          <button id="menuSaveBtn" type="button" class="btn-secondary">Save Slots</button>
-          <button id="menuCloseBtn" type="button" class="btn-primary">Close [M]</button>
+          <button id="menuSaveBtn" type="button" class="btn-secondary btn-sm">Save Slots</button>
+          <button id="menuCloseBtn" type="button" class="btn-primary btn-sm">Close</button>
         </div>
       </div>
       <div id="menuTabs" class="menu-tabs" role="tablist">
-        <button type="button" data-tab="party" class="active">Party &amp; Skills</button>
+        <button type="button" data-tab="party" class="active">Party</button>
         <button type="button" data-tab="equipment">Equipment</button>
         <button type="button" data-tab="chronicle">Chronicle</button>
-        <button type="button" data-tab="quests">Quests &amp; Bounties</button>
+        <button type="button" data-tab="quests">Quests</button>
         <button type="button" data-tab="map">Epoch Map</button>
         <button type="button" data-tab="items">Items</button>
         <button type="button" data-tab="bestiary">Bestiary</button>
@@ -1418,23 +1642,23 @@
     </div>
   </div>
 
-  <!-- REGIONAL SHOP MODAL (WEAPONS / ARMOR / ITEMS / SELL) -->
+  <!-- REGIONAL SHOP MODAL -->
   <div id="shopModal" class="modal-backdrop hidden" role="dialog" aria-label="Regional Shop">
     <div class="modal-card rpg-panel">
       <div class="modal-head">
         <div>
-          <h2 id="shopTitle" class="modal-title">Garrick's Tidebreak Forge</h2>
-          <div class="mm-sub">Available Funds: <strong id="shopGil" class="mono">180 G</strong></div>
+          <h2 id="shopTitle" class="modal-title">Garrick’s Tidebreak Forge</h2>
+          <div class="mm-sub">Available Funds · <strong id="shopGil" class="mono">180 G</strong></div>
         </div>
         <div class="modal-actions">
-          <button id="shopCloseBtn" type="button" class="btn-primary">Leave Shop [Esc]</button>
+          <button id="shopCloseBtn" type="button" class="btn-primary btn-sm">Leave Shop</button>
         </div>
       </div>
       <div class="shop-header-row">
         <img id="shopPortrait" class="shop-portrait" src="/src/assets/images/portrait_garrick_1797490401826.jpg" alt="Merchant" referrerpolicy="no-referrer" />
         <div>
           <div id="shopKeeper" class="shop-keeper-name">Master Smith Garrick</div>
-          <div id="shopGreeting" class="shop-greeting">Steel holds truer than prophecies. Gear up before the viaduct!</div>
+          <div id="shopGreeting" class="shop-greeting">Steel holds truer than prophecies. Gear up before the viaduct.</div>
         </div>
       </div>
       <div id="shopTabs" class="menu-tabs" role="tablist">
@@ -1453,17 +1677,17 @@
       <div class="modal-head">
         <div>
           <h2 class="modal-title">Chronicle Save Slots</h2>
-          <div class="mm-sub">Instant Multi-Slot localStorage + Portable JSON Backup</div>
+          <div class="mm-sub">Multi-slot browser saves &amp; portable JSON backup</div>
         </div>
         <div class="modal-actions">
-          <button id="saveSlotsCloseBtn" type="button" class="btn-primary">Close [Esc]</button>
+          <button id="saveSlotsCloseBtn" type="button" class="btn-primary btn-sm">Close</button>
         </div>
       </div>
       <div id="saveSlotsBody"></div>
       <div class="import-export-box">
         <div class="import-export-head">
           <strong>Export / Import Save JSON</strong>
-          <button id="exportSaveBtn" type="button" class="btn-secondary btn-sm">Export Current Save (.json)</button>
+          <button id="exportSaveBtn" type="button" class="btn-secondary btn-sm">Export Save (.json)</button>
         </div>
         <textarea id="importJsonArea" class="import-textarea" placeholder="Paste exported Realmwalker Save JSON here or choose a .json file below..." aria-label="Save JSON"></textarea>
         <div class="import-controls">
@@ -1471,7 +1695,7 @@
             Load .json File
             <input id="importFileInput" type="file" accept=".json,application/json" />
           </label>
-          <button id="importJsonBtn" type="button" class="btn-primary btn-sm">Import Save JSON</button>
+          <button id="importJsonBtn" type="button" class="btn-primary btn-sm">Import Save</button>
           <span id="importStatusMsg" class="import-status" aria-live="polite"></span>
         </div>
       </div>
@@ -1481,15 +1705,15 @@
   <!-- PAUSE MODAL -->
   <div id="pauseModal" class="modal-backdrop hidden" role="dialog" aria-label="Paused">
     <div class="modal-card compact rpg-panel">
-      <h2 class="modal-title">Adventure Paused</h2>
+      <h2 class="modal-title">Paused</h2>
       <p class="modal-copy">
-        Exploit weaknesses for <strong>1 MORE!</strong> &amp; <strong>Baton Pass</strong>, balance the <strong>Overdrive</strong> bar, upgrade weapons &amp; armor at regional Forges, and warp across Eras via the <strong>Epoch Map</strong>.
+        Exploit elemental weaknesses for <strong>1 More</strong> and <strong>Baton Pass</strong>, balance the <strong>Overdrive</strong> bar, and open the <strong>World Map</strong> to traverse epochs.
       </p>
       <div class="modal-actions">
-        <button id="pauseTitleBtn" type="button" class="btn-secondary">Title</button>
-        <button id="pauseSaveBtn" type="button" class="btn-secondary">Save Slots</button>
-        <button id="pauseMenuBtn" type="button" class="btn-secondary">Party Menu</button>
-        <button id="pauseResumeBtn" type="button" class="btn-primary">Resume</button>
+        <button id="pauseTitleBtn" type="button" class="btn-secondary btn-sm">Title</button>
+        <button id="pauseSaveBtn" type="button" class="btn-secondary btn-sm">Saves</button>
+        <button id="pauseMenuBtn" type="button" class="btn-secondary btn-sm">Party</button>
+        <button id="pauseResumeBtn" type="button" class="btn-primary btn-sm">Resume</button>
       </div>
     </div>
   </div>
@@ -1497,13 +1721,13 @@
   <!-- VICTORY / BRANCHING ENDING / GAME OVER MODAL -->
   <div id="outcomeModal" class="modal-backdrop hidden" role="dialog" aria-label="Adventure Outcome">
     <div class="modal-card compact rpg-panel">
-      <div id="outcomeBadge" class="outcome-badge hidden">ENDING</div>
+      <div id="outcomeBadge" class="outcome-badge hidden">Ending</div>
       <h2 id="outcomeTitle" class="modal-title">Astral Clock Restored</h2>
       <p id="outcomeCopy" class="modal-copy"></p>
       <div id="outcomeStats" class="stat-grid"></div>
       <div class="modal-actions">
-        <button id="outcomeSecondaryBtn" type="button" class="btn-secondary">Post-Game Free Explore</button>
-        <button id="outcomePrimaryBtn" type="button" class="btn-primary" data-start="true">New Adventure</button>
+        <button id="outcomeSecondaryBtn" type="button" class="btn-secondary btn-sm">Free Explore</button>
+        <button id="outcomePrimaryBtn" type="button" class="btn-primary btn-sm" data-start="true">New Adventure</button>
       </div>
     </div>
   </div>

@@ -288,18 +288,20 @@ function performAutosave() {
 function updateTimeHudLine() {
   if (!els.hudTimePhase) return;
   const atmo = resolveWorldAtmosphere(gameState, gameState.zoneId || 'harbor');
-  els.hudTimePhase.textContent = `${atmo.clockLabel} · ${atmo.epoch.realmName}`;
+  const ruinSuffix = atmo.isRuined ? ' · World of Ruin' : '';
+  els.hudTimePhase.textContent = `${atmo.clockLabel}${ruinSuffix}`;
 }
 
 function updateObjectiveUi() {
   const zone = ZONES[gameState.zoneId] || ZONES.harbor;
   const ch = getCurrentChapter(gameState);
+  const roman = ['', 'I', 'II', 'III', 'IV', 'V'][ch.act] || String(ch.act);
   els.hudZoneName.textContent = zone.name;
-  els.hudZoneKicker.textContent = `ACT ${ch.act} · ${zone.era}`;
+  els.hudZoneKicker.textContent = `Act ${roman} · ${zone.era}`;
   els.hudObjective.textContent = ch.objective;
   updateTimeHudLine();
   if (els.hudPlaytime) {
-    els.hudPlaytime.textContent = `${formatPlaytime(gameState.playtimeSec)} · ${gameState.gil} G`;
+    els.hudPlaytime.textContent = `${gameState.gil} G`;
   }
 }
 
@@ -337,7 +339,7 @@ function refreshWorldMapUi() {
   const isPreviewingOtherEra =
     worldMapEraView !== 'live' && ms.isRuined !== ms.epoch.isRuined;
 
-  els.wmEpochKicker.textContent = `${ms.epoch.subtitle.toUpperCase()} · ${ms.discoveredCount} / ${ms.totalZones} ZONES`;
+  els.wmEpochKicker.textContent = `${ms.epoch.subtitle} · ${ms.discoveredCount} of ${ms.totalZones} regions`;
   els.wmRealmTitle.textContent = ms.isRuined
     ? 'World of Shattered Hours'
     : 'World of Balance';
@@ -363,7 +365,8 @@ function refreshWorldMapUi() {
     els.wmZoneThumb.src = thumbUrl;
   }
   els.wmZoneThumb.alt = node.name;
-  els.wmZoneMeta.textContent = `ACT ${node.act} · ${node.era.toUpperCase()} · ${node.isDiscovered ? 'DISCOVERED' : 'UNDISCOVERED'}`;
+  const roman = ['', 'I', 'II', 'III', 'IV', 'V'][node.act] || String(node.act);
+  els.wmZoneMeta.textContent = `Act ${roman} · ${node.era} · ${node.isDiscovered ? 'Discovered' : 'Undiscovered'}`;
   els.wmZoneName.textContent = node.name;
   els.wmZoneLore.textContent = node.lore;
 
@@ -378,15 +381,15 @@ function refreshWorldMapUi() {
     statusParts.push(`${node.unopenedChests} Treasure${node.unopenedChests > 1 ? 's' : ''}`);
   }
   if (!statusParts.length) {
-    statusParts.push(node.isDiscovered ? 'Clear for Fast Travel' : 'Unlock via Story Progression or Act IV Cataclysm');
+    statusParts.push(node.isDiscovered ? 'Open for Fast Travel' : 'Unlock via Story Progression');
   }
   els.wmZoneStatus.textContent = statusParts.join(' · ');
 
   if (node.isCurrent) {
-    els.wmWarpBtn.textContent = 'Current Zone';
+    els.wmWarpBtn.textContent = 'Here';
     els.wmWarpBtn.disabled = true;
   } else if (node.canWarp) {
-    els.wmWarpBtn.textContent = 'Warp Here';
+    els.wmWarpBtn.textContent = 'Travel';
     els.wmWarpBtn.disabled = false;
   } else {
     els.wmWarpBtn.textContent = 'Locked';
@@ -425,11 +428,11 @@ function renderOverworldPartyStrip() {
           <div class="ow-meta">
             <div class="ow-row">
               <strong>${m.name}</strong>
-              <span class="mono">LV ${m.level}</span>
+              <span class="mono">Lv. ${m.level}</span>
             </div>
             <div class="ow-bars">
-              <div class="mini-bar"><i style="width:${hpPct}%;background:#5ce896"></i></div>
-              <div class="mini-bar"><i style="width:${spPct}%;background:#5ce1ff"></i></div>
+              <div class="mini-bar"><i style="width:${hpPct}%;background:#64b38b"></i></div>
+              <div class="mini-bar"><i style="width:${spPct}%;background:#6fa6cb"></i></div>
             </div>
           </div>
         </div>
@@ -556,7 +559,7 @@ function renderDialogueStep() {
     els.dialogueChoices.innerHTML = '';
     els.dialogueNextBtn.classList.remove('hidden');
     els.dialogueNextBtn.textContent =
-      dialogueIndex < dialogueQueue.length - 1 ? 'Next [Space]' : 'Continue [Space]';
+      dialogueIndex < dialogueQueue.length - 1 ? 'Next' : 'Continue';
   }
 }
 
@@ -753,17 +756,17 @@ function updateBattleFastMeters() {
   const zone = getOverdriveZone(battle.overdrive);
   const zoneText =
     zone === 'overdrive'
-      ? 'OVERDRIVE · +25% DMG · ½ SP'
+      ? 'Overdrive · +25% Damage · ½ SP'
       : zone === 'overheat'
-        ? 'OVERHEAT · +28% DMG TAKEN!'
-        : 'WARMUP · BUILD TENSION';
+        ? 'Overheat · +28% Damage Taken'
+        : 'Warmup · Build Tension';
   setCached('odZone', `${zone}|${zoneText}`, () => {
     els.odZoneLabel.textContent = zoneText;
     els.odZoneLabel.dataset.zone = zone;
   });
 
   const bonus = OVERDRIVE_CATEGORIES.find((c) => c.id === battle.bonusCategory);
-  const bonusStr = `SYNC BONUS: ${bonus ? bonus.short : 'MAGIC'}`;
+  const bonusStr = `Sync Bonus: ${bonus ? bonus.label : 'Magic'}`;
   setCached('odBonus', bonusStr, (v) => {
     els.odBonusLabel.textContent = v;
   });
@@ -794,7 +797,7 @@ function updateBattleFastMeters() {
       if (spBar) spBar.style.transform = `scaleX(${spFrac})`;
       if (spNum) spNum.textContent = txt;
     });
-    const atbTxt = a.atb >= 100 ? 'READY' : `${Math.round(a.atb)}%`;
+    const atbTxt = a.atb >= 100 ? 'Ready' : `${Math.round(a.atb)}%`;
     setCached(`${a.id}:atb`, atbTxt, (txt) => {
       const atbBar = card.querySelector(`[data-atb-bar="${a.id}"]`);
       const atbNum = card.querySelector(`[data-atb-num="${a.id}"]`);
@@ -803,11 +806,11 @@ function updateBattleFastMeters() {
     });
 
     const buffs = [];
-    if (a.guarding) buffs.push('GUARD');
+    if (a.guarding) buffs.push('Guard');
     if (a.buffs.atk > 0) buffs.push('ATK↑');
     if (a.buffs.def > 0) buffs.push('DEF↑');
     if (a.buffs.spd > 0) buffs.push('SPD↑');
-    const tagTxt = !a.alive ? 'DOWN' : buffs.length ? buffs.join(' ') : `LV ${a.level}`;
+    const tagTxt = !a.alive ? 'Down' : buffs.length ? buffs.join(' ') : `Lv. ${a.level}`;
     setCached(`${a.id}:tag`, tagTxt, (txt) => {
       const tag = card.querySelector(`[data-ally-status="${a.id}"]`);
       if (tag) tag.textContent = txt;
@@ -1265,7 +1268,7 @@ function frame(ts) {
       if (playMode === 'overworld') {
         updateTimeHudLine();
         if (els.hudPlaytime) {
-          els.hudPlaytime.textContent = `${formatPlaytime(gameState.playtimeSec)} · ${gameState.gil} G`;
+          els.hudPlaytime.textContent = `${gameState.gil} G`;
         }
       }
     }

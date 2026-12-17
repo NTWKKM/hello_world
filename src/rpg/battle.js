@@ -476,15 +476,15 @@ export function createBattleStage(spriteBank) {
       ctx.globalAlpha = alpha;
       ctx.textAlign = 'center';
       if (pop.tag) {
-        ctx.font = '800 14px "Plus Jakarta Sans", sans-serif';
-        ctx.fillStyle = '#080d1c';
+        ctx.font = '700 13px "Manrope", system-ui, sans-serif';
+        ctx.fillStyle = '#090b10';
         ctx.fillText(pop.tag, pop.x + 1.5, pop.y - 25);
         ctx.fillStyle = pop.color;
         ctx.fillText(pop.tag, pop.x, pop.y - 26);
       }
-      ctx.font = '800 28px "JetBrains Mono", monospace';
-      ctx.strokeStyle = '#080d1c';
-      ctx.lineWidth = 5;
+      ctx.font = '700 28px "Manrope", system-ui, sans-serif';
+      ctx.strokeStyle = '#090b10';
+      ctx.lineWidth = 4.5;
       ctx.strokeText(pop.text, pop.x, pop.y);
       ctx.fillStyle = pop.color;
       ctx.fillText(pop.text, pop.x, pop.y);
@@ -520,39 +520,42 @@ export function createBattleStage(spriteBank) {
 }
 
 function drawEnemyHudPlate(ctx, enemy, battle, x, y) {
-  const barW = enemy.isBoss ? 168 : 108;
+  const barW = enemy.isBoss ? 164 : 104;
   const frac = Math.max(0, enemy.hp / enemy.maxHp);
 
   ctx.save();
-  // Name + DOWN or CHARGING label
-  ctx.font = '700 12.5px "Plus Jakarta Sans", sans-serif';
+  // Name + Down or Charging label
+  ctx.font = '600 12.5px "Manrope", system-ui, sans-serif';
   ctx.textAlign = 'center';
   const label = enemy.down
-    ? `${enemy.name} · DOWN!`
+    ? `${enemy.name} · Down`
     : enemy.charging
-      ? `${enemy.name} · CHARGING!`
+      ? `${enemy.name} · Charging`
       : enemy.name;
-  ctx.fillStyle = '#070b18';
-  ctx.fillText(label, x + 1, y + 1);
-  ctx.fillStyle = enemy.down ? '#ffe066' : enemy.charging ? '#ff5c72' : '#f8f5ec';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = 'rgba(7, 9, 14, 0.9)';
+  ctx.lineWidth = 3.2;
+  ctx.strokeText(label, x, y);
+  ctx.fillStyle = enemy.down ? '#e2cb98' : enemy.charging ? '#e57b75' : '#f0ebe0';
   ctx.fillText(label, x, y);
 
-  // HP Bar
-  ctx.fillStyle = 'rgba(8, 12, 26, 0.85)';
-  ctx.fillRect(x - barW * 0.5, y + 6, barW, 8);
-  ctx.fillStyle = enemy.isBoss ? '#e04f47' : '#f05b6d';
-  ctx.fillRect(x - barW * 0.5 + 1, y + 7, Math.max(0, (barW - 2) * frac), 6);
+  // Slim refined HP bar
+  ctx.fillStyle = 'rgba(9, 11, 16, 0.84)';
+  ctx.fillRect(x - barW * 0.5, y + 6, barW, 6);
+  ctx.fillStyle = enemy.isBoss ? '#b83c36' : '#cf524c';
+  ctx.fillRect(x - barW * 0.5 + 1, y + 7, Math.max(0, (barW - 2) * frac), 4);
 
-  // Discovered Elemental Weaknesses row (clean inline text!)
+  // Discovered Elemental Weaknesses row
   const known = battle.knownWeaknesses[enemy.templateId] || [];
   const knownWeaks = enemy.weak.filter((w) => known.includes(w));
   const weakText = knownWeaks.length
-    ? `WEAK: ${knownWeaks.map((w) => ELEMENTS[w]?.short || w.toUpperCase()).join(' · ')}`
-    : 'WEAK: ?  (Scan / Test)';
-  ctx.font = '600 10.5px "JetBrains Mono", monospace';
-  ctx.fillStyle = '#070b18';
-  ctx.fillText(weakText, x + 1, y + 27);
-  ctx.fillStyle = knownWeaks.length ? '#ffe082' : '#9eb0cc';
-  ctx.fillText(weakText, x, y + 26);
+    ? `Weak: ${knownWeaks.map((w) => ELEMENTS[w]?.label || w).join(' · ')}`
+    : 'Weak: ?';
+  ctx.font = '500 10.5px "Manrope", system-ui, sans-serif';
+  ctx.strokeStyle = 'rgba(7, 9, 14, 0.88)';
+  ctx.lineWidth = 2.8;
+  ctx.strokeText(weakText, x, y + 23);
+  ctx.fillStyle = knownWeaks.length ? '#e2cb98' : '#adb2bf';
+  ctx.fillText(weakText, x, y + 23);
   ctx.restore();
 }

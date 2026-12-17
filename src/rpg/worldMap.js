@@ -314,33 +314,33 @@ export function createWorldMap(sprites) {
     // Current Party Location orbiting Astrolabe beacon
     if (isCurrent) {
       ctx.save();
-      ctx.rotate(time * 1.15);
-      ctx.strokeStyle = '#5ce1ff';
-      ctx.lineWidth = 2;
-      ctx.setLineDash([7, 5]);
+      ctx.rotate(time * 0.9);
+      ctx.strokeStyle = 'rgba(240, 235, 224, 0.85)';
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([6, 5]);
       ctx.beginPath();
-      ctx.arc(0, 0, 17, 0, Math.PI * 2);
+      ctx.arc(0, 0, 16, 0, Math.PI * 2);
       ctx.stroke();
       ctx.setLineDash([]);
       ctx.restore();
     }
 
     // Main cartographic diamond / medallion
-    const r = isSelected ? 10.5 : isCurrent ? 10 : node.isDiscovered ? 8.5 : 6.5;
-    ctx.fillStyle = 'rgba(4, 8, 22, 0.52)';
+    const r = isSelected ? 10 : isCurrent ? 9.5 : node.isDiscovered ? 8 : 6;
+    ctx.fillStyle = 'rgba(5, 7, 12, 0.52)';
     ctx.beginPath();
-    ctx.arc(0, 2, r + 5, 0, Math.PI * 2);
+    ctx.arc(0, 2, r + 4.5, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = node.isDiscovered ? '#0c1430' : 'rgba(14, 20, 38, 0.78)';
+    ctx.fillStyle = node.isDiscovered ? '#10141f' : 'rgba(14, 17, 25, 0.78)';
     ctx.strokeStyle = isCurrent
-      ? '#5ce1ff'
+      ? '#f0ebe0'
       : isSelected
-        ? '#ffe69e'
+        ? '#e2cb98'
         : node.isDiscovered
-          ? '#f0cf7b'
-          : 'rgba(169, 184, 212, 0.55)';
-    ctx.lineWidth = isSelected || isCurrent ? 2.6 : 1.8;
+          ? '#c9ab70'
+          : 'rgba(173, 178, 191, 0.45)';
+    ctx.lineWidth = isSelected || isCurrent ? 2.2 : 1.5;
 
     ctx.beginPath();
     ctx.moveTo(0, -r - 2);
@@ -352,99 +352,96 @@ export function createWorldMap(sprites) {
     ctx.stroke();
 
     // Inner jewel fill
-    ctx.fillStyle = node.isDiscovered ? accent : 'rgba(130, 146, 178, 0.45)';
+    ctx.fillStyle = node.isDiscovered ? accent : 'rgba(130, 138, 156, 0.42)';
     ctx.beginPath();
-    ctx.moveTo(0, -r * 0.56);
-    ctx.lineTo(r * 0.56, 0);
-    ctx.lineTo(0, r * 0.56);
-    ctx.lineTo(-r * 0.56, 0);
+    ctx.moveTo(0, -r * 0.54);
+    ctx.lineTo(r * 0.54, 0);
+    ctx.lineTo(0, r * 0.54);
+    ctx.lineTo(-r * 0.54, 0);
     ctx.closePath();
     ctx.fill();
 
-    // Miniature glowing Airship / Party pointer bobbing above current location
+    // Refined Party pointer bobbing above current location
     if (isCurrent) {
-      const bobY = -26 + Math.sin(time * 4.5) * 3.5;
-      ctx.fillStyle = '#ffe69e';
-      ctx.strokeStyle = '#090e20';
-      ctx.lineWidth = 1.6;
+      const bobY = -25 + Math.sin(time * 4.0) * 3;
+      ctx.fillStyle = '#e2cb98';
+      ctx.strokeStyle = '#090b10';
+      ctx.lineWidth = 1.4;
       ctx.beginPath();
-      ctx.moveTo(0, bobY + 10);
-      ctx.lineTo(-7, bobY - 4);
-      ctx.lineTo(0, bobY - 1);
-      ctx.lineTo(7, bobY - 4);
+      ctx.moveTo(0, bobY + 9);
+      ctx.lineTo(-6, bobY - 3);
+      ctx.lineTo(0, bobY - 0.5);
+      ctx.lineTo(6, bobY - 3);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
     }
 
-    // Live Boss / Superboss / Quest mini-crest beside node
+    // Subtle Boss / Superboss / Quest mini-crest beside node
     if (node.isDiscovered && (node.hasSuperboss || node.hasBoss || node.hasQuest)) {
-      const bx = r + 9;
-      const by = -r - 3;
-      ctx.fillStyle = node.hasSuperboss ? '#c084fc' : node.hasBoss ? '#ff5c72' : '#ffe69e';
-      ctx.strokeStyle = '#090e20';
-      ctx.lineWidth = 1.5;
+      const bx = r + 8;
+      const by = -r - 2;
+      ctx.fillStyle = node.hasSuperboss ? '#c496e8' : node.hasBoss ? '#d45d56' : '#e2cb98';
+      ctx.strokeStyle = '#090b10';
+      ctx.lineWidth = 1.4;
       ctx.beginPath();
-      ctx.arc(bx, by, 6.5, 0, Math.PI * 2);
+      ctx.arc(bx, by, 6, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = '#080c1c';
-      ctx.font = '800 9px "Plus Jakarta Sans", sans-serif';
+      ctx.fillStyle = '#090b10';
+      ctx.font = '700 8.5px "Manrope", system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(node.hasSuperboss ? '★' : node.hasBoss ? '!' : '?', bx, by + 0.5);
     }
 
-    // Crisp non-overlapping cartographic nameplate (on compact portrait mobile, show active/selected node only)
+    // Authentic floating cartographic map typography (zero clunky bordered boxes!)
     const showLabel = !mapRect.isPortrait || isSelected || isHovered || isCurrent;
     if (showLabel) {
       const lblCfg = LABEL_OFFSETS[node.id] || { dx: 0, dy: 24, align: 'center' };
-      const fontSize = mapRect.isPortrait ? 11 : isSelected ? 12.5 : 11.5;
-      ctx.font = `${isSelected || isCurrent ? 800 : 700} ${fontSize}px "Plus Jakarta Sans", sans-serif`;
+      const fontSize = mapRect.isPortrait ? 12 : isSelected ? 13.5 : 12;
+      ctx.font = `${isSelected || isCurrent ? 700 : 600} ${fontSize}px "Manrope", system-ui, sans-serif`;
       const labelText = node.name;
       const tw = ctx.measureText(labelText).width;
-      const padX = 7;
-      const boxW = tw + padX * 2;
-      const boxH = fontSize + 8;
 
-      let bx = lblCfg.dx - boxW * 0.5;
-      if (lblCfg.align === 'left') bx = lblCfg.dx;
-      else if (lblCfg.align === 'right') bx = lblCfg.dx - boxW;
-      // Clamp horizontally inside viewport so labels never clip off screen edges
-      const minBx = 8 - p.x;
-      const maxBx = (mapRect.isPortrait ? mapRect.w : Math.max(mapRect.w, p.x + boxW + 12)) - boxW - 8 - p.x;
+      let cx = lblCfg.dx;
+      if (lblCfg.align === 'left') cx = lblCfg.dx + tw * 0.5;
+      else if (lblCfg.align === 'right') cx = lblCfg.dx - tw * 0.5;
+
+      // Clamp horizontally inside viewport on portrait mobile
       if (mapRect.isPortrait) {
-        bx = Math.max(minBx, Math.min(maxBx, bx));
+        const minCx = 12 + tw * 0.5 - p.x;
+        const maxCx = mapRect.w - 12 - tw * 0.5 - p.x;
+        cx = Math.max(minCx, Math.min(maxCx, cx));
       }
-      const by = lblCfg.dy - boxH * 0.5;
+      const cy = lblCfg.dy;
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = 'rgba(7, 9, 14, 0.92)';
+      ctx.lineWidth = isSelected ? 4.5 : 3.8;
+      ctx.strokeText(labelText, cx, cy);
 
       ctx.fillStyle = isSelected
-        ? 'rgba(18, 28, 62, 0.95)'
-        : isRuined
-          ? 'rgba(20, 10, 24, 0.84)'
-          : 'rgba(9, 15, 34, 0.82)';
-      ctx.strokeStyle = isSelected
-        ? '#ffe69e'
-        : isCurrent
-          ? '#5ce1ff'
-          : node.isDiscovered
-            ? 'rgba(240, 207, 123, 0.42)'
-            : 'rgba(169, 184, 212, 0.25)';
-      ctx.lineWidth = isSelected ? 1.5 : 1;
-      ctx.fillRect(bx, by, boxW, boxH);
-      ctx.strokeRect(bx, by, boxW, boxH);
-
-      ctx.fillStyle = isSelected
-        ? '#ffe69e'
+        ? '#e2cb98'
         : isCurrent
           ? '#ffffff'
           : node.isDiscovered
-            ? '#f6f3ea'
-            : 'rgba(195, 208, 232, 0.68)';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(labelText, bx + boxW * 0.5, by + boxH * 0.5 + 0.5);
+            ? '#f0ebe0'
+            : 'rgba(205, 210, 222, 0.74)';
+      ctx.fillText(labelText, cx, cy);
+
+      // Subtle hairline brass rule beneath selected region
+      if (isSelected) {
+        ctx.strokeStyle = 'rgba(226, 203, 152, 0.72)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(cx - tw * 0.46, cy + fontSize * 0.62);
+        ctx.lineTo(cx + tw * 0.46, cy + fontSize * 0.62);
+        ctx.stroke();
+      }
     }
 
     ctx.restore();
