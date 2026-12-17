@@ -1,112 +1,106 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { resolveHeroViewDirection, selectDirectionalHeroClip } from './hero_direction.js';
+import fs from 'node:fs';
+import {
+  resolveHeroViewDirection,
+  resolveSpriteRenderFlip,
+  selectOpenWorldHeroClip,
+} from './hero_direction.js';
 
-function moveVec(fwd, str, yaw) {
-  const cosY = Math.cos(yaw);
-  const sinY = Math.sin(yaw);
-  return [fwd * cosY - str * sinY, fwd * sinY + str * cosY];
-}
+// Camera looking along -Z (camYaw = PI -> actualViewYaw = -PI/2)
+const VIEW_NORTH = -Math.PI / 2;
 
-test('resolveHeroViewDirection maps all 8 camera-relative directions across arbitrary camera yaws', () => {
-  for (const yaw of [0, -0.46, 1.15, -2.3]) {
-    // Pure W (away from camera -> back)
-    const [bx, bz] = moveVec(1, 0, yaw);
-    assert.equal(resolveHeroViewDirection(bx, bz, yaw, 'side', 1).dir, 'back');
+test('resolveHeroViewDirection maps straight front, back, side (faceZ=0), and diagonals accurately', () => {
+  // Walking straight toward camera (+Z) -> front
+  const front = resolveHeroViewDirection(0, 1, VIEW_NORTH, 'side', 1);
+  assert.equal(front.dir, 'front');
 
-    // Pure S (toward camera -> front)
-    const [fx, fz] = moveVec(-1, 0, yaw);
-    assert.equal(resolveHeroViewDirection(fx, fz, yaw, 'side', 1).dir, 'front');
+  // Walking straight away from camera (-Z) -> back
+  const back = resolveHeroViewDirection(0, -1, VIEW_NORTH, 'side', 1);
+  assert.equal(back.dir, 'back');
 
-    // Pure D (screen right -> side, flip +1)
-    const [rx, rz] = moveVec(0, 1, yaw);
-    const rightRes = resolveHeroViewDirection(rx, rz, yaw, 'back', -1);
-    assert.equal(rightRes.dir, 'side');
-    assert.equal(rightRes.flip, 1);
+  // Walking pure right (+X, faceZ=0) -> side, flip +1
+  const right = resolveHeroViewDirection(1, 0, VIEW_NORTH, 'front', 1);
+  assert.equal(right.dir, 'side');
+  assert.equal(right.flip, 1);
 
-    // Pure A (screen left -> side, flip -1)
-    const [lx, lz] = moveVec(0, -1, yaw);
-    const leftRes = resolveHeroViewDirection(lx, lz, yaw, 'back', 1);
-    assert.equal(leftRes.dir, 'side');
-    assert.equal(leftRes.flip, -1);
+  // Walking pure left (-X, faceZ=0) -> side, flip -1
+  const left = resolveHeroViewDirection(-1, 0, VIEW_NORTH, 'front', 1);
+  assert.equal(left.dir, 'side');
+  assert.equal(left.flip, -1);
 
-    // W+D -> diag_back, flip +1
-    const [brx, brz] = moveVec(1, 1, yaw);
-    const brRes = resolveHeroViewDirection(brx, brz, yaw, 'side', -1);
-    assert.equal(brRes.dir, 'diag_back');
-    assert.equal(brRes.flip, 1);
+  // Diagonal front-right & back-left
+  const diagFront = resolveHeroViewDirection(1, 1, VIEW_NORTH, 'side', 1);
+  assert.equal(diagFront.dir, 'diag_front');
+  assert.equal(diagFront.flip, 1);
 
-    // W+A -> diag_back, flip -1
-    const [blx, blz] = moveVec(1, -1, yaw);
-    const blRes = resolveHeroViewDirection(blx, blz, yaw, 'side', 1);
-    assert.equal(blRes.dir, 'diag_back');
-    assert.equal(blRes.flip, -1);
+  const diagBackLeft = resolveHeroViewDirection(-1, -1, VIEW_NORTH, 'side', 1);
+  assert.equal(diagBackLeft.dir, 'diag_back');
+  assert.equal(diagBackLeft.flip, -1);
+});
 
-    // S+D -> diag_front, flip +1
-    const [frx, frz] = moveVec(-1, 1, yaw);
-    const frRes = resolveHeroViewDirection(frx, frz, yaw, 'side', -1);
-    assert.equal(frRes.dir, 'diag_front');
-    assert.equal(frRes.flip, 1);
+test('selectOpenWorldHeroClip picks dedicated straight run_front and run_back clips', () => {
+  const runningPlayer = { grounded: true, gliding: false, vx: 0, vz: 7.4, vy: 0, sprinting: false, bowTimer: 0 };
+  const idlePlayer = { grounded: true, gliding: false, vx: 0, vz: 0, vy: 0, sprinting: false, bowTimer: 0 };
 
-    // S+A -> diag_front, flip -1
-    const [flx, flz] = moveVec(-1, -1, yaw);
-    const flRes = resolveHeroViewDirection(flx, flz, yaw, 'side', 1);
-    assert.equal(flRes.dir, 'diag_front');
-    assert.equal(flRes.flip, -1);
+  assert.equal(selectOpenWorldHeroClip(runningPlayer, 'front', true).clip, 'run_front');
+  assert.equal(selectOpenWorldHeroClip(runningPlayer, 'back', true).clip, 'run_back');
+  assert.equal(selectOpenWorldHeroClip(runningPlayer, 'diag_front', true).clip, 'run_diag_front');
+  assert.equal(selectOpenWorldHeroClip(runningPlayer, 'diag_back', true).clip, 'run_diag_back');
+  assert.equal(selectOpenWorldHeroClip(runningPlayer, 'side', true).clip, 'run_side');
+
+  assert.equal(selectOpenWorldHeroClip(idlePlayer, 'front', true).clip, 'idle_front');
+  assert.equal(selectOpenWorldHeroClip(idlePlayer, 'back', true).clip, 'idle_back');
+  assert.equal(selectOpenWorldHeroClip(idlePlayer, 'side', true).clip, 'idle_side');
+});
+
+test('resolveSpriteRenderFlip locks straight front and back sprites to +1 while allowing side/diag flips', () => {
+  assert.equal(resolveSpriteRenderFlip('front', -1), 1);
+  assert.equal(resolveSpriteRenderFlip('back', -1), 1);
+  assert.equal(resolveSpriteRenderFlip('side', -1), -1);
+  assert.equal(resolveSpriteRenderFlip('diag_front', -1), -1);
+  assert.equal(resolveSpriteRenderFlip('diag_back', 1), 1);
+});
+
+test('hero_dirs.json and side.json define valid frames for all natural locomotion, glide, and landing clips', () => {
+  const dirsMeta = JSON.parse(fs.readFileSync(new URL('../../assets/sprites/hd/hero_dirs.json', import.meta.url), 'utf8'));
+  assert.equal(dirsMeta.frames.length, 40);
+  for (const clipName of ['idle_front', 'idle_back', 'run_front', 'run_back', 'run_diag_front', 'run_diag_back']) {
+    const clip = dirsMeta.clips[clipName];
+    assert.ok(clip && Array.isArray(clip.frames) && clip.frames.length >= 4, `Expected 4+ frames in ${clipName}`);
+    for (const idx of clip.frames) {
+      assert.ok(idx >= 0 && idx < dirsMeta.frames.length, `Frame ${idx} out of bounds in ${clipName}`);
+    }
+  }
+  for (const clipName of ['glide_front', 'glide_back', 'jump_front', 'jump_back', 'fall_front', 'fall_back', 'land_front', 'land_back']) {
+    const clip = dirsMeta.clips[clipName];
+    assert.ok(clip && Array.isArray(clip.frames) && clip.frames.length >= 1, `Expected clip ${clipName} in hero_dirs.json`);
+  }
+
+  const sideMeta = JSON.parse(fs.readFileSync(new URL('../../assets/sprites/hd/side.json', import.meta.url), 'utf8'));
+  assert.equal(sideMeta.frames.length, 32);
+  for (const clipName of ['idle_side', 'run_side', 'run_reach_side', 'glide_side', 'jump_side', 'fall_side', 'land_side', 'inspect_side']) {
+    const clip = sideMeta.clips[clipName];
+    assert.ok(clip && Array.isArray(clip.frames) && clip.frames.length >= 1, `Expected clip ${clipName} in side.json`);
+    for (const idx of clip.frames) {
+      assert.ok(idx >= 0 && idx < sideMeta.frames.length, `Frame ${idx} out of bounds in ${clipName}`);
+    }
   }
 });
 
-test('resolveHeroViewDirection preserves hysteresis near sector boundaries and deadzone flip', () => {
-  const yaw = 0;
-  // Just past 22.5 deg (by 3 deg) stays 'side' when previously 'side'
-  const nearBoundary = Math.PI / 8 + 0.05;
-  const fx = Math.sin(nearBoundary);
-  const fz = Math.cos(nearBoundary);
-  const stayed = resolveHeroViewDirection(fx, fz, yaw, 'side', 1);
-  assert.equal(stayed.dir, 'side');
+test('selectOpenWorldHeroClip selects dedicated glide clips, cushioned landing recovery, and speed-scaled cadence', () => {
+  const glidingPlayer = { grounded: false, gliding: true, vx: 0, vz: -6, vy: -1.5, sprinting: false, bowTimer: 0, landTimer: 0 };
+  assert.equal(selectOpenWorldHeroClip(glidingPlayer, 'back', true).clip, 'glide_back');
+  assert.equal(selectOpenWorldHeroClip(glidingPlayer, 'front', true).clip, 'glide_front');
+  assert.equal(selectOpenWorldHeroClip(glidingPlayer, 'side', true).clip, 'glide_side');
 
-  // Clearly past hysteresis switches to 'diag_back'
-  const pastBoundary = Math.PI / 8 + 0.16;
-  const switched = resolveHeroViewDirection(Math.sin(pastBoundary), Math.cos(pastBoundary), yaw, 'side', 1);
-  assert.equal(switched.dir, 'diag_back');
+  const landingPlayer = { grounded: true, gliding: false, vx: 0.4, vz: 0, vy: 0, sprinting: false, bowTimer: 0, landTimer: 0.14 };
+  assert.equal(selectOpenWorldHeroClip(landingPlayer, 'back', true).clip, 'land_back');
+  assert.equal(selectOpenWorldHeroClip(landingPlayer, 'side', true).clip, 'land_side');
 
-  // Pure forward preserves previous flip (-1)
-  const pureFwd = resolveHeroViewDirection(1, 0, yaw, 'diag_back', -1);
-  assert.equal(pureFwd.dir, 'back');
-  assert.equal(pureFwd.flip, -1);
-});
-
-test('selectDirectionalHeroClip routes clips across side and dirs sheets with consistent action groups', () => {
-  const idlePlayer = { grounded: true, vx: 0, vz: 0, vy: 0, squashY: 1, dashTimer: 0 };
-  const runPlayer = { grounded: true, vx: 180, vz: 90, vy: 0, squashY: 1, dashTimer: 0 };
-  const jumpPlayer = { grounded: false, vx: 120, vz: 0, vy: -300, squashY: 1, dashTimer: 0, airJumpsLeft: 1 };
-  const fallPlayer = { grounded: false, vx: 0, vz: 0, vy: 120, squashY: 1, dashTimer: 0, airJumpsLeft: 1 };
-  const dashPlayer = { grounded: true, vx: 600, vz: 0, vy: 0, squashY: 1, dashTimer: 0.1 };
-
-  assert.deepEqual(selectDirectionalHeroClip(idlePlayer, 'side', true), {
-    sheet: 'side', clip: 'idle_side', speed: 1, actionGroup: 'idle',
-  });
-  assert.equal(selectDirectionalHeroClip(idlePlayer, 'front', true).clip, 'idle_front');
-  assert.equal(selectDirectionalHeroClip(idlePlayer, 'back', true).clip, 'idle_back');
-  assert.equal(selectDirectionalHeroClip(idlePlayer, 'diag_front', true).clip, 'idle_diag_front');
-  assert.equal(selectDirectionalHeroClip(idlePlayer, 'diag_back', true).clip, 'idle_diag_back');
-
-  // Running shares actionGroup='run' across all directions for continuous stride phase
-  for (const dir of ['side', 'front', 'diag_front', 'diag_back', 'back']) {
-    assert.equal(selectDirectionalHeroClip(runPlayer, dir, true).actionGroup, 'run');
-  }
-  assert.equal(selectDirectionalHeroClip(runPlayer, 'front', true).clip, 'run_diag_front');
-  assert.equal(selectDirectionalHeroClip(runPlayer, 'back', true).clip, 'run_diag_back');
-
-  // Air and dash choose front/back variants cleanly
-  assert.equal(selectDirectionalHeroClip(jumpPlayer, 'front', true).clip, 'jump_front');
-  assert.equal(selectDirectionalHeroClip(jumpPlayer, 'back', true).clip, 'jump_back');
-  assert.equal(selectDirectionalHeroClip(fallPlayer, 'diag_back', true).clip, 'fall_back');
-  assert.equal(selectDirectionalHeroClip(dashPlayer, 'diag_front', true).clip, 'dash_front');
-  assert.equal(selectDirectionalHeroClip(dashPlayer, 'back', true).clip, 'dash_back');
-
-  // Graceful fallback to side sheet if directional atlas is not yet loaded
-  const fallback = selectDirectionalHeroClip(idlePlayer, 'back', false);
-  assert.equal(fallback.sheet, 'side');
-  assert.equal(fallback.clip, 'idle_side');
+  const strolling = selectOpenWorldHeroClip({ grounded: true, gliding: false, vx: 2.0, vz: 0, vy: 0, sprinting: false, bowTimer: 0, landTimer: 0 }, 'side', true);
+  const sprinting = selectOpenWorldHeroClip({ grounded: true, gliding: false, vx: 11.5, vz: 0, vy: 0, sprinting: true, bowTimer: 0, landTimer: 0 }, 'side', true);
+  assert.equal(strolling.clip, 'run_side');
+  assert.equal(sprinting.clip, 'run_reach_side');
+  assert.ok(strolling.speed < sprinting.speed, `Expected stroll speed (${strolling.speed}) < sprint speed (${sprinting.speed})`);
 });

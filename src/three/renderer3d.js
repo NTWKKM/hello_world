@@ -423,5 +423,6 @@ export function createThreeRenderer(canvas, world, isSoftwareGl) {
     scheduleNextFrame,
     dispose,
     getCameraYaw: () => camYaw,
+    getHeroAnimState: () => hero.getAnimState(),
   };
 }

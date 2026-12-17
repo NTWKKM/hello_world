@@ -194,6 +194,7 @@ export function createOpenWorld() {
       attackCombo: 0,
       parryTimer: 0,
       bowTimer: 0,
+      landTimer: 0,
       healGlowTimer: 0,
       stepDist: 0,
       stridePhase: 0,
@@ -708,10 +709,11 @@ export function stepOpenWorld(world, input, rawDt) {
   world.sensePulseTimer = Math.max(0, world.sensePulseTimer - dt);
   world.senseCooldown = Math.max(0, world.senseCooldown - dt);
   p.bowTimer = Math.max(0, p.bowTimer - dt);
+  p.landTimer = Math.max(0, (p.landTimer || 0) - dt);
   p.healGlowTimer = Math.max(0, p.healGlowTimer - dt);
   p.ultimateAnimTimer = Math.max(0, p.ultimateAnimTimer - dt);
-  p.squashX += (1 - p.squashX) * (1 - Math.exp(-16 * dt));
-  p.squashY += (1 - p.squashY) * (1 - Math.exp(-16 * dt));
+  p.squashX += (1 - p.squashX) * (1 - Math.exp(-15 * dt));
+  p.squashY += (1 - p.squashY) * (1 - Math.exp(-15 * dt));
 
   if (input.windPressed) {
     summonGuidingWind(world);
@@ -791,8 +793,9 @@ export function stepOpenWorld(world, input, rawDt) {
     p.grounded = false;
     p.coyoteTimer = 0;
     p.jumpBufferTimer = 0;
-    p.squashX = 0.88;
-    p.squashY = 1.15;
+    p.landTimer = 0;
+    p.squashX = 0.94;
+    p.squashY = 1.07;
     pushEvent(world, 'jump');
   }
 
@@ -801,8 +804,8 @@ export function stepOpenWorld(world, input, rawDt) {
   if (input.jumpHeld && canGlide) {
     if (!p.gliding) {
       p.gliding = true;
-      p.squashX = 1.08;
-      p.squashY = 0.94;
+      p.squashX = 1.04;
+      p.squashY = 0.97;
       spawnBurst(world, p.x, p.y + 1.4, p.z, '#8ef7ff', 10, 3.8, 'petal');
       pushEvent(world, 'glide_open');
     }
@@ -851,10 +854,14 @@ export function stepOpenWorld(world, input, rawDt) {
   // Terrain ground clamp
   const groundY = terrainHeightAt(p.x, p.z);
   if (p.y <= groundY) {
-    if (!p.grounded && p.vy < -5.5) {
-      p.squashX = 1.14;
-      p.squashY = 0.86;
-      pushEvent(world, 'land');
+    if (!p.grounded && p.vy < -3.2) {
+      const heavyLand = p.vy < -10.5;
+      p.squashX = heavyLand ? 1.08 : 1.05;
+      p.squashY = heavyLand ? 0.92 : 0.95;
+      p.landTimer = heavyLand ? 0.24 : 0.16;
+      if (p.vy < -5.5) {
+        pushEvent(world, 'land');
+      }
     }
     p.y = groundY;
     p.vy = 0;

@@ -6,9 +6,9 @@
   "scripts": {
     "dev": "node server.js",
     "start": "node server.js",
-    "build": "node --check server.js && node --check src/main.js && node --check src/input.js && node --check src/game/audio.js && node --check src/game/hero_direction.js && node --check src/world/terrain.js && node --check src/world/simulation.js && node --check src/three/materials.js && node --check src/three/sky_and_sea.js && node --check src/three/hd2d_hero.js && node --check src/three/samurai_rig.js && node --check src/three/tsushima_world.js && node --check src/three/renderer3d.js",
-    "lint": "node --check server.js && node --check src/main.js && node --check src/input.js && node --check src/game/audio.js && node --check src/game/hero_direction.js && node --check src/world/terrain.js && node --check src/world/simulation.js && node --check src/three/materials.js && node --check src/three/sky_and_sea.js && node --check src/three/hd2d_hero.js && node --check src/three/samurai_rig.js && node --check src/three/tsushima_world.js && node --check src/three/renderer3d.js",
-    "test": "node --test src/world/open_world.test.js"
+    "build": "node --check server.js && node --check src/rpg/data.js && node --check src/rpg/rules.js && node --check src/rpg/audio.js && node --check src/rpg/sprites.js && node --check src/rpg/overworld.js && node --check src/rpg/battle.js && node --check src/rpg/app.js",
+    "lint": "node --check server.js && node --check src/rpg/data.js && node --check src/rpg/rules.js && node --check src/rpg/audio.js && node --check src/rpg/sprites.js && node --check src/rpg/overworld.js && node --check src/rpg/battle.js && node --check src/rpg/app.js",
+    "test": "node --test src/rpg/rules.test.js"
   },
   "dependencies": {
     "three": "^0.187.0"

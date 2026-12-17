@@ -750,6 +750,7 @@ window.__game = {
   get world() { return world; },
   get state() { return gameState; },
   get atmosphere() { return getActiveAtmosphere(world); },
+  get heroAnim() { return renderer3d.getHeroAnimState(); },
   start: () => startNewOrContinue({ loadSave: false }),
   teleport: (x, z, yaw = null) => {
     world.player.x = x;

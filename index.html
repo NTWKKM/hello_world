@@ -3,37 +3,32 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Realmwalker: City of Tides — Astral Wilds</title>
-  <meta name="description" content="Peaceful open-world exploration across emerald meadows, winding lantern alleys, secret tunnels, ruin crevices, and floating sky islands." />
+  <title>Realmwalker: City of Tides — Classic JRPG</title>
+  <meta name="description" content="A classic JRPG uniting Chrono Trigger Dual Techs, Final Fantasy IV & VI ATB and Relics, Chained Echoes Overdrive, and Persona Weakness / 1 MORE! / All-Out Attacks." />
   <meta property="og:title" content="Realmwalker: City of Tides" />
-  <meta property="og:description" content="Explore winding lantern alleys, hidden secret passages, and floating sky islands with paragliding and Astral Sense." />
+  <meta property="og:description" content="Classic JRPG adventure starring the red-scarf Realmwalker across Tidebreak Harbor, Sunken Clockwork Viaduct, and Astral Sanctum." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <script type="importmap">
-    {
-      "imports": {
-        "three": "/node_modules/three/build/three.module.js",
-        "three/addons/": "/node_modules/three/examples/jsm/"
-      }
-    }
-  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=JetBrains+Mono:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --astral-950: #080d1c;
-      --astral-900: #0e162c;
-      --astral-850: rgba(12, 20, 40, 0.88);
-      --astral-750: rgba(14, 24, 48, 0.74);
-      --starlight: #f6f4ec;
-      --starlight-muted: #b6c2d9;
+      --bg-950: #070b18;
+      --indigo-900: #101936;
+      --indigo-850: rgba(16, 25, 54, 0.94);
+      --indigo-800: #1b2852;
+      --ivory: #f6f3ea;
+      --muted: #a9b8d4;
       --gold: #f0cf7b;
-      --gold-bright: #ffe59e;
-      --cyan: #64f0ff;
-      --emerald: #5ce884;
-      --hairline: rgba(240, 207, 123, 0.22);
-      --hairline-strong: rgba(240, 207, 123, 0.48);
+      --gold-hi: #ffe69e;
+      --crimson: #e04f47;
+      --crimson-hi: #ff6961;
+      --cyan: #5ce1ff;
+      --emerald: #5ce896;
+      --border: rgba(240, 207, 123, 0.34);
+      --border-hi: rgba(255, 230, 158, 0.72);
       --font-display: 'Cinzel', Georgia, serif;
-      --font-ui: 'Outfit', system-ui, -apple-system, sans-serif;
+      --font-ui: 'Plus Jakarta Sans', system-ui, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -41,16 +36,17 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: var(--astral-950);
-      color: var(--starlight);
+      background: var(--bg-950);
+      color: var(--ivory);
       font-family: var(--font-ui);
       -webkit-font-smoothing: antialiased;
       user-select: none;
       touch-action: none;
     }
-
-    button:focus-visible {
-      outline: 2px solid var(--gold-bright);
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .hidden { display: none !important; }
+    button:focus-visible, select:focus-visible {
+      outline: 2px solid var(--gold-hi);
       outline-offset: 2px;
     }
 
@@ -63,1024 +59,961 @@
       z-index: 1;
     }
 
-    .hidden { display: none !important; }
+    /* Classic FF6 Double-Bevel Panel Material */
+    .rpg-panel {
+      background: linear-gradient(180deg, rgba(22, 34, 72, 0.96) 0%, rgba(11, 18, 40, 0.97) 100%);
+      border: 2px solid var(--gold);
+      box-shadow: inset 0 0 0 2px rgba(9, 14, 30, 0.85), 0 14px 36px rgba(3, 6, 16, 0.72);
+    }
 
-    /* Shared Champagne-Gold & Astral Navy Buttons */
+    /* Primary & Secondary CTAs */
     .btn-primary {
       appearance: none;
       cursor: pointer;
-      position: relative;
-      border: 1px solid var(--gold);
-      background: linear-gradient(135deg, rgba(240, 207, 123, 0.96) 0%, rgba(214, 168, 76, 0.96) 100%);
-      color: #0b1224;
+      border: 2px solid var(--gold-hi);
+      background: var(--crimson);
+      color: #ffffff;
       font-family: var(--font-ui);
       font-size: 14px;
-      font-weight: 700;
+      font-weight: 800;
       letter-spacing: 0.08em;
       text-transform: uppercase;
-      padding: 12px 30px;
+      padding: 12px 28px;
       min-height: 44px;
-      clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
       white-space: nowrap;
-      transition: filter 0.16s ease, transform 0.16s ease;
+      clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+      transition: transform 0.14s ease, filter 0.14s ease;
     }
-    .btn-primary:hover {
-      filter: brightness(1.09);
-      transform: translateY(-1px);
-    }
-    .btn-primary:active { transform: translateY(0); }
+    .btn-primary:hover { filter: brightness(1.12); transform: translateY(-1px); }
 
     .btn-secondary {
       appearance: none;
       cursor: pointer;
-      border: 1px solid var(--hairline-strong);
-      background: var(--astral-850);
-      color: var(--starlight);
+      border: 1.5px solid var(--border-hi);
+      background: var(--indigo-850);
+      color: var(--ivory);
       font-family: var(--font-ui);
-      font-size: 13.5px;
-      font-weight: 600;
-      letter-spacing: 0.05em;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
       text-transform: uppercase;
       padding: 11px 22px;
       min-height: 44px;
-      clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
       white-space: nowrap;
-      transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease;
+      clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+      transition: border-color 0.14s ease, color 0.14s ease;
     }
-    .btn-secondary:hover {
-      border-color: var(--gold-bright);
-      color: var(--gold-bright);
-      background: rgba(20, 32, 62, 0.94);
-    }
+    .btn-secondary:hover { border-color: var(--gold-hi); color: var(--gold-hi); }
 
-    .btn-ghost {
-      appearance: none;
-      cursor: pointer;
-      border: 1px solid transparent;
-      background: transparent;
-      color: var(--starlight-muted);
-      font-family: var(--font-ui);
-      font-size: 13px;
-      font-weight: 500;
-      letter-spacing: 0.04em;
-      padding: 8px 12px;
-      min-height: 40px;
-      white-space: nowrap;
-      transition: color 0.16s ease, border-color 0.16s ease;
-    }
-    .btn-ghost:hover {
-      color: var(--gold-bright);
-      border-color: var(--hairline);
-    }
-
-    /* ===================== DIEGETIC IN-WORLD TITLE SCREEN ===================== */
+    /* ===================== TITLE SCREEN ===================== */
     #titleScreen {
       position: fixed;
       inset: 0;
       z-index: 20;
-      pointer-events: none;
-      opacity: 0;
-      transition: opacity 0.35s ease;
-      display: flex;
+      display: none;
       flex-direction: column;
       justify-content: space-between;
-      padding: clamp(28px, 5vh, 52px) clamp(28px, 5.5vw, 84px);
+      padding: clamp(28px, 5vh, 54px) clamp(28px, 5.5vw, 84px);
+      background-image:
+        linear-gradient(98deg, rgba(7, 11, 24, 0.90) 0%, rgba(10, 16, 36, 0.62) 40%, rgba(10, 16, 36, 0.08) 70%),
+        url('/src/assets/images/title_keyart_1797487926548.jpg');
+      background-size: cover;
+      background-position: right 46%;
+      transform: scale(1.015);
     }
-    body[data-state="title"] #titleScreen {
-      opacity: 1;
-      pointer-events: auto;
-    }
+    body[data-state="title"] #titleScreen { display: flex; }
 
-    #titleScreen::before {
-      content: '';
-      position: fixed;
-      inset: 0;
-      z-index: -1;
-      pointer-events: none;
-      background: linear-gradient(
-        102deg,
-        rgba(8, 15, 34, 0.62) 0%,
-        rgba(10, 20, 44, 0.30) 36%,
-        rgba(10, 20, 44, 0.0) 64%
-      );
-    }
-
-    .title-hero-block {
-      margin-top: clamp(32px, 8vh, 88px);
+    .title-lockup {
+      margin-top: clamp(26px, 8vh, 84px);
       margin-bottom: auto;
-      max-width: 450px;
+      max-width: 470px;
       display: flex;
       flex-direction: column;
       align-items: flex-start;
-      gap: 16px;
+      gap: 14px;
     }
-
-    .title-crest {
-      width: 240px;
-      height: 28px;
+    .title-emblem {
+      width: 248px;
+      height: 32px;
       display: block;
-      filter: drop-shadow(0 2px 10px rgba(7, 13, 30, 0.72));
     }
-
-    .title-kicker {
-      font-size: 12px;
-      font-weight: 600;
-      letter-spacing: 0.30em;
-      text-transform: uppercase;
-      color: var(--gold-bright);
-      text-shadow: 0 2px 10px rgba(6, 12, 28, 0.88);
-    }
-
-    .title-wordmark {
+    .title-h1 {
       font-family: var(--font-display);
-      font-size: clamp(36px, 4.8vw, 60px);
-      font-weight: 700;
+      font-size: clamp(38px, 5vw, 64px);
+      font-weight: 800;
       line-height: 1.02;
-      letter-spacing: 0.1em;
+      letter-spacing: 0.08em;
       color: #ffffff;
-      text-shadow: 0 4px 22px rgba(7, 14, 34, 0.78), 0 0 26px rgba(100, 240, 255, 0.25);
+      text-shadow: 0 5px 24px rgba(5, 9, 22, 0.92);
+      text-wrap: balance;
     }
-
     .title-sub {
       font-family: var(--font-display);
-      font-size: clamp(14px, 1.5vw, 18px);
-      font-weight: 500;
-      letter-spacing: 0.22em;
+      font-size: clamp(14px, 1.55vw, 19px);
+      font-weight: 600;
+      letter-spacing: 0.2em;
       text-transform: uppercase;
-      color: var(--cyan);
-      text-shadow: 0 2px 12px rgba(6, 14, 32, 0.88);
-      margin-top: -8px;
+      color: var(--gold-hi);
+      text-shadow: 0 2px 12px rgba(5, 9, 22, 0.9);
+      margin-top: -4px;
     }
-
+    .title-tagline {
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--muted);
+      max-width: 400px;
+    }
     .title-actions {
       display: flex;
-      align-items: center;
       flex-wrap: wrap;
       gap: 12px;
       margin-top: 8px;
     }
-
-    .title-controls-bar {
+    .title-hint {
       font-size: 12.5px;
-      font-weight: 500;
-      letter-spacing: 0.05em;
-      color: rgba(246, 244, 236, 0.88);
-      text-shadow: 0 2px 10px rgba(5, 11, 26, 0.92);
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px 16px;
-      align-items: center;
+      color: rgba(246, 243, 234, 0.85);
+      letter-spacing: 0.04em;
+      text-shadow: 0 2px 8px rgba(5, 9, 22, 0.95);
     }
-    .title-controls-bar span {
-      color: var(--gold-bright);
-      font-weight: 600;
-    }
+    .title-hint strong { color: var(--gold-hi); font-weight: 700; }
 
-    /* ===================== ACTIVE EXPLORATION HUD ===================== */
-    #hud {
+    /* ===================== OVERWORLD HUD ===================== */
+    #overworldHud {
       position: fixed;
       inset: 0;
       z-index: 10;
       pointer-events: none;
-      opacity: 0;
-      transition: opacity 0.24s ease;
+      display: none;
     }
-    body[data-state="playing"] #hud {
-      opacity: 1;
-    }
+    body[data-state="playing"][data-mode="overworld"] #overworldHud { display: block; }
 
-    /* Top-left: Region & Guiding Wind Compass */
-    .hud-tl {
+    .ow-tl {
       position: absolute;
-      top: 20px;
-      left: 24px;
+      top: 18px;
+      left: 22px;
       display: flex;
       flex-direction: column;
-      gap: 6px;
-      max-width: min(340px, 66vw);
+      gap: 4px;
+      padding: 10px 16px;
+      max-width: min(390px, 68vw);
     }
-
-    .region-row {
-      display: flex;
-      align-items: baseline;
-      gap: 10px;
-      text-shadow: 0 2px 12px rgba(6, 12, 28, 0.9);
-    }
-    .region-name {
+    .ow-zone {
       font-family: var(--font-display);
-      font-size: 17px;
+      font-size: 18px;
       font-weight: 700;
-      letter-spacing: 0.06em;
-      color: #ffffff;
+      color: var(--gold-hi);
+      letter-spacing: 0.05em;
     }
-    .region-kicker {
-      font-size: 10.5px;
-      font-weight: 600;
-      letter-spacing: 0.16em;
-      text-transform: uppercase;
-      color: var(--gold-bright);
-    }
-
-    .wind-trigger {
-      appearance: none;
-      border: none;
-      background: none;
-      padding: 3px 0;
-      cursor: pointer;
-      pointer-events: auto;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      font-family: var(--font-ui);
-      font-size: 13px;
-      font-weight: 500;
-      color: rgba(246, 244, 236, 0.95);
-      text-shadow: 0 2px 10px rgba(6, 12, 28, 0.94);
-      align-self: flex-start;
-      transition: color 0.15s ease;
-    }
-    .wind-trigger:hover { color: var(--cyan); }
-    #windCompass {
-      width: 16px;
-      height: 16px;
-      flex: 0 0 16px;
-      transition: transform 0.12s linear;
-      filter: drop-shadow(0 1px 5px rgba(6, 12, 28, 0.9));
-    }
-    .wind-label {
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      max-width: 220px;
-    }
-    .wind-dist {
-      color: var(--gold-bright);
-      font-variant-numeric: tabular-nums;
-      font-weight: 700;
-    }
-
-    /* Top-right: 3 Chamfered Utility Icons */
-    .hud-tr {
-      position: absolute;
-      top: 20px;
-      right: 24px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      pointer-events: auto;
-    }
-    .icon-btn {
-      width: 40px;
-      height: 40px;
-      display: grid;
-      place-items: center;
-      cursor: pointer;
-      border: 1px solid var(--hairline-strong);
-      background: var(--astral-750);
-      color: var(--starlight);
-      clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px);
-      transition: border-color 0.14s ease, color 0.14s ease, background-color 0.14s ease;
-    }
-    .icon-btn:hover {
-      border-color: var(--gold-bright);
-      color: var(--gold-bright);
-      background: rgba(18, 30, 58, 0.92);
-    }
-    .icon-btn svg { width: 17px; height: 17px; display: block; }
-
-    /* Bottom-left: Pure Exploration Journal Strip + Circular Astral Sense Orb (ZERO combat/HP!) */
-    .hud-bl {
-      position: absolute;
-      bottom: 24px;
-      left: 24px;
-      display: flex;
-      align-items: flex-end;
-      gap: 14px;
-      pointer-events: none;
-    }
-
-    .explore-card {
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-      padding: 10px 16px 11px 14px;
-      background: var(--astral-750);
-      border-left: 3px solid var(--gold);
-      border-top: 1px solid var(--hairline);
-      border-right: 1px solid var(--hairline);
-      border-bottom: 1px solid var(--hairline);
-      clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
-      min-width: 214px;
-    }
-    .explore-header {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 12px;
-    }
-    .explore-tag {
-      font-family: var(--font-display);
+    .ow-kicker {
       font-size: 11px;
       font-weight: 700;
       letter-spacing: 0.14em;
-      color: var(--gold-bright);
+      color: var(--cyan);
       text-transform: uppercase;
     }
-    .explore-total {
-      font-size: 13px;
-      font-weight: 700;
-      font-variant-numeric: tabular-nums;
-      color: var(--cyan);
-    }
-    .explore-sub {
-      font-size: 11.5px;
-      color: var(--starlight-muted);
-      font-variant-numeric: tabular-nums;
-      letter-spacing: 0.02em;
+    .ow-obj {
+      font-size: 12.5px;
+      color: var(--ivory);
+      margin-top: 2px;
     }
 
-    /* Circular Astral Resonance Sense Button (Reveals hidden alleys, tunnels & keepsakes!) */
-    #btnSense {
+    .ow-tr {
+      position: absolute;
+      top: 18px;
+      right: 22px;
+      display: flex;
+      gap: 8px;
+      pointer-events: auto;
+    }
+    .util-btn {
       appearance: none;
       cursor: pointer;
-      pointer-events: auto;
-      position: relative;
-      width: 60px;
-      height: 60px;
-      border-radius: 50%;
-      border: 1px solid var(--gold);
-      background: var(--astral-850);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 2px;
-      box-shadow: 0 6px 20px rgba(5, 11, 28, 0.56);
-      transition: transform 0.16s ease, box-shadow 0.2s ease, border-color 0.2s ease;
-    }
-    #btnSense:hover {
-      transform: scale(1.05);
-      border-color: var(--cyan);
-    }
-    #btnSense.pulsing {
-      border-color: var(--cyan);
-      box-shadow: 0 0 22px rgba(100, 240, 255, 0.65), 0 0 10px rgba(240, 207, 123, 0.68);
-    }
-    .sense-star {
-      width: 20px;
-      height: 20px;
-      display: block;
-    }
-    .sense-label {
-      font-size: 9.5px;
-      font-weight: 700;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      color: var(--gold-bright);
-      line-height: 1;
-    }
-    .sense-key {
-      position: absolute;
-      bottom: -5px;
-      right: -2px;
-      min-width: 20px;
-      height: 20px;
-      padding: 0 5px;
-      display: grid;
-      place-items: center;
-      font-size: 10.5px;
-      font-weight: 700;
-      color: #091124;
-      background: var(--gold);
-      border: 1px solid #fff7dc;
-      border-radius: 2px;
-    }
-
-    /* Zelda BotW Circular Stamina Wheel near Hero */
-    #staminaWheel {
-      position: fixed;
-      left: calc(50% + 78px);
-      top: calc(50% - 28px);
-      width: 44px;
-      height: 44px;
-      pointer-events: none;
-      opacity: 0;
-      transition: opacity 0.22s ease;
-      filter: drop-shadow(0 2px 8px rgba(4, 10, 22, 0.72));
-    }
-    #staminaWheel.visible { opacity: 1; }
-    #staminaWheel svg {
-      width: 44px;
-      height: 44px;
-      transform: rotate(-90deg);
-      display: block;
-    }
-
-    /* Ephemeral top-center region / discovery banner */
-    #regionBanner {
-      position: absolute;
-      top: 24px;
-      left: 50%;
-      transform: translateX(-50%) translateY(-6px);
-      text-align: center;
-      pointer-events: none;
-      opacity: 0;
-      transition: opacity 0.28s ease, transform 0.28s ease;
-      padding: 6px 26px;
-    }
-    #regionBanner.show {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
-    }
-    .banner-jp {
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.26em;
-      text-transform: uppercase;
-      color: var(--gold-bright);
-      text-shadow: 0 2px 10px rgba(5, 11, 26, 0.92);
-      margin-bottom: 2px;
-    }
-    .banner-title {
-      font-family: var(--font-display);
-      font-size: 23px;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      color: #ffffff;
-      text-shadow: 0 3px 16px rgba(5, 11, 26, 0.94);
-    }
-    .banner-sub {
+      height: 40px;
+      padding: 0 14px;
+      border: 1.5px solid var(--border-hi);
+      background: var(--indigo-850);
+      color: var(--ivory);
+      font-family: var(--font-ui);
       font-size: 12.5px;
-      font-weight: 500;
-      color: var(--cyan);
-      text-shadow: 0 1px 10px rgba(5, 11, 26, 0.94);
-      margin-top: 3px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: border-color 0.14s ease, color 0.14s ease;
     }
-    .banner-sub:empty { display: none; }
+    .util-btn:hover { border-color: var(--gold-hi); color: var(--gold-hi); }
 
-    /* Contextual interaction prompt (bottom-center) */
+    .ow-bl {
+      position: absolute;
+      bottom: 18px;
+      left: 22px;
+      display: flex;
+      gap: 10px;
+      pointer-events: none;
+    }
+    .ow-member {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 11px 7px 7px;
+      background: var(--indigo-850);
+      border: 1.5px solid var(--border);
+      min-width: 158px;
+    }
+    .ow-portrait {
+      width: 38px;
+      height: 38px;
+      object-fit: cover;
+      border: 1.5px solid var(--gold);
+      flex: 0 0 38px;
+    }
+    .ow-meta { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+    .ow-row { display: flex; justify-content: space-between; align-items: baseline; font-size: 12.5px; }
+    .ow-row span { font-size: 11px; color: var(--gold-hi); }
+    .ow-bars { display: flex; flex-direction: column; gap: 3px; }
+    .mini-bar { width: 100%; height: 4px; background: rgba(255, 255, 255, 0.14); }
+    .mini-bar i { display: block; height: 100%; }
+
     #interactPrompt {
       position: absolute;
       left: 50%;
-      bottom: clamp(28px, 5.5vh, 52px);
+      bottom: 26px;
       transform: translateX(-50%);
+      pointer-events: auto;
+      cursor: pointer;
       display: flex;
       align-items: center;
       gap: 10px;
-      padding: 9px 18px;
-      background: var(--astral-850);
-      border: 1px solid var(--gold);
-      clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+      padding: 10px 18px;
+      border: 2px solid var(--gold-hi);
+      background: var(--indigo-850);
+      color: var(--ivory);
+      font-family: var(--font-ui);
       font-size: 13.5px;
-      font-weight: 600;
-      color: var(--starlight);
-      box-shadow: 0 10px 26px rgba(4, 10, 26, 0.56);
+      font-weight: 700;
       opacity: 0;
-      transition: opacity 0.16s ease;
+      pointer-events: none;
+      transition: opacity 0.15s ease;
     }
-    #interactPrompt.show { opacity: 1; }
-    .prompt-key {
+    #interactPrompt.show { opacity: 1; pointer-events: auto; }
+    .key-cap {
       display: inline-grid;
       place-items: center;
       min-width: 24px;
       height: 24px;
       padding: 0 6px;
-      background: var(--gold);
-      color: #091124;
+      background: var(--crimson);
+      color: #ffffff;
       font-size: 12px;
-      font-weight: 700;
+      font-weight: 800;
     }
 
-    /* ===================== MODALS (STAR MAP / PAUSE / COMPLETE) ===================== */
+    /* Toast Notification */
+    #toastBanner {
+      position: fixed;
+      top: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      z-index: 45;
+      padding: 10px 22px;
+      background: rgba(11, 18, 42, 0.96);
+      border: 2px solid var(--gold-hi);
+      box-shadow: 0 10px 28px rgba(3, 6, 18, 0.85);
+      color: var(--gold-hi);
+      font-size: 13.5px;
+      font-weight: 700;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      max-width: 90vw;
+      text-align: center;
+    }
+    #toastBanner.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* ===================== DIALOGUE BOX ===================== */
+    #dialogueBox {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%);
+      width: min(820px, 94vw);
+      z-index: 25;
+      padding: 18px 22px;
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+    #dialoguePortraitWrap {
+      width: 94px;
+      height: 94px;
+      flex: 0 0 94px;
+      border: 2px solid var(--gold);
+      overflow: hidden;
+      background: #0b1126;
+    }
+    #dialoguePortrait { width: 100%; height: 100%; object-fit: cover; object-position: center 14%; display: block; }
+    .dlg-body { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+    .dlg-speaker {
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--gold-hi);
+      letter-spacing: 0.05em;
+    }
+    .dlg-text { font-size: 15px; line-height: 1.55; color: var(--ivory); }
+    .dlg-foot { display: flex; justify-content: flex-end; margin-top: 4px; }
+
+    /* ===================== BATTLE HUD ===================== */
+    #battleHud {
+      position: fixed;
+      inset: 0;
+      z-index: 15;
+      pointer-events: none;
+    }
+
+    /* Top-center Chained Echoes Overdrive Bar */
+    .battle-top {
+      position: absolute;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(640px, 92vw);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+    .od-shell {
+      width: 100%;
+      padding: 9px 14px 10px;
+      background: rgba(10, 16, 36, 0.92);
+      border: 1.5px solid var(--border-hi);
+    }
+    .od-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      margin-bottom: 6px;
+    }
+    #odZoneLabel[data-zone="warmup"] { color: var(--gold-hi); }
+    #odZoneLabel[data-zone="overdrive"] { color: var(--emerald); }
+    #odZoneLabel[data-zone="overheat"] { color: var(--crimson-hi); }
+    #odBonusLabel { color: var(--cyan); white-space: nowrap; }
+
+    .od-bar-wrap {
+      position: relative;
+      height: 14px;
+      display: flex;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      background: #090e1f;
+    }
+    .od-seg.warmup { width: 50%; background: linear-gradient(90deg, #9a6d28, #d9a74a); }
+    .od-seg.overdrive { width: 33%; background: linear-gradient(90deg, #219653, #5ce896); }
+    .od-seg.overheat { width: 17%; background: linear-gradient(90deg, #c62828, #ff5252); }
+    #odNeedle {
+      position: absolute;
+      top: -4px;
+      width: 6px;
+      height: 22px;
+      margin-left: -3px;
+      background: #ffffff;
+      border: 1.5px solid #080d1c;
+      transition: left 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    #battleLogLine {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ivory);
+      text-shadow: 0 2px 10px rgba(4, 7, 18, 0.95);
+      text-align: center;
+    }
+
+    .battle-utils {
+      position: absolute;
+      top: 14px;
+      right: 18px;
+      display: flex;
+      gap: 6px;
+      pointer-events: auto;
+    }
+
+    /* Persona-Style Kinetic Cut-In Banner */
+    #battleBanner {
+      position: absolute;
+      top: 30%;
+      left: 50%;
+      transform: translate(-50%, -50%) skewX(-12deg) scale(0.85);
+      padding: 12px 42px;
+      font-family: var(--font-display);
+      font-size: clamp(24px, 3.6vw, 44px);
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      color: #ffffff;
+      background: var(--crimson);
+      border: 3px solid var(--gold-hi);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.72);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.16s ease, transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+      white-space: nowrap;
+      z-index: 22;
+    }
+    #battleBanner.show {
+      opacity: 1;
+      transform: translate(-50%, -50%) skewX(-12deg) scale(1);
+    }
+    #battleBanner[data-style="baton"] { background: #1e40af; }
+    #battleBanner[data-style="combo"] { background: #0f766e; }
+    #battleBanner[data-style="boss"] { background: #3b134a; }
+    #battleBanner[data-style="allout"] { background: #c81e1e; }
+
+    /* Persona ALL-OUT ATTACK! Trigger Bar */
+    #battleAllOutBar {
+      position: absolute;
+      bottom: 22px;
+      left: 22px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 18px;
+      pointer-events: auto;
+    }
+    #battleAllOutBtn {
+      background: var(--crimson);
+      border: 2px solid var(--gold-hi);
+      color: #ffffff;
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      padding: 12px 28px;
+      cursor: pointer;
+      clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+    }
+
+    /* Bottom-Left Command Deck */
+    #battleCommandDeck {
+      position: absolute;
+      left: 20px;
+      bottom: 18px;
+      width: min(460px, 52vw);
+      padding: 12px 14px;
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    #battleActorHeader {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .deck-actor-left { display: flex; align-items: center; gap: 10px; }
+    .deck-portrait { width: 42px; height: 42px; object-fit: cover; border: 2px solid var(--gold); }
+    .deck-actor-name { font-family: var(--font-display); font-size: 16px; font-weight: 700; color: var(--gold-hi); }
+    .deck-role { font-size: 11.5px; color: var(--muted); }
+    .deck-onemore { font-size: 11.5px; font-weight: 800; color: var(--crimson-hi); letter-spacing: 0.06em; }
+    .deck-target-hint { font-size: 12px; color: var(--muted); }
+    .deck-target-hint strong { color: var(--gold-hi); }
+    .deck-waiting { font-size: 13px; color: var(--muted); padding: 8px 0; }
+
+    #battlePrimaryBtns {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+    }
+    .cmd-btn {
+      appearance: none;
+      cursor: pointer;
+      min-height: 40px;
+      padding: 8px 10px;
+      border: 1.5px solid var(--border);
+      background: rgba(12, 20, 46, 0.94);
+      color: var(--ivory);
+      font-family: var(--font-ui);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+      transition: border-color 0.12s ease, background-color 0.12s ease, transform 0.12s ease;
+    }
+    .cmd-btn:hover { border-color: var(--gold-hi); background: #203166; transform: translateY(-1px); }
+    .cmd-btn.primary-cmd { border-color: var(--crimson-hi); background: rgba(168, 36, 36, 0.55); }
+    .cmd-btn.active { border-color: var(--gold-hi); background: #293e7a; color: var(--gold-hi); }
+    .cmd-btn.ready-glow { border-color: var(--cyan); color: var(--cyan); }
+    .cmd-btn.baton-cmd { grid-column: span 3; border-color: var(--gold-hi); background: rgba(224, 79, 71, 0.85); color: #ffffff; }
+
+    #battleSubpanel {
+      position: absolute;
+      left: 0;
+      bottom: calc(100% + 8px);
+      width: min(500px, 92vw);
+      max-height: 240px;
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    @media (min-width: 1180px) {
+      #battleSubpanel {
+        left: calc(100% + 12px);
+        bottom: 0;
+        width: min(460px, calc(100vw - 910px));
+        max-height: 230px;
+      }
+    }
+    .subpanel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--gold-hi);
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+    .sub-back {
+      appearance: none;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 4px 10px;
+    }
+    .sub-back:hover { color: var(--ivory); border-color: var(--gold-hi); }
+    .subpanel-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+    .sub-item {
+      appearance: none;
+      cursor: pointer;
+      text-align: left;
+      padding: 9px 10px;
+      border: 1.5px solid var(--border);
+      background: rgba(10, 16, 38, 0.92);
+      color: var(--ivory);
+      font-family: var(--font-ui);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .sub-item:hover:not(:disabled) { border-color: var(--gold-hi); background: #1e2f63; }
+    .sub-item:disabled { opacity: 0.42; cursor: not-allowed; }
+    .sub-item.bonus-match { border-color: var(--emerald); }
+    .sub-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 12.5px; }
+    .sub-desc { font-size: 11px; color: var(--muted); line-height: 1.35; }
+    .sub-empty { font-size: 12.5px; color: var(--muted); padding: 8px; }
+
+    /* Bottom-Right Party Status Cards */
+    #battlePartyCards {
+      position: absolute;
+      right: 20px;
+      bottom: 18px;
+      width: min(410px, 43vw);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      pointer-events: auto;
+    }
+    .bp-card {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 11px 8px 8px;
+      background: rgba(13, 21, 46, 0.95);
+      border: 1.5px solid var(--border);
+      transition: transform 0.16s ease, border-color 0.16s ease;
+    }
+    .bp-card.active-turn {
+      border-color: var(--gold-hi);
+      transform: translateX(-8px);
+      background: rgba(24, 38, 82, 0.98);
+    }
+    .bp-card.ko { opacity: 0.52; }
+    .bp-portrait { width: 50px; height: 50px; object-fit: cover; border: 1.5px solid var(--gold); flex: 0 0 50px; }
+    .bp-info { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+    .bp-head { display: flex; justify-content: space-between; align-items: baseline; }
+    .bp-name { font-family: var(--font-display); font-size: 14px; font-weight: 700; color: #ffffff; }
+    .bp-tag { font-size: 11px; color: var(--gold-hi); }
+    .bp-meter-row { display: grid; grid-template-columns: 26px 1fr 68px; align-items: center; gap: 6px; }
+    .bp-lbl { font-size: 10px; font-weight: 800; color: var(--muted); }
+    .bp-track { height: 7px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+    .bp-fill { width: 100%; height: 100%; transform-origin: left center; }
+    .bp-fill.hp { background: var(--emerald); }
+    .bp-fill.sp { background: var(--cyan); }
+    .bp-fill.atb { background: var(--gold); }
+    .bp-num { font-size: 11px; text-align: right; color: var(--ivory); }
+
+    /* Battle Victory Summary Card */
+    #battleVictoryCard {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: min(440px, 92vw);
+      padding: 24px 26px;
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      z-index: 26;
+    }
+    .vic-title { font-family: var(--font-display); font-size: 24px; font-weight: 800; color: var(--gold-hi); }
+    .vic-row { display: flex; justify-content: space-between; font-size: 15px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+    .vic-note { font-size: 12.5px; color: var(--emerald); margin-top: 8px; }
+    .vic-lvls { font-size: 13px; font-weight: 700; color: var(--gold-hi); margin-top: 6px; }
+
+    /* ===================== MODALS (MENU / PAUSE / OUTCOME) ===================== */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      z-index: 30;
-      background: rgba(6, 11, 26, 0.78);
+      z-index: 35;
+      background: rgba(5, 8, 20, 0.78);
       display: grid;
       place-items: center;
-      padding: 20px;
+      padding: 18px;
     }
     .modal-card {
-      width: min(512px, 92vw);
-      background: var(--astral-900);
-      border: 1px solid var(--hairline-strong);
-      clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
-      padding: 28px 30px;
-      box-shadow: 0 24px 64px rgba(3, 7, 20, 0.8);
+      width: min(820px, 94vw);
+      max-height: 88vh;
+      overflow-y: auto;
+      padding: 24px 26px;
       display: flex;
       flex-direction: column;
-      gap: 20px;
+      gap: 18px;
     }
-    .modal-title {
-      font-family: var(--font-display);
-      font-size: 24px;
-      font-weight: 700;
-      letter-spacing: 0.06em;
-      color: var(--gold-bright);
-    }
-    .modal-copy {
-      font-size: 14px;
-      line-height: 1.55;
-      color: var(--starlight-muted);
-    }
-    .modal-copy:empty { display: none; }
-
-    .controls-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px 20px;
-      padding: 16px 0;
-      border-top: 1px solid var(--hairline);
-      border-bottom: 1px solid var(--hairline);
-      font-size: 13px;
-    }
-    .ctrl-item {
+    .modal-card.compact { width: min(490px, 92vw); }
+    .modal-head {
       display: flex;
       justify-content: space-between;
-      align-items: baseline;
-      gap: 10px;
-      color: var(--starlight-muted);
+      align-items: center;
+      gap: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
     }
-    .ctrl-item kbd {
+    .modal-title { font-family: var(--font-display); font-size: 24px; font-weight: 700; color: var(--gold-hi); }
+    .modal-copy { font-size: 14.5px; line-height: 1.55; color: var(--muted); }
+
+    .menu-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+    .menu-tabs button {
+      appearance: none;
+      cursor: pointer;
+      padding: 8px 16px;
+      min-height: 40px;
+      border: 1.5px solid var(--border);
+      background: rgba(11, 17, 38, 0.9);
+      color: var(--muted);
       font-family: var(--font-ui);
-      font-size: 12px;
+      font-size: 13px;
       font-weight: 700;
-      color: var(--gold-bright);
-      white-space: nowrap;
+    }
+    .menu-tabs button.active { border-color: var(--gold-hi); color: var(--gold-hi); background: #213268; }
+
+    .menu-party-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .menu-member-card {
+      padding: 14px;
+      border: 1px solid var(--border);
+      background: rgba(9, 15, 34, 0.85);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .mm-top { display: flex; gap: 10px; align-items: center; }
+    .mm-top img { width: 54px; height: 54px; object-fit: cover; border: 1.5px solid var(--gold); }
+    .mm-top h3 { font-family: var(--font-display); font-size: 16px; color: #ffffff; }
+    .mm-sub { font-size: 12px; color: var(--muted); }
+    .mm-lvl { font-size: 11.5px; color: var(--gold-hi); margin-top: 2px; }
+    .mm-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px 10px; font-size: 12px; padding: 8px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+    .mm-stats div { display: flex; justify-content: space-between; }
+    .mm-stats span { color: var(--muted); }
+    .mm-relic { font-size: 12px; color: var(--cyan); }
+    .mm-skills { font-size: 11.5px; display: flex; flex-direction: column; gap: 4px; color: var(--ivory); }
+
+    .relic-assign-list, .item-list { display: flex; flex-direction: column; gap: 10px; }
+    .relic-row, .item-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      background: rgba(9, 15, 34, 0.85);
+    }
+    .relic-hero { display: flex; align-items: center; gap: 12px; }
+    .relic-hero img { width: 44px; height: 44px; object-fit: cover; border: 1.5px solid var(--gold); }
+    .relic-select {
+      min-height: 40px;
+      padding: 6px 10px;
+      background: #101936;
+      color: var(--ivory);
+      border: 1.5px solid var(--gold);
+      font-family: var(--font-ui);
+      font-size: 13px;
+      max-width: 280px;
     }
 
-    .modal-stats {
+    .stat-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
-      gap: 14px 20px;
-      padding: 16px 0;
-      border-top: 1px solid var(--hairline);
-      border-bottom: 1px solid var(--hairline);
+      gap: 12px 18px;
+      padding: 14px 0;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
     }
-    .stat-item span {
-      display: block;
-      font-size: 12px;
-      color: var(--starlight-muted);
-      margin-bottom: 2px;
-    }
-    .stat-item strong {
-      font-family: var(--font-display);
-      font-size: 20px;
-      font-weight: 700;
-      font-variant-numeric: tabular-nums;
-      color: var(--starlight);
-    }
-    .modal-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      justify-content: flex-end;
-      align-items: center;
-    }
-    .modal-actions .btn-ghost {
-      margin-right: auto;
-      padding-left: 0;
-    }
+    .stat-tile span { display: block; font-size: 12px; color: var(--muted); }
+    .stat-tile strong { font-size: 20px; color: var(--ivory); }
+    .modal-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; }
 
-    /* Exploration Star-Chart Map Modal */
-    .map-card {
-      width: min(880px, 94vw);
-      max-height: 90vh;
-      overflow-y: auto;
-      background: var(--astral-900);
-      border: 1px solid var(--hairline-strong);
-      clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px);
-      padding: 24px 28px;
-      box-shadow: 0 28px 68px rgba(2, 6, 18, 0.84);
-      display: flex;
-      flex-direction: column;
-      gap: 18px;
-    }
-    .map-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      padding-bottom: 14px;
-      border-bottom: 1px solid var(--hairline);
-    }
-    .map-header-left {
-      display: flex;
-      align-items: baseline;
-      gap: 16px;
-      flex-wrap: wrap;
-    }
-    .map-progress {
-      font-size: 12.5px;
-      color: var(--starlight-muted);
-      font-variant-numeric: tabular-nums;
-    }
-    .map-grid {
-      display: grid;
-      grid-template-columns: minmax(0, 1.35fr) minmax(252px, 0.9fr);
-      gap: 26px;
-      align-items: start;
-    }
-    .map-canvas-wrap {
-      background: #091326;
-      border: 1px solid var(--hairline);
-      overflow: hidden;
-      aspect-ratio: 1 / 1;
-      max-height: 58vh;
-      width: 100%;
-    }
-    #islandMapSvg {
-      width: 100%;
-      height: 100%;
-      display: block;
-    }
-    .map-sidebar {
-      display: flex;
-      flex-direction: column;
-      gap: 18px;
-    }
-    .map-detail {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      padding-bottom: 16px;
-      border-bottom: 1px solid var(--hairline);
-    }
-    .map-detail-kind {
-      font-size: 11.5px;
-      font-weight: 700;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      color: var(--cyan);
-    }
-    .map-detail-name {
-      font-family: var(--font-display);
-      font-size: 20px;
-      font-weight: 700;
-      color: var(--starlight);
-    }
-    .map-detail-status {
-      font-size: 13px;
-      color: var(--starlight-muted);
-      font-variant-numeric: tabular-nums;
-      line-height: 1.45;
-    }
-    .map-detail-btns {
-      display: flex;
-      gap: 10px;
-      margin-top: 8px;
-      flex-wrap: wrap;
-    }
-    .map-detail-btns .btn-primary,
-    .map-detail-btns .btn-secondary {
-      padding: 9px 18px;
-      min-height: 40px;
-      font-size: 12.5px;
-    }
-    .atmo-section-label {
-      font-size: 11.5px;
-      font-weight: 700;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      color: var(--gold);
-      margin-bottom: 10px;
-    }
-    .atmo-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-    .atmo-btn {
-      cursor: pointer;
-      padding: 9px 12px;
-      min-height: 40px;
-      font-family: var(--font-ui);
-      font-size: 12.5px;
-      font-weight: 600;
-      border: 1px solid var(--hairline);
-      background: rgba(10, 18, 36, 0.55);
-      color: var(--starlight-muted);
-      text-align: left;
-      white-space: nowrap;
-      transition: border-color 0.14s ease, color 0.14s ease, background-color 0.14s ease;
-    }
-    .atmo-btn:hover {
-      border-color: var(--hairline-strong);
-      color: var(--starlight);
-    }
-    .atmo-btn.active {
-      border-color: var(--gold-bright);
-      background: rgba(240, 207, 123, 0.16);
-      color: var(--gold-bright);
-    }
-    .map-legend {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px 14px;
-      padding-top: 14px;
-      border-top: 1px solid var(--hairline);
-      font-size: 12.5px;
-      color: var(--starlight-muted);
-    }
-    .legend-item {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .legend-swatch {
-      width: 9px;
-      height: 9px;
-      transform: rotate(45deg);
-      flex: 0 0 9px;
-    }
-
-    /* ===================== TOUCH PAD (MOBILE / COARSE POINTER) ===================== */
-    #pad {
+    /* Mobile Touch Pad */
+    #touchPad {
       display: none;
       position: fixed;
-      inset: auto 0 14px 0;
-      z-index: 15;
+      inset: auto 0 12px 0;
       padding: 0 14px;
       justify-content: space-between;
       align-items: flex-end;
+      z-index: 16;
       pointer-events: none;
     }
-    @media (pointer: coarse), (max-width: 720px) {
-      body[data-state="playing"] #pad { display: flex; }
-      .map-grid { grid-template-columns: 1fr; gap: 16px; }
-      .map-card { padding: 16px; }
-      .controls-grid { grid-template-columns: 1fr; }
-      .hud-tl { top: 14px; left: 14px; max-width: calc(100vw - 148px); gap: 5px; }
-      .region-name { font-size: 14.5px; }
-      .region-kicker { display: none; }
-      .hud-tr { top: 14px; right: 14px; gap: 6px; }
-      .icon-btn { width: 38px; height: 38px; }
-      .icon-btn svg { width: 16px; height: 16px; }
-      .hud-bl {
-        inset: 0;
-        position: fixed;
-        pointer-events: none;
-      }
-      .explore-card {
-        position: absolute;
-        top: 64px;
-        left: 14px;
-        min-width: 152px;
-        padding: 6px 10px;
-        gap: 3px;
-      }
-      #btnSense {
-        display: none;
-      }
-      #staminaWheel { left: calc(50% + 48px); top: calc(50% - 44px); }
-      #regionBanner { top: 124px; padding: 6px 14px; max-width: 88vw; }
-      .banner-title { font-size: 18px; }
-      #titleScreen { padding: 24px 22px; }
-      .title-controls-bar { font-size: 11px; gap: 6px 12px; }
-    }
-    .pad-dpad {
-      pointer-events: auto;
-      display: grid;
-      grid-template-columns: repeat(3, 44px);
-      grid-template-rows: repeat(3, 44px);
-      gap: 4px;
-    }
-    .pad-actions {
-      pointer-events: auto;
-      display: grid;
-      grid-template-columns: repeat(2, 58px);
-      gap: 6px;
-    }
-    .pad-btn {
-      border: 1px solid var(--hairline-strong);
-      background: var(--astral-750);
-      color: var(--starlight);
-      font-family: var(--font-ui);
-      font-size: 11.5px;
-      font-weight: 600;
-      display: grid;
-      place-items: center;
+    .tp-dpad { pointer-events: auto; display: grid; grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(3, 44px); gap: 4px; }
+    .tp-actions { pointer-events: auto; display: flex; gap: 8px; }
+    .tp-btn {
+      appearance: none;
+      min-width: 44px;
       height: 44px;
+      padding: 0 12px;
+      border: 1.5px solid var(--border-hi);
+      background: var(--indigo-850);
+      color: var(--ivory);
+      font-weight: 700;
+      font-size: 12px;
     }
-    .pad-btn.active {
-      background: var(--gold);
-      color: #091124;
-      border-color: var(--gold-bright);
-    }
+    .tp-btn.active { background: var(--crimson); }
 
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after {
-        transition-duration: 0.01ms !important;
+    @media (max-width: 900px) {
+      .menu-party-grid { grid-template-columns: 1fr; }
+      .subpanel-grid { grid-template-columns: 1fr; }
+      .battle-utils { top: 8px; right: 10px; gap: 5px; }
+      .battle-utils .util-btn { height: 30px; padding: 0 10px; font-size: 11px; }
+      .battle-top { top: 44px; width: calc(100vw - 20px); }
+      .od-meta { font-size: 10px; }
+      #battleCommandDeck { width: calc(100vw - 20px); left: 10px; bottom: 10px; padding: 10px; }
+      #battlePartyCards {
+        top: auto;
+        bottom: 194px;
+        left: 10px;
+        right: 10px;
+        width: auto;
+        flex-direction: row;
+        gap: 6px;
       }
+      .bp-card { flex: 1; padding: 5px 6px; gap: 5px; }
+      .bp-card.active-turn { transform: translateY(-4px); }
+      .bp-portrait { display: none; }
+      .bp-name { font-size: 11.5px; }
+      .bp-tag { font-size: 9.5px; }
+      .bp-meter-row { grid-template-columns: 20px 1fr; gap: 4px; }
+      .bp-num { display: none; }
+      .ow-bl { display: none; }
+      .relic-row { flex-direction: column; align-items: stretch; }
+      .relic-select { max-width: 100%; }
+    }
+    @media (pointer: coarse), (max-width: 720px) {
+      body[data-state="playing"][data-mode="overworld"] #touchPad { display: flex; }
+      #dialogueBox { flex-direction: column; align-items: flex-start; gap: 10px; }
+      #dialoguePortraitWrap { width: 64px; height: 64px; flex: 0 0 64px; }
     }
   </style>
 </head>
-<body data-state="title">
-  <canvas id="gameCanvas"></canvas>
+<body data-state="title" data-mode="overworld">
+  <canvas id="gameCanvas" data-testid="rpg-canvas"></canvas>
 
-  <!-- DIEGETIC IN-WORLD TITLE OVERLAY -->
+  <!-- TITLE SCREEN -->
   <section id="titleScreen" aria-label="Title Screen">
-    <div class="title-hero-block">
-      <svg class="title-crest" viewBox="0 0 240 28" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-        <path d="M0 14 H92" stroke="#f0cf7b" stroke-opacity="0.7" stroke-width="1.2" />
-        <path d="M148 14 H240" stroke="#f0cf7b" stroke-opacity="0.7" stroke-width="1.2" />
-        <path d="M120 2 L124.5 10.5 L133 14 L124.5 17.5 L120 26 L115.5 17.5 L107 14 L115.5 10.5 Z" fill="#ffe59e" stroke="#64f0ff" stroke-width="1" />
-        <path d="M98 14 L104 10 L108 14 L104 18 Z" fill="#64f0ff" />
-        <path d="M142 14 L136 10 L132 14 L136 18 Z" fill="#64f0ff" />
+    <div class="title-lockup">
+      <svg class="title-emblem" viewBox="0 0 248 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <path d="M0 16 H94" stroke="#f0cf7b" stroke-width="1.5" stroke-opacity="0.78" />
+        <path d="M154 16 H248" stroke="#f0cf7b" stroke-width="1.5" stroke-opacity="0.78" />
+        <circle cx="124" cy="16" r="12" stroke="#ffe69e" stroke-width="1.8" />
+        <path d="M124 2 L127.5 12.5 L138 16 L127.5 19.5 L124 30 L120.5 19.5 L110 16 L120.5 12.5 Z" fill="#e04f47" stroke="#ffe69e" stroke-width="1.2" />
       </svg>
-      <div class="title-kicker">Alleys, Secret Passages &amp; Sky Wilds</div>
-      <h1 class="title-wordmark">REALMWALKER</h1>
-      <div class="title-sub">City of Tides</div>
+      <h1 class="title-h1">REALMWALKER</h1>
+      <div class="title-sub">City of Tides · Astral Clock</div>
+      <p class="title-tagline">Classic ATB &amp; Dual Techs meet Overdrive Tension and Weakness All-Out Attacks.</p>
       <div class="title-actions">
-        <button id="startBtn" class="btn-primary" data-start="true">Begin Journey</button>
-        <button id="continueBtn" class="btn-secondary hidden">Continue Journey</button>
+        <button id="startBtn" type="button" class="btn-primary" data-start="true">New Adventure</button>
+        <button id="continueBtn" type="button" class="btn-secondary hidden">Continue Save</button>
       </div>
     </div>
-
-    <div class="title-controls-bar" aria-label="Controls Summary">
-      <div><span>WASD</span> Walk / Explore</div>
-      <div><span>Space</span> Jump / Hold Glide</div>
-      <div><span>E</span> Inspect / Discover</div>
-      <div><span>U</span> Astral Sense</div>
-      <div><span>G</span> Guiding Wind</div>
-      <div><span>Tab</span> Star Map</div>
+    <div class="title-hint">
+      <strong>WASD / Arrows</strong> Move · <strong>E / Space</strong> Talk, Chest &amp; Ambush · <strong>M</strong> Party Menu · <strong>Esc</strong> Pause
     </div>
   </section>
 
-  <!-- ACTIVE PEACEFUL EXPLORATION HUD -->
-  <div id="hud">
-    <div class="hud-tl">
-      <div class="region-row">
-        <span id="hudRegion" class="region-name">Emerald Plains</span>
-        <span id="hudRegionJp" class="region-kicker">ASTRAL HEARTLAND</span>
+  <!-- OVERWORLD HUD -->
+  <div id="overworldHud">
+    <div class="ow-tl rpg-panel">
+      <div id="hudZoneKicker" class="ow-kicker">ACT I · COASTAL HAVEN</div>
+      <div id="hudZoneName" class="ow-zone">Tidebreak Harbor</div>
+      <div id="hudObjective" class="ow-obj">Objective: Cross East bridge to Sunken Clockwork Viaduct</div>
+    </div>
+
+    <div class="ow-tr">
+      <button id="btnMenu" type="button" class="util-btn" tabindex="-1">Party [M]</button>
+      <button id="btnMute" type="button" class="util-btn" tabindex="-1">Audio: <span id="muteLabel">On</span></button>
+      <button id="btnPause" type="button" class="util-btn" tabindex="-1">Pause</button>
+    </div>
+
+    <div id="hudPartyStrip" class="ow-bl"></div>
+
+    <button id="interactPrompt" type="button" tabindex="-1">
+      <span class="key-cap">E</span>
+      <span id="interactLabel">Interact</span>
+    </button>
+  </div>
+
+  <!-- PORTRAIT DIALOGUE BOX -->
+  <div id="dialogueBox" class="rpg-panel hidden" role="dialog" aria-label="Dialogue">
+    <div id="dialoguePortraitWrap">
+      <img id="dialoguePortrait" src="" alt="" referrerpolicy="no-referrer" />
+    </div>
+    <div class="dlg-body">
+      <div id="dialogueSpeaker" class="dlg-speaker">Ren</div>
+      <div id="dialogueText" class="dlg-text"></div>
+      <div class="dlg-foot">
+        <button id="dialogueNextBtn" type="button" class="btn-primary">Next [Space]</button>
       </div>
-
-      <button id="btnWind" class="wind-trigger" tabindex="-1" title="Summon Guiding Wind (G)" aria-label="Follow Guiding Wind">
-        <svg id="windCompass" viewBox="0 0 20 20" aria-hidden="true">
-          <path d="M10 1.5 L15 16.5 L10 12.8 L5 16.5 Z" fill="#64f0ff" stroke="#081022" stroke-width="1.2" />
-        </svg>
-        <span id="windTargetName" class="wind-label">Emerald Spire Anchor</span>
-        <span id="windTargetDist" class="wind-dist">46m</span>
-      </button>
-    </div>
-
-    <div class="hud-tr">
-      <button id="btnMap" class="icon-btn" tabindex="-1" title="Star Map (Tab)" aria-label="Star Map">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2V6z"/><path d="M9 4v14M15 6v14"/></svg>
-      </button>
-      <button id="btnMute" class="icon-btn" tabindex="-1" title="Mute (M)" aria-label="Mute">
-        <svg id="muteIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a9 9 0 0 1 0 14"/></svg>
-      </button>
-      <button id="btnPause" class="icon-btn" tabindex="-1" title="Pause (Esc)" aria-label="Pause">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
-      </button>
-    </div>
-
-    <!-- Bottom-left Discovery Journal & Astral Sense Pulse (Zero combat!) -->
-    <div class="hud-bl">
-      <div class="explore-card">
-        <div class="explore-header">
-          <span class="explore-tag">Field Notes</span>
-          <span id="hudDiscoverTotal" class="explore-total">0 / 16</span>
-        </div>
-        <div id="hudDiscoverSub" class="explore-sub">Secrets 0/6 · Anchors 0/5</div>
-      </div>
-
-      <button id="btnSense" tabindex="-1" title="Astral Sense — Reveal Hidden Passages & Nooks (U / F)" aria-label="Astral Sense">
-        <svg class="sense-star" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M12 2 L14.8 9.2 L22 12 L14.8 14.8 L12 22 L9.2 14.8 L2 12 L9.2 9.2 Z" fill="#64f0ff" />
-        </svg>
-        <span class="sense-label">Sense</span>
-        <span class="sense-key">U</span>
-      </button>
-    </div>
-
-    <!-- Zelda BotW Circular Stamina Wheel -->
-    <div id="staminaWheel" aria-label="Stamina">
-      <svg viewBox="0 0 44 44" aria-hidden="true">
-        <circle cx="22" cy="22" r="16" fill="rgba(8, 16, 30, 0.56)" stroke="rgba(255, 255, 255, 0.18)" stroke-width="5.5" />
-        <circle id="staminaArc" cx="22" cy="22" r="16" fill="none" stroke="#5ce884" stroke-width="5.5" stroke-dasharray="100.53" stroke-dashoffset="0" />
-      </svg>
-    </div>
-
-    <div id="regionBanner" aria-live="polite">
-      <div id="bannerJp" class="banner-jp"></div>
-      <div id="bannerTitle" class="banner-title"></div>
-      <div id="bannerSub" class="banner-sub"></div>
-    </div>
-
-    <div id="interactPrompt">
-      <span id="interactKey" class="prompt-key">E</span>
-      <span id="interactLabel">Attune Space Anchor</span>
     </div>
   </div>
 
-  <!-- ASTRAL STAR-CHART & ALLEY MAP MODAL -->
-  <div id="mapModal" class="modal-backdrop hidden" role="dialog" aria-label="Exploration Star Map">
-    <div class="map-card">
-      <div class="map-header">
-        <div class="map-header-left">
-          <h2 class="modal-title">Exploration Star Map</h2>
-          <div id="hudLegendLine" class="map-progress">Secrets 0/6 · Anchors 0/5 · Chimes 0/3 · Springs 0/2</div>
+  <!-- SIDE-VIEW JRPG BATTLE HUD -->
+  <div id="battleHud" class="hidden">
+    <div class="battle-top">
+      <div class="od-shell">
+        <div class="od-meta">
+          <span id="odZoneLabel" data-zone="warmup">WARMUP</span>
+          <span id="odBonusLabel">SYNC BONUS: MAGIC</span>
         </div>
-        <button id="closeMapBtn" class="btn-ghost" aria-label="Close map">Close [Tab]</button>
-      </div>
-
-      <div class="map-grid">
-        <div class="map-canvas-wrap">
-          <svg id="islandMapSvg" viewBox="-122 -122 244 244" xmlns="http://www.w3.org/2000/svg"></svg>
-        </div>
-
-        <div class="map-sidebar">
-          <div class="map-detail">
-            <div id="mapDetailKind" class="map-detail-kind">Space Anchor</div>
-            <div id="mapDetailName" class="map-detail-name">Emerald Spire Anchor</div>
-            <div id="mapDetailStatus" class="map-detail-status">46m</div>
-            <div class="map-detail-btns">
-              <button id="mapTrackBtn" class="btn-primary">Track Wind</button>
-              <button id="mapTravelBtn" class="btn-secondary hidden">Warp Travel</button>
-            </div>
-          </div>
-
-          <div>
-            <div class="atmo-section-label">Sky Atmosphere</div>
-            <div id="atmoBtns" class="atmo-grid"></div>
-          </div>
-
-          <div class="map-legend">
-            <span class="legend-item"><i class="legend-swatch" style="background:#ffe59e"></i>Secret Nook</span>
-            <span class="legend-item"><i class="legend-swatch" style="background:#64f0ff"></i>Space Anchor</span>
-            <span class="legend-item"><i class="legend-swatch" style="background:#5ce884"></i>Wind Chime</span>
-            <span class="legend-item"><i class="legend-swatch" style="background:#f8b4d4"></i>Fairy Spring</span>
-          </div>
+        <div class="od-bar-wrap" aria-label="Overdrive Gauge">
+          <div class="od-seg warmup"></div>
+          <div class="od-seg overdrive"></div>
+          <div class="od-seg overheat"></div>
+          <div id="odNeedle" style="left:32%"></div>
         </div>
       </div>
+      <div id="battleLogLine">Battle engaged!</div>
+    </div>
+
+    <div class="battle-utils">
+      <button id="btnBattleMute" type="button" class="util-btn" tabindex="-1">Mute</button>
+      <button id="btnBattlePause" type="button" class="util-btn" tabindex="-1">Pause</button>
+    </div>
+
+    <div id="battleBanner" aria-live="polite">1 MORE!</div>
+
+    <div id="battleAllOutBar" class="rpg-panel hidden">
+      <button id="battleAllOutBtn" type="button">ALL-OUT ATTACK! [Space]</button>
+      <button id="battleAllOutSkipBtn" type="button" class="btn-secondary">Hold Off</button>
+    </div>
+
+    <div id="battleCommandDeck" class="rpg-panel">
+      <div id="battleSubpanel" class="rpg-panel hidden"></div>
+      <div id="battleActorHeader"></div>
+      <div id="battlePrimaryBtns"></div>
+    </div>
+
+    <div id="battlePartyCards"></div>
+
+    <div id="battleVictoryCard" class="rpg-panel hidden" role="dialog" aria-label="Battle Victory">
+      <h2 class="vic-title">Victory!</h2>
+      <div id="battleVictoryBody"></div>
+      <div class="modal-actions">
+        <button id="battleVictoryBtn" type="button" class="btn-primary">Continue [Space]</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PARTY CAMP MENU MODAL -->
+  <div id="partyMenuModal" class="modal-backdrop hidden" role="dialog" aria-label="Party Menu">
+    <div class="modal-card rpg-panel">
+      <div class="modal-head">
+        <div>
+          <h2 class="modal-title">Party &amp; Astral Relics</h2>
+          <div class="mm-sub">Gil: <strong id="menuGil" class="mono">120 G</strong></div>
+        </div>
+        <div class="modal-actions">
+          <button id="menuSaveBtn" type="button" class="btn-secondary">Save Game</button>
+          <button id="menuCloseBtn" type="button" class="btn-primary">Close [M]</button>
+        </div>
+      </div>
+      <div id="menuTabs" class="menu-tabs" role="tablist">
+        <button type="button" data-tab="party" class="active">Party &amp; Skills</button>
+        <button type="button" data-tab="relics">Astral Relics</button>
+        <button type="button" data-tab="items">Items</button>
+        <button type="button" data-tab="bestiary">Bestiary</button>
+      </div>
+      <div id="menuBody"></div>
     </div>
   </div>
 
   <!-- PAUSE MODAL -->
   <div id="pauseModal" class="modal-backdrop hidden" role="dialog" aria-label="Paused">
-    <div class="modal-card">
-      <h2 class="modal-title">Wander Paused</h2>
-      <div class="controls-grid">
-        <div class="ctrl-item"><span>Walk / Sprint</span><kbd>WASD / Shift</kbd></div>
-        <div class="ctrl-item"><span>Jump / Paraglider</span><kbd>Space / Hold</kbd></div>
-        <div class="ctrl-item"><span>Inspect / Discover</span><kbd>E</kbd></div>
-        <div class="ctrl-item"><span>Astral Sense</span><kbd>U / F</kbd></div>
-        <div class="ctrl-item"><span>Guiding Wind</span><kbd>G</kbd></div>
-        <div class="ctrl-item"><span>Camera Orbit</span><kbd>Drag / Q-X</kbd></div>
-        <div class="ctrl-item"><span>Camera View / Sky</span><kbd>V / T</kbd></div>
-        <div class="ctrl-item"><span>Star Map</span><kbd>Tab</kbd></div>
-      </div>
+    <div class="modal-card compact rpg-panel">
+      <h2 class="modal-title">Adventure Paused</h2>
+      <p class="modal-copy">
+        Exploit enemy elemental weaknesses for <strong>1 MORE!</strong> turns &amp; <strong>Baton Pass</strong>. Keep the <strong>Overdrive</strong> needle in the Emerald zone for +25% damage and half SP cost!
+      </p>
       <div class="modal-actions">
-        <button id="pauseCamBtn" class="btn-ghost">Camera</button>
-        <button id="pauseMapBtn" class="btn-secondary">Star Map</button>
-        <button id="pauseRestartBtn" class="btn-secondary">Reset</button>
-        <button id="resumeBtn" class="btn-primary">Resume</button>
+        <button id="pauseTitleBtn" type="button" class="btn-secondary">Title</button>
+        <button id="pauseSaveBtn" type="button" class="btn-secondary">Save</button>
+        <button id="pauseMenuBtn" type="button" class="btn-secondary">Party Menu</button>
+        <button id="pauseResumeBtn" type="button" class="btn-primary">Resume</button>
       </div>
     </div>
   </div>
 
-  <!-- EXPLORATION COMPLETE MODAL -->
-  <div id="gameoverModal" class="modal-backdrop hidden" role="dialog" aria-label="Exploration Complete">
-    <div class="modal-card">
-      <h2 id="outcomeTitle" class="modal-title">Every Nook Discovered</h2>
-      <p id="outcomeCopy" class="modal-copy">You explored every winding alley, hidden tunnel, ruin crevice, and sky overlook across the island.</p>
-      <div class="modal-stats">
-        <div class="stat-item"><span>Hidden Nooks</span><strong id="statSecrets">0 / 6</strong></div>
-        <div class="stat-item"><span>Space Anchors</span><strong id="statShrines">0 / 5</strong></div>
-        <div class="stat-item"><span>Wind Chimes</span><strong id="statBamboo">0 / 3</strong></div>
-        <div class="stat-item"><span>Fairy Springs</span><strong id="statSprings">0 / 2</strong></div>
-      </div>
+  <!-- VICTORY / GAME OVER MODAL -->
+  <div id="outcomeModal" class="modal-backdrop hidden" role="dialog" aria-label="Adventure Outcome">
+    <div class="modal-card compact rpg-panel">
+      <h2 id="outcomeTitle" class="modal-title">Astral Clock Restored</h2>
+      <p id="outcomeCopy" class="modal-copy"></p>
+      <div id="outcomeStats" class="stat-grid"></div>
       <div class="modal-actions">
-        <button id="continueExploreBtn" class="btn-secondary">Keep Wandering</button>
-        <button id="playAgainBtn" class="btn-primary">New Journey</button>
+        <button id="outcomeSecondaryBtn" type="button" class="btn-secondary">Keep Exploring</button>
+        <button id="outcomePrimaryBtn" type="button" class="btn-primary" data-start="true">New Adventure</button>
       </div>
     </div>
   </div>
 
-  <!-- TOUCH PAD (PEACEFUL EXPLORATION ONLY) -->
-  <div id="pad" aria-label="Touch Controls">
-    <div class="pad-dpad">
+  <!-- TOUCH PAD FOR MOBILE -->
+  <div id="touchPad" aria-label="Touch Controls">
+    <div class="tp-dpad">
       <div></div>
-      <button class="pad-btn" data-touch="up" aria-label="Up">▲</button>
+      <button type="button" class="tp-btn" data-touch="up" aria-label="Move Up">▲</button>
       <div></div>
-      <button class="pad-btn" data-touch="left" aria-label="Left">◀</button>
-      <button class="pad-btn" data-touch="sprint">Run</button>
-      <button class="pad-btn" data-touch="right" aria-label="Right">▶</button>
+      <button type="button" class="tp-btn" data-touch="left" aria-label="Move Left">◀</button>
       <div></div>
-      <button class="pad-btn" data-touch="down" aria-label="Down">▼</button>
+      <button type="button" class="tp-btn" data-touch="right" aria-label="Move Right">▶</button>
+      <div></div>
+      <button type="button" class="tp-btn" data-touch="down" aria-label="Move Down">▼</button>
       <div></div>
     </div>
-    <div class="pad-actions">
-      <button class="pad-btn" data-touch="interact">Inspect</button>
-      <button class="pad-btn" data-touch="jump">Glide</button>
-      <button class="pad-btn" data-touch="sense">Sense</button>
-      <button class="pad-btn" data-touch="wind">Wind</button>
+    <div class="tp-actions">
+      <button type="button" class="tp-btn" data-touch="menu">Party</button>
+      <button type="button" class="tp-btn" data-touch="interact">Action</button>
     </div>
   </div>
 
-  <script type="module" src="/src/main.js"></script>
+  <div id="toastBanner" aria-live="polite"></div>
+
+  <script type="module" src="/src/rpg/app.js"></script>
 </body>
 </html>

@@ -202,6 +202,54 @@
       "y": 576,
       "w": 192,
       "h": 192
+    },
+    {
+      "x": 0,
+      "y": 768,
+      "w": 192,
+      "h": 192
+    },
+    {
+      "x": 192,
+      "y": 768,
+      "w": 192,
+      "h": 192
+    },
+    {
+      "x": 384,
+      "y": 768,
+      "w": 192,
+      "h": 192
+    },
+    {
+      "x": 576,
+      "y": 768,
+      "w": 192,
+      "h": 192
+    },
+    {
+      "x": 768,
+      "y": 768,
+      "w": 192,
+      "h": 192
+    },
+    {
+      "x": 960,
+      "y": 768,
+      "w": 192,
+      "h": 192
+    },
+    {
+      "x": 1152,
+      "y": 768,
+      "w": 192,
+      "h": 192
+    },
+    {
+      "x": 1344,
+      "y": 768,
+      "w": 192,
+      "h": 192
     }
   ],
   "clips": {
@@ -214,8 +262,9 @@
         2,
         1
       ],
-      "fps": 3.5,
-      "loop": true
+      "fps": 3.2,
+      "loop": true,
+      "flipForLeft": false
     },
     "idle_back": {
       "frames": [
@@ -226,8 +275,31 @@
         6,
         5
       ],
-      "fps": 3.5,
-      "loop": true
+      "fps": 3.2,
+      "loop": true,
+      "flipForLeft": false
+    },
+    "run_front": {
+      "frames": [
+        32,
+        33,
+        34,
+        35
+      ],
+      "fps": 6.4,
+      "loop": true,
+      "flipForLeft": false
+    },
+    "run_back": {
+      "frames": [
+        36,
+        37,
+        38,
+        39
+      ],
+      "fps": 6.4,
+      "loop": true,
+      "flipForLeft": false
     },
     "idle_diag_front": {
       "frames": [
@@ -238,8 +310,9 @@
         10,
         9
       ],
-      "fps": 3.5,
-      "loop": true
+      "fps": 3.2,
+      "loop": true,
+      "flipForLeft": true
     },
     "run_diag_front": {
       "frames": [
@@ -248,8 +321,9 @@
         14,
         15
       ],
-      "fps": 6.8,
-      "loop": true
+      "fps": 6.6,
+      "loop": true,
+      "flipForLeft": true
     },
     "idle_diag_back": {
       "frames": [
@@ -260,8 +334,9 @@
         18,
         17
       ],
-      "fps": 3.5,
-      "loop": true
+      "fps": 3.2,
+      "loop": true,
+      "flipForLeft": true
     },
     "run_diag_back": {
       "frames": [
@@ -270,65 +345,91 @@
         22,
         23
       ],
-      "fps": 6.8,
-      "loop": true
+      "fps": 6.6,
+      "loop": true,
+      "flipForLeft": true
     },
     "jump_front": {
       "frames": [
         24
       ],
       "fps": 6,
-      "loop": false
+      "loop": false,
+      "flipForLeft": false
     },
     "fall_front": {
       "frames": [
         25
       ],
-      "fps": 5.5,
-      "loop": true
+      "fps": 5,
+      "loop": true,
+      "flipForLeft": false
     },
     "land_front": {
       "frames": [
         26
       ],
-      "fps": 7.5,
-      "loop": false
+      "fps": 7,
+      "loop": false,
+      "flipForLeft": false
     },
-    "dash_front": {
+    "glide_front": {
       "frames": [
         27
       ],
-      "fps": 8.5,
-      "loop": true
+      "fps": 4,
+      "loop": true,
+      "flipForLeft": false
+    },
+    "dash_front": {
+      "frames": [
+        32,
+        34
+      ],
+      "fps": 9,
+      "loop": true,
+      "flipForLeft": false
     },
     "jump_back": {
       "frames": [
         28
       ],
       "fps": 6,
-      "loop": false
+      "loop": false,
+      "flipForLeft": false
     },
     "fall_back": {
       "frames": [
         29
       ],
-      "fps": 5.5,
-      "loop": true
+      "fps": 5,
+      "loop": true,
+      "flipForLeft": false
     },
     "land_back": {
       "frames": [
         30
       ],
-      "fps": 7.5,
-      "loop": false
+      "fps": 7,
+      "loop": false,
+      "flipForLeft": false
+    },
+    "glide_back": {
+      "frames": [
+        31
+      ],
+      "fps": 4,
+      "loop": true,
+      "flipForLeft": false
     },
     "dash_back": {
       "frames": [
-        20,
-        22
+        36,
+        38
       ],
-      "fps": 10,
-      "loop": true
+      "fps": 9,
+      "loop": true,
+      "flipForLeft": false
     }
   }
 }

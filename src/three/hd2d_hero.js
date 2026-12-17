@@ -7,7 +7,11 @@
 // - Expanding Astral Resonance Sense scan ring (pure exploration, zero combat VFX)
 
 import * as THREE from 'three';
-import { resolveHeroViewDirection } from '../game/hero_direction.js';
+import {
+  resolveHeroViewDirection,
+  resolveSpriteRenderFlip,
+  selectOpenWorldHeroClip,
+} from '../game/hero_direction.js';
 import { createToonGradientMap } from './materials.js';
 
 function makeFallbackHeroTex() {
@@ -98,61 +102,6 @@ function configureHeroTex(tex, maxAnisotropy = 4) {
 function applyUvRect(tex, texW, texH, rect, inset = 0.75) {
   tex.repeat.set((rect.w - inset * 2) / texW, (rect.h - inset * 2) / texH);
   tex.offset.set((rect.x + inset) / texW, 1 - (rect.y + rect.h - inset) / texH);
-}
-
-// Select the matching clip in side.json or hero_dirs.json from exploration player state
-function selectOpenWorldHeroClip(player, dir, hasDirSheet) {
-  const speed = Math.hypot(player.vx || 0, player.vz || 0);
-  const isBack = dir === 'back' || dir === 'diag_back';
-  const useSide = !hasDirSheet || dir === 'side';
-
-  // Airborne jump, gliding, or fall
-  if (!player.grounded) {
-    if (player.gliding) {
-      if (useSide) return { sheet: 'side', clip: 'jump_side', speed: 0.55, group: 'glide' };
-      return { sheet: 'dirs', clip: isBack ? 'jump_back' : 'jump_front', speed: 0.55, group: 'glide' };
-    }
-    if ((player.vy || 0) > 1.2) {
-      if (useSide) return { sheet: 'side', clip: 'jump_side', speed: 1.0, group: 'jump' };
-      return { sheet: 'dirs', clip: isBack ? 'jump_back' : 'jump_front', speed: 1.0, group: 'jump' };
-    }
-    if (useSide) return { sheet: 'side', clip: 'fall_side', speed: 1.0, group: 'fall' };
-    return { sheet: 'dirs', clip: isBack ? 'fall_back' : 'fall_front', speed: 1.0, group: 'fall' };
-  }
-
-  // Inspecting keepsakes, attuning anchors, or resting at Fairy Springs uses grounded crouch/kneel pose
-  if (player.bowTimer > 0) {
-    if (useSide) return { sheet: 'side', clip: 'land_side', speed: 0.7, group: 'inspect' };
-    return { sheet: 'dirs', clip: isBack ? 'land_back' : 'land_front', speed: 0.7, group: 'inspect' };
-  }
-
-  // Walking / Running / Sprinting
-  if (speed > 0.55) {
-    const runSpd = player.sprinting ? 1.22 : Math.max(0.75, Math.min(1.12, speed / 6.5));
-    if (useSide) {
-      return {
-        sheet: 'side',
-        clip: player.sprinting ? 'run_reach_side' : 'run_side',
-        speed: runSpd,
-        group: 'run',
-      };
-    }
-    return {
-      sheet: 'dirs',
-      clip: isBack ? 'run_diag_back' : 'run_diag_front',
-      speed: runSpd,
-      group: 'run',
-    };
-  }
-
-  // Grounded Idle across all 5 directional buckets
-  if (useSide) return { sheet: 'side', clip: 'idle_side', speed: 1.0, group: 'idle' };
-  const idleClip =
-    dir === 'front' ? 'idle_front'
-      : dir === 'back' ? 'idle_back'
-        : dir === 'diag_front' ? 'idle_diag_front'
-          : 'idle_diag_back';
-  return { sheet: 'dirs', clip: idleClip, speed: 1.0, group: 'idle' };
 }
 
 export function createHD2DHero(isSoftwareGl, maxAnisotropy = 4) {
@@ -286,11 +235,11 @@ export function createHD2DHero(isSoftwareGl, maxAnisotropy = 4) {
   }));
 
   const paraglider = new THREE.Group();
-  paraglider.position.set(0, 2.86, 0.04);
+  paraglider.position.set(0, 2.74, 0.04);
   yawGroup.add(paraglider);
 
-  const gripBar = new THREE.Mesh(tG(new THREE.CylinderGeometry(0.028, 0.028, 0.96, 8)), goldMat);
-  gripBar.position.set(0, -0.44, 0.06);
+  const gripBar = new THREE.Mesh(tG(new THREE.CylinderGeometry(0.026, 0.026, 1.02, 8)), goldMat);
+  gripBar.position.set(0, -0.32, 0.04);
   gripBar.rotation.z = Math.PI / 2;
   paraglider.add(gripBar);
 
@@ -356,7 +305,7 @@ export function createHD2DHero(isSoftwareGl, maxAnisotropy = 4) {
   // Load original dual HD illustrated 2D sprite atlases
   const sheets = {
     side: { ready: false, meta: null, tex: null, texW: 1536, texH: 768 },
-    dirs: { ready: false, meta: null, tex: null, texW: 1536, texH: 768 },
+    dirs: { ready: false, meta: null, tex: null, texW: 1536, texH: 960 },
   };
 
   function loadAtlas(jsonUrl, key, fallbackImg) {
@@ -369,8 +318,8 @@ export function createHD2DHero(isSoftwareGl, maxAnisotropy = 4) {
           configureHeroTex(tex, maxAnisotropy);
           sheets[key].meta = meta;
           sheets[key].tex = tex;
-          sheets[key].texW = tex.image.width || 1536;
-          sheets[key].texH = tex.image.height || 768;
+          sheets[key].texW = tex.image.width || sheets[key].texW;
+          sheets[key].texH = tex.image.height || sheets[key].texH;
           sheets[key].ready = true;
           if (heroMat.map === fallbackTex) {
             heroMat.map = tex;
@@ -387,7 +336,9 @@ export function createHD2DHero(isSoftwareGl, maxAnisotropy = 4) {
   const anim = {
     dir: 'back',
     flip: 1,
+    renderFlip: 1,
     actionGroup: 'idle',
+    clipName: 'idle_back',
     clipTime: 0,
     turnScaleX: 1,
     tilt: 0,
@@ -401,24 +352,29 @@ export function createHD2DHero(isSoftwareGl, maxAnisotropy = 4) {
     const billYaw = Math.atan2(-camDx, -camDz);
     const actualViewYaw = Math.hypot(camDx, camDz) > 0.05 ? Math.atan2(camDz, camDx) : -Math.PI / 2;
 
+    const faceX = Number.isFinite(player.faceX) ? player.faceX : 0;
+    const faceZ = Number.isFinite(player.faceZ) ? player.faceZ : -1;
     const viewDir = resolveHeroViewDirection(
-      player.faceX || 0,
-      player.faceZ || -1,
+      faceX,
+      faceZ,
       actualViewYaw,
       anim.dir,
       anim.flip,
     );
 
-    if (viewDir.flip !== anim.flip) {
-      anim.turnScaleX = 0.74;
+    const nextRenderFlip = resolveSpriteRenderFlip(viewDir.dir, viewDir.flip);
+    if (nextRenderFlip !== anim.renderFlip) {
+      anim.turnScaleX = 0.88;
     } else if (viewDir.dir !== anim.dir) {
-      anim.turnScaleX = Math.min(anim.turnScaleX, 0.91);
+      anim.turnScaleX = Math.min(anim.turnScaleX, 0.95);
     }
     anim.dir = viewDir.dir;
     anim.flip = viewDir.flip;
-    anim.turnScaleX += (1 - anim.turnScaleX) * (1 - Math.exp(-22 * dt));
+    anim.renderFlip = nextRenderFlip;
+    anim.turnScaleX += (1 - anim.turnScaleX) * (1 - Math.exp(-18 * dt));
 
     const sel = selectOpenWorldHeroClip(player, anim.dir, sheets.dirs.ready);
+    anim.clipName = sel.clip;
     const useDirs = sel.sheet === 'dirs' && sheets.dirs.ready;
     const sheetObj = useDirs ? sheets.dirs : sheets.side;
 
@@ -429,15 +385,16 @@ export function createHD2DHero(isSoftwareGl, maxAnisotropy = 4) {
       anim.clipTime += dt * sel.speed;
     }
 
+    let activeFps = 6.4;
     if (sheetObj.ready && sheetObj.meta) {
       const clipDef =
         sheetObj.meta.clips[sel.clip] ||
         sheetObj.meta.clips.idle_side ||
         sheetObj.meta.clips.idle_front;
       if (clipDef) {
-        const fps = clipDef.fps || 8;
+        activeFps = clipDef.fps || 6.4;
         const frames = clipDef.frames || [0];
-        const rawIdx = Math.floor(anim.clipTime * fps);
+        const rawIdx = Math.floor(anim.clipTime * activeFps);
         const idx = clipDef.loop
           ? frames[rawIdx % frames.length]
           : frames[Math.min(frames.length - 1, rawIdx)];
@@ -450,26 +407,44 @@ export function createHD2DHero(isSoftwareGl, maxAnisotropy = 4) {
       }
     }
 
-    // Smooth banking tilt, calm breathing & soft run stride lift
+    // Natural banking tilt, organic breathing, phase-synced stride lift & glider pendulum sway
     const rightX = -Math.sin(actualViewYaw);
     const rightZ = Math.cos(actualViewYaw);
     const latVel = (player.vx || 0) * rightX + (player.vz || 0) * rightZ;
-    const targetTilt = Math.max(-1, Math.min(1, -latVel / 10.5)) * 0.062;
-    anim.tilt += (targetTilt - anim.tilt) * (1 - Math.exp(-14 * dt));
+    const glideSway = player.gliding ? Math.sin(time * 2.2) * 0.032 : 0;
+    const idleWindSway = (player.grounded && Math.hypot(player.vx || 0, player.vz || 0) < 0.45)
+      ? Math.sin(time * 1.45) * 0.008
+      : 0;
+    const bankStrength = player.gliding ? 0.085 : (player.sprinting ? 0.056 : 0.038);
+    const targetTilt = Math.max(-1, Math.min(1, -latVel / 10.5)) * bankStrength + glideSway + idleWindSway;
+    anim.tilt += (targetTilt - anim.tilt) * (1 - Math.exp(-11 * dt));
 
     const horizSpeed = Math.hypot(player.vx || 0, player.vz || 0);
-    const isIdle = player.grounded && horizSpeed < 0.45;
-    const breath = isIdle ? Math.sin(time * 2.5) : 0;
-    const breathX = 1 - breath * 0.010;
-    const breathY = 1 + breath * 0.014;
-    const runFactor = player.grounded && horizSpeed > 0.55 ? Math.min(1, horizSpeed / 7.5) : 0;
-    const runLift = runFactor > 0 ? Math.abs(Math.sin(anim.clipTime * Math.PI * 3.4)) * 0.052 * runFactor : 0;
+    const isIdle = player.grounded && horizSpeed < 0.45 && (player.landTimer || 0) <= 0;
+    const breath = isIdle ? Math.sin(time * 2.15) : 0;
+    const breathX = 1 - breath * 0.005;
+    const breathY = 1 + breath * 0.008;
+
+    // Sync gentle vertical bob strictly to the 4-frame stride cycle (lowest on contact frames 0 & 2,
+    // soft lift on passing frames 1 & 3) so shoes stay firmly planted on ground contact!
+    const runFactor = player.grounded && horizSpeed > 0.55 && (player.bowTimer || 0) <= 0
+      ? Math.min(1, horizSpeed / 8.5)
+      : 0;
+    const strideCycle = anim.clipTime * activeFps * Math.PI * 0.5;
+    const runLift = runFactor > 0
+      ? Math.max(0, Math.sin(strideCycle)) * (player.sprinting ? 0.042 : 0.026) * runFactor
+      : 0;
+
+    // Gentle Astral Sense poise lift when sensing nearby secrets
+    const senseLift = player.ultimateAnimTimer > 0
+      ? Math.sin(Math.min(1, player.ultimateAnimTimer / 0.85) * Math.PI) * 0.045
+      : 0;
 
     // Atmosphere-adaptive sprite lighting & warm lantern glow
-    if (player.healGlowTimer > 0) {
-      heroMat.color.setRGB(1.0, 0.98, 0.84);
+    if (player.healGlowTimer > 0 || player.ultimateAnimTimer > 0) {
+      heroMat.color.setRGB(1.0, 0.98, 0.88);
       heroUniforms.uRimColor.value.set('#ffe59e');
-      heroUniforms.uRimStrength.value = 0.48;
+      heroUniforms.uRimStrength.value = 0.44;
     } else if (darkZone) {
       heroMat.color.setRGB(0.88, 0.92, 1.0);
       heroUniforms.uRimColor.value.set('#9fe8ff');
@@ -481,10 +456,10 @@ export function createHD2DHero(isSoftwareGl, maxAnisotropy = 4) {
     }
     heroUniforms.uLanternGlow.value = darkZone ? 0.34 : 0.12;
 
-    root.position.set(player.x, player.y + runLift, player.z);
+    root.position.set(player.x, player.y + runLift + senseLift, player.z);
     heroMesh.rotation.set(0, billYaw, anim.tilt);
     heroMesh.scale.set(
-      (player.squashX || 1) * anim.turnScaleX * breathX * anim.flip,
+      (player.squashX || 1) * anim.turnScaleX * breathX * anim.renderFlip,
       (player.squashY || 1) * breathY,
       1,
     );
@@ -504,15 +479,15 @@ export function createHD2DHero(isSoftwareGl, maxAnisotropy = 4) {
       lanternLight.intensity = darkZone ? 2.4 : 0.9;
     }
 
-    // Paraglider deployment above original protagonist
+    // Paraglider deployment above original protagonist (synced smoothly with body sway)
     yawGroup.rotation.y = player.yaw;
     const targetGlider = player.gliding ? 1.0 : 0.01;
     anim.gliderScale += (targetGlider - anim.gliderScale) * (1 - Math.exp(-15 * dt));
     paraglider.visible = anim.gliderScale > 0.04;
     paraglider.scale.setScalar(anim.gliderScale);
     if (paraglider.visible) {
-      paraglider.rotation.z = Math.sin(time * 2.6) * 0.05;
-      paraglider.rotation.x = 0.05 + Math.cos(time * 2.1) * 0.03;
+      paraglider.rotation.z = Math.sin(time * 2.2) * 0.055 + anim.tilt * 0.55;
+      paraglider.rotation.x = 0.04 + Math.cos(time * 1.9) * 0.025;
     }
 
     // Serene Astral Resonance Sense Pulse Ring
@@ -539,5 +514,15 @@ export function createHD2DHero(isSoftwareGl, maxAnisotropy = 4) {
     if (sheets.dirs.tex) sheets.dirs.tex.dispose();
   }
 
-  return { root, update, dispose };
+  function getAnimState() {
+    return {
+      dir: anim.dir,
+      clip: anim.clipName,
+      flip: anim.renderFlip,
+      actionGroup: anim.actionGroup,
+      dirsReady: sheets.dirs.ready,
+    };
+  }
+
+  return { root, update, dispose, getAnimState };
 }

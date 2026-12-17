@@ -831,28 +831,59 @@ export function createFoxRig(isSoftwareGl) {
   // Orbiting Starlight Halo Ring above Spirit Guide
   const halo = addM(body, tG(new THREE.TorusGeometry(0.24, 0.018, 6, 16)), goldMat, [0, 0.54, 0.08], [Math.PI / 2, 0, 0]);
 
-  const legGeo = tG(new THREE.CylinderGeometry(0.036, 0.028, 0.40, 6));
+  const upperLegGeo = tG(new THREE.CylinderGeometry(0.038, 0.030, 0.22, 6));
+  const lowerLegGeo = tG(new THREE.CylinderGeometry(0.028, 0.024, 0.21, 6));
+  const pawGeo = tG(new THREE.SphereGeometry(0.032, 6, 5));
   const legs = [];
-  for (const [lx, lz] of [[-0.09, 0.22], [0.09, 0.22], [-0.09, -0.22], [0.09, -0.22]]) {
-    const lg = new THREE.Group();
-    lg.position.set(lx, -0.02, lz);
-    addM(lg, legGeo, creamMat, [0, -0.20, 0]);
-    body.add(lg);
-    legs.push(lg);
+  // Order: FL (0), FR (1), BL (2), BR (3) -> diagonal trot pairs (0,3) and (1,2)
+  const legSpecs = [
+    { x: -0.09, z: 0.22, isFront: true, diagPhase: 0 },
+    { x: 0.09, z: 0.22, isFront: true, diagPhase: Math.PI },
+    { x: -0.09, z: -0.22, isFront: false, diagPhase: Math.PI },
+    { x: 0.09, z: -0.22, isFront: false, diagPhase: 0 },
+  ];
+  for (const spec of legSpecs) {
+    const hip = new THREE.Group();
+    hip.position.set(spec.x, -0.02, spec.z);
+    addM(hip, upperLegGeo, creamMat, [0, -0.10, 0]);
+    const knee = new THREE.Group();
+    knee.position.set(0, -0.20, 0);
+    addM(knee, lowerLegGeo, creamMat, [0, -0.10, 0]);
+    addM(knee, pawGeo, goldMat, [0, -0.20, 0.02], null, [0.9, 0.65, 1.15]);
+    hip.add(knee);
+    body.add(hip);
+    legs.push({ hip, knee, isFront: spec.isFront, diagPhase: spec.diagPhase });
   }
 
   function update(fox, time) {
     root.position.set(fox.x, fox.y, fox.z);
     root.rotation.y = fox.yaw;
     const trotting = fox.state === 'guide';
-    const hop = trotting ? Math.abs(Math.sin(fox.bobPhase * 2.2)) * 0.12 : Math.sin(time * 2.6 + fox.bobPhase) * 0.04;
-    body.position.y = 0.46 + hop;
-    halo.rotation.z = time * 1.8;
-    tail.rotation.y = Math.sin(time * (trotting ? 11 : 4.2) + fox.bobPhase) * 0.36;
-    head.rotation.x = fox.barkTimer > 0 ? -0.35 : Math.sin(time * 2.4 + fox.bobPhase) * 0.06;
-    for (let i = 0; i < 4; i++) {
-      const phase = fox.bobPhase * 2.4 + (i % 2 === 0 ? 0 : Math.PI);
-      legs[i].rotation.x = trotting ? Math.sin(phase) * 0.55 : 0;
+    const trotPhase = fox.bobPhase * 2.2;
+    const hop = trotting ? Math.abs(Math.sin(trotPhase)) * 0.10 : Math.sin(time * 2.4 + fox.bobPhase) * 0.022;
+    body.position.y = 0.45 + hop;
+    body.rotation.x = trotting ? Math.cos(trotPhase * 2) * 0.075 : Math.sin(time * 2.4 + fox.bobPhase) * 0.015;
+    halo.rotation.z = time * 1.6;
+    tail.rotation.y = Math.sin(time * (trotting ? 9.5 : 3.6) + fox.bobPhase) * (trotting ? 0.32 : 0.24);
+    tail.rotation.x = trotting ? 0.14 + Math.sin(trotPhase * 2) * 0.10 : Math.sin(time * 2.1 + fox.bobPhase) * 0.06;
+    head.rotation.x = fox.barkTimer > 0
+      ? -0.32 + Math.sin(time * 18) * 0.06
+      : (trotting ? -0.06 : Math.sin(time * 2.1 + fox.bobPhase) * 0.045);
+    head.rotation.z = trotting ? 0 : Math.sin(time * 1.3 + fox.bobPhase) * 0.09;
+
+    for (let i = 0; i < legs.length; i++) {
+      const leg = legs[i];
+      if (trotting) {
+        const p = trotPhase + leg.diagPhase;
+        const swing = Math.sin(p);
+        const lift = Math.max(0, Math.cos(p));
+        leg.hip.rotation.x = swing * 0.56 + (leg.isFront ? 0.06 : -0.08);
+        leg.knee.rotation.x = leg.isFront ? -lift * 0.62 : lift * 0.58;
+      } else {
+        // Relaxed natural standing stance with slight anatomical joint bend
+        leg.hip.rotation.x = leg.isFront ? 0.04 : -0.08;
+        leg.knee.rotation.x = leg.isFront ? -0.06 : 0.14;
+      }
     }
   }
 

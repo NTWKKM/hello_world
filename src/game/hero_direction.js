@@ -106,9 +106,14 @@ export function selectDirectionalHeroClip(player, dir, hasDirSheet = true) {
   if (actionGroup === 'run') {
     const absSpeed = Math.hypot(player.vx || 0, player.vz || 0);
     const runSpeed = absSpeed > 245 ? 1.12 : Math.max(0.72, Math.min(1.06, base.speed));
+    const runClip =
+      dir === 'front' ? 'run_front'
+        : dir === 'back' ? 'run_back'
+          : dir === 'diag_front' ? 'run_diag_front'
+            : 'run_diag_back';
     return {
       sheet: 'dirs',
-      clip: isBack ? 'run_diag_back' : 'run_diag_front',
+      clip: runClip,
       speed: runSpeed,
       actionGroup,
     };
@@ -121,4 +126,78 @@ export function selectDirectionalHeroClip(player, dir, hasDirSheet = true) {
           : 'idle_diag_back';
 
   return { sheet: 'dirs', clip: idleClip, speed: 1.0, actionGroup: 'idle' };
+}
+
+// Straight axial views ('front' and 'back') are symmetrical/canonical and should not flip horizontally.
+export function resolveSpriteRenderFlip(dir, flip) {
+  if (dir === 'front' || dir === 'back') return 1;
+  return flip < 0 ? -1 : 1;
+}
+
+// Select the matching clip in side.json or hero_dirs.json from exploration player state
+export function selectOpenWorldHeroClip(player, dir, hasDirSheet = true) {
+  const speed = Math.hypot(player.vx || 0, player.vz || 0);
+  const isBack = dir === 'back' || dir === 'diag_back';
+  const useSide = !hasDirSheet || dir === 'side' || !DIR_RANGES[dir];
+
+  // Airborne jump, dedicated two-handed paraglider hang, or composed fall
+  if (!player.grounded) {
+    if (player.gliding) {
+      if (useSide) return { sheet: 'side', clip: 'glide_side', speed: 0.9, group: 'glide' };
+      return { sheet: 'dirs', clip: isBack ? 'glide_back' : 'glide_front', speed: 0.9, group: 'glide' };
+    }
+    if ((player.vy || 0) > 1.0) {
+      if (useSide) return { sheet: 'side', clip: 'jump_side', speed: 0.95, group: 'jump' };
+      return { sheet: 'dirs', clip: isBack ? 'jump_back' : 'jump_front', speed: 0.95, group: 'jump' };
+    }
+    if (useSide) return { sheet: 'side', clip: 'fall_side', speed: 0.9, group: 'fall' };
+    return { sheet: 'dirs', clip: isBack ? 'fall_back' : 'fall_front', speed: 0.9, group: 'fall' };
+  }
+
+  // Inspecting keepsakes, attuning anchors, or resting at Fairy Springs uses calm forward-leaning stance
+  if (player.bowTimer > 0) {
+    if (useSide) return { sheet: 'side', clip: 'inspect_side', speed: 0.75, group: 'inspect' };
+    return { sheet: 'dirs', clip: isBack ? 'land_back' : 'land_front', speed: 0.75, group: 'inspect' };
+  }
+
+  // Smooth cushioned landing absorption right after touchdown (unless already breaking into a brisk run)
+  if ((player.landTimer || 0) > 0 && speed < 3.6) {
+    if (useSide) return { sheet: 'side', clip: 'land_side', speed: 1.0, group: 'land' };
+    return { sheet: 'dirs', clip: isBack ? 'land_back' : 'land_front', speed: 1.0, group: 'land' };
+  }
+
+  // Walking / Jogging / Sprinting across all 5 directional buckets with speed-proportional natural cadence
+  if (speed > 0.55) {
+    const runSpd = player.sprinting
+      ? 1.18
+      : Math.max(0.58, Math.min(1.06, 0.45 + (speed / 7.4) * 0.58));
+    if (useSide) {
+      return {
+        sheet: 'side',
+        clip: player.sprinting ? 'run_reach_side' : 'run_side',
+        speed: runSpd,
+        group: 'run',
+      };
+    }
+    const runClip =
+      dir === 'front' ? 'run_front'
+        : dir === 'back' ? 'run_back'
+          : dir === 'diag_front' ? 'run_diag_front'
+            : 'run_diag_back';
+    return {
+      sheet: 'dirs',
+      clip: runClip,
+      speed: runSpd,
+      group: 'run',
+    };
+  }
+
+  // Grounded Idle across all 5 directional buckets
+  if (useSide) return { sheet: 'side', clip: 'idle_side', speed: 0.95, group: 'idle' };
+  const idleClip =
+    dir === 'front' ? 'idle_front'
+      : dir === 'back' ? 'idle_back'
+        : dir === 'diag_front' ? 'idle_diag_front'
+          : 'idle_diag_back';
+  return { sheet: 'dirs', clip: idleClip, speed: 0.95, group: 'idle' };
 }
