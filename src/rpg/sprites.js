@@ -177,13 +177,13 @@ export function createSpriteBank() {
 
   async function loadAll() {
     const charKeys = Object.keys(ASSETS.charSprites || {});
-    const [sideMeta, dirsMeta, sideImg, dirsImg, bgHarbor, bgSanctum, ...charImgs] = await Promise.all([
+    const bgKeys = Object.keys(ASSETS.battleBgs || {});
+    const [sideMeta, dirsMeta, sideImg, dirsImg, ...restImgs] = await Promise.all([
       fetch(ASSETS.heroSheets.sideJson).then((r) => (r.ok ? r.json() : null)).catch(() => null),
       fetch(ASSETS.heroSheets.dirsJson).then((r) => (r.ok ? r.json() : null)).catch(() => null),
       loadImg(ASSETS.heroSheets.sideImg),
       loadImg(ASSETS.heroSheets.dirsImg),
-      loadImg(ASSETS.battleBgs.harbor),
-      loadImg(ASSETS.battleBgs.sanctum),
+      ...bgKeys.map((k) => loadImg(ASSETS.battleBgs[k])),
       ...charKeys.map((k) => loadImg(ASSETS.charSprites[k])),
     ]);
     bank.sideMeta = sideMeta;
@@ -191,17 +191,20 @@ export function createSpriteBank() {
     bank.sideImg = sideImg;
     bank.dirsImg = dirsImg;
 
+    const bgImgs = restImgs.slice(0, bgKeys.length);
+    const charImgs = restImgs.slice(bgKeys.length);
+
+    bank.battleBgs = {};
+    bgKeys.forEach((k, i) => {
+      bank.battleBgs[k] = bgImgs[i];
+    });
+
     bank.charSprites = {};
     charKeys.forEach((k, i) => {
       const cut = buildCleanSprite(charImgs[i]);
       if (cut) bank.charSprites[k] = cut;
     });
 
-    bank.battleBgs = {
-      harbor: bgHarbor,
-      viaduct: bgHarbor,
-      sanctum: bgSanctum,
-    };
     bank.ready = true;
     return bank;
   }
@@ -351,12 +354,17 @@ export function createSpriteBank() {
   }
 
   function drawNpc(ctx, npc, x, y, time) {
-    drawBespokeCharacter(ctx, npc.id, x, y, {
+    const spriteId = bank.charSprites[npc.id]
+      ? npc.id
+      : npc.spriteFallback && bank.charSprites[npc.spriteFallback]
+        ? npc.spriteFallback
+        : 'maren';
+    drawBespokeCharacter(ctx, spriteId, x, y, {
       facing: 'right',
       moving: false,
       action: 'idle',
       time,
-      scale: 0.80,
+      scale: 0.8,
       phaseOffset: (npc.x || 0) * 0.35,
     });
   }
@@ -375,11 +383,12 @@ export function createSpriteBank() {
 
     const bob = down ? 8 * scale : Math.sin(time * 3.8 + x * 0.05) * 4 * scale;
 
+    const isLargeBoss = kind.startsWith('boss_');
     ctx.save();
     // Ground contact shadow
     ctx.fillStyle = 'rgba(5, 9, 24, 0.44)';
     ctx.beginPath();
-    ctx.ellipse(x, y, (kind === 'boss_seraph' ? 68 : 28) * scale, (kind === 'boss_seraph' ? 16 : 9) * scale, 0, 0, Math.PI * 2);
+    ctx.ellipse(x, y, (isLargeBoss ? 68 : 28) * scale, (isLargeBoss ? 16 : 9) * scale, 0, 0, Math.PI * 2);
     ctx.fill();
 
     // Boss Charging Telegraph Aura
@@ -636,12 +645,267 @@ export function createSpriteBank() {
       ctx.fill();
       ctx.fillStyle = phase === 2 ? '#ff5c72' : '#5ce1ff';
       ctx.fillRect(-10, -164, 20, 4.5);
+    } else if (kind === 'boss_warden' || kind === 'boss_leviathan') {
+      // Colossal Clockwork Titan / Abyssal Leviathan Boss Rig
+      const isAbyss = kind === 'boss_leviathan';
+      const hover = Math.sin(time * 2.5) * 6;
+      ctx.translate(0, hover);
+      const hull = isAbyss ? '#125c73' : '#7a5c32';
+      const trim = isAbyss ? '#5ce896' : '#f0cf7b';
+      const eye = phase === 2 ? '#ff5252' : isAbyss ? '#ffe082' : '#5ce1ff';
+
+      // Spinning outer turbine / hydro-coil halo
+      ctx.save();
+      ctx.translate(0, -104);
+      ctx.rotate(-time * (phase === 2 ? 1.8 : 0.8));
+      ctx.strokeStyle = trim;
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.arc(0, 0, 70, 0, Math.PI * 2);
+      ctx.stroke();
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        ctx.fillStyle = trim;
+        ctx.fillRect(Math.cos(a) * 68 - 5, Math.sin(a) * 68 - 5, 10, 10);
+      }
+      ctx.restore();
+
+      // Massive armored hull & pauldrons
+      ctx.fillStyle = hull;
+      ctx.strokeStyle = '#0c1221';
+      ctx.lineWidth = 3;
+      ctx.fillRect(-52, -148, 104, 106);
+      ctx.strokeRect(-52, -148, 104, 106);
+      ctx.fillStyle = trim;
+      ctx.fillRect(-62, -154, 124, 18);
+      ctx.strokeRect(-62, -154, 124, 18);
+      // Glowing boiler core
+      ctx.fillStyle = eye;
+      ctx.beginPath();
+      ctx.arc(0, -96, 22, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#0b1426';
+      ctx.fillRect(-26, -184, 52, 30);
+      ctx.fillStyle = eye;
+      ctx.fillRect(-18, -173, 36, 9);
+    } else if (kind === 'boss_inquisitor' || kind === 'boss_lich' || kind === 'boss_phantom') {
+      // Regal Arcane / Spectral Duelist Boss Rig (Vael / Boreas-Lich / Zero-Hour Phantom)
+      const hover = Math.sin(time * 2.8) * 8;
+      ctx.translate(0, hover);
+      const cloak = kind === 'boss_lich' ? '#1c4063' : kind === 'boss_phantom' ? '#3a1a52' : '#572247';
+      const glow = kind === 'boss_lich' ? '#7ceeff' : kind === 'boss_phantom' ? '#ff80ab' : '#f5d27a';
+
+      // Ethereal crescent sigil behind boss
+      ctx.save();
+      ctx.translate(0, -110);
+      ctx.rotate(time * 0.9);
+      ctx.strokeStyle = phase === 2 ? '#ff5c72' : glow;
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, 66, 0.3, Math.PI * 1.75);
+      ctx.stroke();
+      ctx.restore();
+
+      // Flowing mantle
+      ctx.fillStyle = cloak;
+      ctx.strokeStyle = glow;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(0, -168);
+      ctx.lineTo(54, -36);
+      ctx.lineTo(0, -18);
+      ctx.lineTo(-54, -36);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Hooded visage & glowing eyes
+      ctx.fillStyle = '#141326';
+      ctx.beginPath();
+      ctx.arc(0, -164, 20, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = phase === 2 ? '#ff5252' : glow;
+      ctx.fillRect(-11, -168, 8, 4);
+      ctx.fillRect(3, -168, 8, 4);
+
+      // Spectral Greatsword / Staff
+      ctx.strokeStyle = glow;
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(42, -16);
+      ctx.lineTo(58, -196);
+      ctx.stroke();
+    } else if (kind === 'boss_malakor' || kind === 'boss_omega') {
+      // ULTIMATE FF6-STYLE MULTI-RING CELESTIAL SOVEREIGN (Malakor / Omega-Pendulum)
+      const isOmega = kind === 'boss_omega';
+      const hover = Math.sin(time * 2.1) * 9;
+      ctx.translate(0, hover);
+
+      // Soft celestial aura halo behind boss (lightweight layered translucent halos)
+      ctx.fillStyle = phase === 2 ? 'rgba(255, 82, 82, 0.14)' : isOmega ? 'rgba(92, 225, 255, 0.13)' : 'rgba(214, 162, 255, 0.14)';
+      ctx.beginPath();
+      ctx.arc(0, -118, 112, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(240, 207, 123, 0.12)';
+      ctx.beginPath();
+      ctx.arc(0, -118, 76, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Twin counter-rotating ornate Grand Astrolabe rings with clockwork ticks
+      for (const dir of [1, -1]) {
+        const radius = dir === 1 ? 88 : 66;
+        ctx.save();
+        ctx.translate(0, -116);
+        ctx.rotate(time * dir * (phase === 2 ? 1.5 : 0.72));
+        ctx.strokeStyle = dir === 1 ? '#f0cf7b' : isOmega ? '#ff6961' : '#c084fc';
+        ctx.lineWidth = dir === 1 ? 5 : 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, radius, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(255, 230, 158, 0.45)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(0, 0, radius - 8, 0, Math.PI * 2);
+        ctx.stroke();
+
+        for (let i = 0; i < 12; i++) {
+          const a = (i / 12) * Math.PI * 2;
+          const x1 = Math.cos(a) * (radius - 9);
+          const y1 = Math.sin(a) * (radius - 9);
+          const x2 = Math.cos(a) * radius;
+          const y2 = Math.sin(a) * radius;
+          ctx.strokeStyle = '#ffe69e';
+          ctx.lineWidth = i % 3 === 0 ? 2.2 : 1.1;
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+          if (i % 2 === 0) {
+            ctx.fillStyle = phase === 2 ? '#ff6961' : '#ffe69e';
+            ctx.beginPath();
+            ctx.arc(x2, y2, 3.4, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        ctx.restore();
+      }
+
+      // 8 Layered Imperial Metallic-Gold & Twilight Wings (with dual-tone feather highlight)
+      for (const s of [-1, 1]) {
+        for (let w = 0; w < 4; w++) {
+          const fl = Math.sin(time * 3.6 + w * 0.7) * 7;
+          ctx.fillStyle = w % 2 === 0 ? (isOmega ? '#d9a441' : '#c73632') : '#2a1d54';
+          ctx.strokeStyle = '#ffe69e';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(s * 20, -124 + w * 17);
+          ctx.quadraticCurveTo(s * (90 + w * 8), -168 + w * 24 + fl, s * (114 - w * 9), -106 + w * 25 + fl);
+          ctx.quadraticCurveTo(s * 60, -90 + w * 17, s * 20, -106 + w * 17);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          // Inner feather ridge highlight
+          ctx.strokeStyle = w % 2 === 0 ? 'rgba(255, 246, 214, 0.72)' : 'rgba(138, 108, 212, 0.65)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(s * 26, -115 + w * 17);
+          ctx.quadraticCurveTo(s * (78 + w * 5), -144 + w * 22 + fl * 0.8, s * (100 - w * 8), -108 + w * 24 + fl);
+          ctx.stroke();
+        }
+      }
+
+      // Swinging gilded pendulum tip beneath sovereign chassis
+      const pendSwing = Math.sin(time * 2.8) * 14;
+      ctx.strokeStyle = '#f0cf7b';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(0, -32);
+      ctx.lineTo(pendSwing, 6);
+      ctx.stroke();
+      ctx.fillStyle = '#ffe69e';
+      ctx.beginPath();
+      ctx.moveTo(pendSwing, -4);
+      ctx.lineTo(pendSwing + 8, 8);
+      ctx.lineTo(pendSwing, 18);
+      ctx.lineTo(pendSwing - 8, 8);
+      ctx.closePath();
+      ctx.fill();
+
+      // Sovereign Obsidian-Gold Armored Chassis
+      ctx.fillStyle = '#181438';
+      ctx.strokeStyle = '#ffe69e';
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      ctx.moveTo(-40, -156);
+      ctx.lineTo(40, -156);
+      ctx.lineTo(28, -40);
+      ctx.lineTo(0, -16);
+      ctx.lineTo(-28, -40);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Inner gold filigree chest trim
+      ctx.strokeStyle = 'rgba(240, 207, 123, 0.6)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(-26, -144);
+      ctx.lineTo(0, -34);
+      ctx.lineTo(26, -144);
+      ctx.stroke();
+
+      // Pulsing Crystalline Zero-Hour Core (layered concentric jewel)
+      const coreR = 19 * (1 + Math.sin(time * 5.2) * 0.08);
+      ctx.fillStyle = phase === 2 ? '#8f1622' : '#144c8c';
+      ctx.beginPath();
+      ctx.arc(0, -102, coreR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ffe69e';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = phase === 2 ? '#ff6961' : '#5ce1ff';
+      ctx.beginPath();
+      ctx.arc(0, -102, coreR * 0.72, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(-4, -106, coreR * 0.28, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Crowned Horologist Helm & Glowing Visor
+      ctx.fillStyle = '#dfe5f5';
+      ctx.strokeStyle = '#ffe69e';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(0, -176, 17, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#f0cf7b';
+      ctx.beginPath();
+      ctx.moveTo(-21, -186);
+      ctx.lineTo(-10, -216);
+      ctx.lineTo(0, -196);
+      ctx.lineTo(10, -216);
+      ctx.lineTo(21, -186);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#785012';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      ctx.fillStyle = '#0c1026';
+      ctx.fillRect(-13, -181, 26, 7);
+      ctx.fillStyle = phase === 2 ? '#ff5252' : '#5ce1ff';
+      ctx.fillRect(-10, -179, 20, 3);
     }
 
     // Persona DOWN dizzy stars above knocked-down enemy!
     if (down) {
       ctx.globalAlpha = 1;
-      const starY = kind === 'boss_seraph' ? -206 : -94;
+      const starY = isLargeBoss ? -212 : -94;
       for (let i = 0; i < 3; i++) {
         const a = time * 5.2 + (i * Math.PI * 2) / 3;
         const sx = Math.cos(a) * 20;

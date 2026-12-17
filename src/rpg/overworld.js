@@ -1,7 +1,8 @@
 // Classic Top-Down 2D JRPG Overworld Engine (Chrono Trigger / FF6 / Chained Echoes style)
 // High-performance offscreen tilemap baking + caterpillar party follow + visible patrolling enemies.
 
-import { ZONES, isWalkableTile } from './data.js';
+import { isWalkableTile } from './data.js';
+import { ZONES } from './story.js';
 
 const TILE = 48;
 
@@ -257,6 +258,7 @@ export function createOverworld(spriteBank) {
     runtimePatrols.clear();
     for (const p of zone.patrols) {
       if (gameState.defeatedPatrols.includes(p.id)) continue;
+      if (p.requiresFlag && !gameState.flags?.[p.requiresFlag]) continue;
       runtimePatrols.set(p.id, {
         ...p,
         curX: p.x + 0.5,
@@ -296,7 +298,11 @@ export function createOverworld(spriteBank) {
       const d = Math.hypot(npc.x + 0.5 - px, npc.y + 0.5 - py);
       if (d < bestDist) {
         bestDist = d;
-        best = { kind: 'npc', data: npc, label: `Talk to ${npc.name}` };
+        best = {
+          kind: npc.shopId ? 'shop' : 'npc',
+          data: npc,
+          label: npc.shopId ? `Open ${npc.name}’s Shop` : `Talk to ${npc.name}`,
+        };
       }
     }
     for (const cr of zone.crystals) {
@@ -317,7 +323,7 @@ export function createOverworld(spriteBank) {
     for (const p of runtimePatrols.values()) {
       const d = Math.hypot(p.curX - px, p.curY - py);
       if (p.isBoss && d < 2.2) {
-        best = { kind: 'boss', data: p, label: 'Challenge Chronos-Seraph' };
+        best = { kind: 'boss', data: p, label: `Challenge ${p.bossName || 'Boss'}` };
         bestDist = 0;
       } else if (!p.isBoss && d < 1.85 && d < bestDist) {
         bestDist = d;
@@ -368,10 +374,14 @@ export function createOverworld(spriteBank) {
     const tileX = Math.floor(gameState.playerX);
     const tileY = Math.floor(gameState.playerY);
     for (const portal of zone.portals) {
+      if (portal.requiresFlag && !gameState.flags?.[portal.requiresFlag]) continue;
       if (portal.x === tileX && portal.y === tileY) {
         gameState.zoneId = portal.toZone;
         gameState.playerX = portal.toX + 0.5;
         gameState.playerY = portal.toY + 0.5;
+        if (!gameState.discoveredZones.includes(portal.toZone)) {
+          gameState.discoveredZones.push(portal.toZone);
+        }
         initZone(gameState);
         callbacks.onZoneChange?.(ZONES[gameState.zoneId]);
         return;
@@ -410,7 +420,9 @@ export function createOverworld(spriteBank) {
     callbacks.onPrompt?.(near);
 
     if (input.interactPressed && near) {
-      if (near.kind === 'npc') {
+      if (near.kind === 'shop') {
+        callbacks.onShop?.(near.data);
+      } else if (near.kind === 'npc') {
         callbacks.onDialogue?.(near.data);
       } else if (near.kind === 'crystal') {
         callbacks.onCrystal?.(near.data);
@@ -480,7 +492,16 @@ export function createOverworld(spriteBank) {
         y: (npc.y + 0.75) * TILE,
         draw: () => {
           spriteBank.drawNpc(ctx, npc, (npc.x + 0.5) * TILE, (npc.y + 0.78) * TILE, zoneTime);
-          drawNameTag(ctx, (npc.x + 0.5) * TILE, (npc.y + 0.78) * TILE - 84, npc.name, '#ffe59e');
+          const tagLabel = npc.shopId ? `${npc.name} · SHOP` : npc.name;
+          const tagColor = npc.shopId ? '#5ce896' : '#ffe59e';
+          drawNameTag(ctx, (npc.x + 0.5) * TILE, (npc.y + 0.78) * TILE - 84, tagLabel, tagColor);
+          if (npc.questId && gameState.quests?.[npc.questId] !== 'completed' && gameState.quests?.[npc.questId] !== 'locked') {
+            const qBob = Math.sin(zoneTime * 4.5) * 3;
+            ctx.font = '800 18px "Cinzel", serif';
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#ffe066';
+            ctx.fillText('!', (npc.x + 0.5) * TILE, (npc.y + 0.78) * TILE - 102 + qBob);
+          }
         },
       });
     }
@@ -489,9 +510,17 @@ export function createOverworld(spriteBank) {
       drawList.push({
         y: p.curY * TILE,
         draw: () => {
+          if (p.isSuperboss) {
+            const pulse = 0.35 + Math.sin(zoneTime * 4) * 0.2;
+            ctx.strokeStyle = `rgba(255, 92, 114, ${pulse})`;
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.ellipse(p.curX * TILE, p.curY * TILE + 8, 46, 14, 0, 0, Math.PI * 2);
+            ctx.stroke();
+          }
           spriteBank.drawEnemy(ctx, p.kind, p.curX * TILE, p.curY * TILE + 12, {
             time: zoneTime,
-            scale: p.isBoss ? 0.85 : 0.62,
+            scale: p.isBoss ? 0.78 : 0.62,
           });
           if (p.alertTimer > 0) {
             ctx.font = '800 20px "Cinzel", serif';
@@ -500,7 +529,13 @@ export function createOverworld(spriteBank) {
             ctx.fillText('!', p.curX * TILE, p.curY * TILE - 48);
           }
           if (p.isBoss) {
-            drawNameTag(ctx, p.curX * TILE, p.curY * TILE - 156, 'CHRONOS-SERAPH', '#ff8a9b');
+            drawNameTag(
+              ctx,
+              p.curX * TILE,
+              p.curY * TILE - 150,
+              p.bossName || 'BOSS',
+              p.isSuperboss ? '#ff6961' : '#ff9ebb',
+            );
           }
         },
       });
@@ -545,8 +580,20 @@ export function createOverworld(spriteBank) {
 
     ctx.restore();
 
-    // 4. Drifting starlight motes
-    ctx.fillStyle = zone.id === 'sanctum' ? 'rgba(100, 240, 255, 0.45)' : 'rgba(255, 232, 168, 0.42)';
+    // 4. World of Shattered Hours atmospheric crimson tint (FF6 World of Ruin!)
+    if (gameState.flags?.worldRuined) {
+      ctx.fillStyle = 'rgba(130, 26, 48, 0.14)';
+      ctx.fillRect(0, 0, width, height);
+    }
+
+    // 5. Drifting starlight / blossom / ruin ash motes
+    ctx.fillStyle = gameState.flags?.worldRuined
+      ? 'rgba(255, 118, 128, 0.52)'
+      : zone.id === 'blossom'
+        ? 'rgba(255, 182, 206, 0.6)'
+        : zone.id === 'glacier' || zone.id === 'sanctum'
+          ? 'rgba(100, 240, 255, 0.48)'
+          : 'rgba(255, 232, 168, 0.42)';
     for (const m of motes) {
       const mx = (m.x + zoneTime * m.speed) % (width + 40) - 20;
       const my = (m.y + Math.sin(zoneTime * 1.4 + m.phase) * 20 + height) % height;

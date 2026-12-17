@@ -1,40 +1,59 @@
-// Main Application Shell — Realmwalker: City of Tides (Classic JRPG Edition)
-// Connects Title Screen, Top-Down Overworld, Portrait Dialogue, Side-View ATB/Overdrive/Persona Battle,
-// Party Camp Menu (Relics / Items / Bestiary), Procedural Web Audio, and localStorage Save/Load.
+// Main Application Shell — Realmwalker: City of Tides (Shattered Epochs · 20-Hour FF6 x Chrono Trigger Campaign)
+// Connects Title Screen, 9-Zone Overworld, Interactive Choice Cutscenes, Regional Shops,
+// Party/Equipment/Chronicle/Quests/Epoch-Map Menu, Multi-Slot Save/Load + Export/Import JSON, and Battle Stage.
 
 import {
+  ARMORS,
   ASSETS,
   ELEMENTS,
-  ENEMY_TEMPLATES,
   ITEMS,
   OVERDRIVE_CATEGORIES,
-  RELICS,
   SKILLS,
-  ZONES,
+  WEAPONS,
 } from './data.js';
+import { ENDINGS, STORY_SCENES, ZONES } from './story.js';
 import {
+  acceptQuest,
   applyBattleRewards,
+  applyStoryChoice,
+  buyShopItem,
+  canUnlockTrueEnding,
   computeMemberStats,
   createBattleState,
   createInitialGameState,
-  deserializeSave,
+  deleteSlot,
+  equipArmor,
   equipRelic,
+  equipWeapon,
+  evaluateQuests,
   executeAllOutAttack,
   executeAllyAction,
   executeBatonPass,
   executeEnemyTurn,
+  exportSaveJson,
+  formatPlaytime,
   getAvailableCombos,
+  getCurrentChapter,
   getEffectiveSpCost,
   getOverdriveZone,
-  serializeSave,
+  importSaveJson,
+  listSlotSummaries,
+  loadFromSlot,
+  resolveEnding,
+  saveToSlot,
+  sellEquipment,
   stepAtb,
+  triggerCataclysm,
 } from './rules.js';
 import { createRpgAudio } from './audio.js';
 import { createSpriteBank } from './sprites.js';
 import { createOverworld } from './overworld.js';
 import { createBattleStage } from './battle.js';
-
-const SAVE_KEY = 'realmwalker_jrpg_save_v1';
+import {
+  renderPartyMenuContent,
+  renderSaveSlotsHtml,
+  renderShopModalContent,
+} from './ui.js';
 
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
@@ -47,31 +66,34 @@ const battleStage = createBattleStage(sprites);
 let gameState = createInitialGameState();
 let battle = null;
 let activePatrol = null;
-let battleSubmenu = null; // null | 'skills' | 'combos' | 'items' | 'baton'
-let pendingAction = null; // when choosing target enemy or ally
+let battleSubmenu = null;
+let pendingAction = null;
 let selectedTargetId = null;
 let enemyActLock = 0;
 let bannerTimer = 0;
 let toastTimer = 0;
+let actBannerTimer = 0;
+let playtimeHudAccum = 0;
+
 let dialogueQueue = [];
 let dialogueIndex = 0;
+let dialogueCallback = null;
+let activeShopId = 'harbor_forge';
+let shopTab = 'weapons';
 let menuTab = 'party';
-let battleRewardsSnapshot = null;
+let saveModalReturnState = 'overworld';
 let meterUiAccum = 0;
 const lastMeterCache = new Map();
 
-// Shell state machine mirrored to document.body.dataset.state & data-mode
 // state: 'title' | 'playing' | 'paused' | 'gameover'
-// mode: 'overworld' | 'dialogue' | 'battle' | 'menu'
+// mode: 'overworld' | 'dialogue' | 'battle' | 'menu' | 'shop' | 'saves'
 let appState = 'title';
 let playMode = 'overworld';
 
-// Unified Input Hub
 const keys = new Set();
 const touchHeld = { up: false, down: false, left: false, right: false };
 let interactJustPressed = false;
 
-// Title screen ambient starlight motes
 const titleStars = Array.from({ length: 42 }, (_, i) => ({
   x: (i * 197) % 1440,
   y: (i * 113) % 900,
@@ -80,29 +102,35 @@ const titleStars = Array.from({ length: 42 }, (_, i) => ({
   speed: 8 + (i % 4) * 5,
 }));
 
-// DOM References
 const $ = (id) => document.getElementById(id);
 
 const els = {
   startBtn: $('startBtn'),
   continueBtn: $('continueBtn'),
+  titleSlotsBtn: $('titleSlotsBtn'),
   hudZoneName: $('hudZoneName'),
   hudZoneKicker: $('hudZoneKicker'),
   hudObjective: $('hudObjective'),
+  hudPlaytime: $('hudPlaytime'),
   hudPartyStrip: $('hudPartyStrip'),
   interactPrompt: $('interactPrompt'),
   interactLabel: $('interactLabel'),
   toastBanner: $('toastBanner'),
+  actBanner: $('actBanner'),
+  actBannerKicker: $('actBannerKicker'),
+  actBannerTitle: $('actBannerTitle'),
   btnMenu: $('btnMenu'),
+  btnSaves: $('btnSaves'),
   btnMute: $('btnMute'),
   btnPause: $('btnPause'),
   muteLabel: $('muteLabel'),
-  // Dialogue
+  // Dialogue & Choices
   dialogueBox: $('dialogueBox'),
   dialoguePortraitWrap: $('dialoguePortraitWrap'),
   dialoguePortrait: $('dialoguePortrait'),
   dialogueSpeaker: $('dialogueSpeaker'),
   dialogueText: $('dialogueText'),
+  dialogueChoices: $('dialogueChoices'),
   dialogueNextBtn: $('dialogueNextBtn'),
   // Battle
   battleHud: $('battleHud'),
@@ -124,21 +152,41 @@ const els = {
   battleVictoryBtn: $('battleVictoryBtn'),
   btnBattleMute: $('btnBattleMute'),
   btnBattlePause: $('btnBattlePause'),
-  // Menu Modal
+  // Party Menu Modal
   partyMenuModal: $('partyMenuModal'),
   menuTabs: $('menuTabs'),
   menuBody: $('menuBody'),
   menuGil: $('menuGil'),
   menuSaveBtn: $('menuSaveBtn'),
   menuCloseBtn: $('menuCloseBtn'),
+  // Shop Modal
+  shopModal: $('shopModal'),
+  shopTitle: $('shopTitle'),
+  shopKeeper: $('shopKeeper'),
+  shopPortrait: $('shopPortrait'),
+  shopGreeting: $('shopGreeting'),
+  shopGil: $('shopGil'),
+  shopTabs: $('shopTabs'),
+  shopBody: $('shopBody'),
+  shopCloseBtn: $('shopCloseBtn'),
+  // Multi-Slot Save/Load + Export/Import Modal
+  saveSlotsModal: $('saveSlotsModal'),
+  saveSlotsBody: $('saveSlotsBody'),
+  saveSlotsCloseBtn: $('saveSlotsCloseBtn'),
+  exportSaveBtn: $('exportSaveBtn'),
+  importFileInput: $('importFileInput'),
+  importJsonArea: $('importJsonArea'),
+  importJsonBtn: $('importJsonBtn'),
+  importStatusMsg: $('importStatusMsg'),
   // Pause Modal
   pauseModal: $('pauseModal'),
   pauseResumeBtn: $('pauseResumeBtn'),
   pauseMenuBtn: $('pauseMenuBtn'),
   pauseSaveBtn: $('pauseSaveBtn'),
   pauseTitleBtn: $('pauseTitleBtn'),
-  // Outcome Modal
+  // Outcome / Branching Ending Modal
   outcomeModal: $('outcomeModal'),
+  outcomeBadge: $('outcomeBadge'),
   outcomeTitle: $('outcomeTitle'),
   outcomeCopy: $('outcomeCopy'),
   outcomeStats: $('outcomeStats'),
@@ -155,10 +203,12 @@ function setShellState(nextState, nextMode = playMode) {
   els.dialogueBox.classList.toggle('hidden', !(appState === 'playing' && playMode === 'dialogue'));
   els.battleHud.classList.toggle('hidden', !(appState === 'playing' && playMode === 'battle'));
   els.partyMenuModal.classList.toggle('hidden', !(appState === 'playing' && playMode === 'menu'));
+  els.shopModal.classList.toggle('hidden', !(appState === 'playing' && playMode === 'shop'));
+  els.saveSlotsModal.classList.toggle('hidden', playMode !== 'saves');
   els.pauseModal.classList.toggle('hidden', appState !== 'paused');
   els.outcomeModal.classList.toggle('hidden', appState !== 'gameover');
 
-  if (appState === 'playing') {
+  if (appState === 'playing' && playMode === 'overworld') {
     if (document.activeElement && document.activeElement !== document.body) {
       document.activeElement.blur();
     }
@@ -166,10 +216,17 @@ function setShellState(nextState, nextMode = playMode) {
   }
 }
 
-function showToast(text, duration = 2.6) {
+function showToast(text, duration = 3.0) {
   els.toastBanner.textContent = text;
   els.toastBanner.classList.add('show');
   toastTimer = duration;
+}
+
+function showActBanner(kicker, title, duration = 3.6) {
+  els.actBannerKicker.textContent = kicker;
+  els.actBannerTitle.textContent = title;
+  els.actBanner.classList.add('show');
+  actBannerTimer = duration;
 }
 
 function showBattleBanner(text, style = 'onemore') {
@@ -179,49 +236,35 @@ function showBattleBanner(text, style = 'onemore') {
   bannerTimer = style === 'allout' || style === 'boss' ? 1.55 : 1.1;
 }
 
-function hasSavedGame() {
-  try {
-    return Boolean(deserializeSave(localStorage.getItem(SAVE_KEY)));
-  } catch {
-    return false;
-  }
+function getAnySavedSlot() {
+  const slots = listSlotSummaries(localStorage).filter((s) => !s.empty);
+  if (!slots.length) return null;
+  slots.sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
+  return slots[0];
 }
 
-function saveToStorage() {
-  try {
-    localStorage.setItem(SAVE_KEY, serializeSave(gameState));
-    els.continueBtn.classList.remove('hidden');
-    audio.sfx.confirm();
-    showToast('Progress saved to Astral Journal.');
-  } catch {
-    showToast('Unable to access local save storage.');
-  }
+function refreshTitleButtons() {
+  const latest = getAnySavedSlot();
+  els.continueBtn.classList.toggle('hidden', !latest);
 }
 
-function loadFromStorage() {
+function performAutosave() {
   try {
-    const loaded = deserializeSave(localStorage.getItem(SAVE_KEY));
-    if (!loaded) return false;
-    gameState = loaded;
-    return true;
+    saveToSlot(localStorage, 'autosave', gameState);
+    refreshTitleButtons();
   } catch {
-    return false;
+    // ignore storage quota failure quietly
   }
 }
 
 function updateObjectiveUi() {
-  const zone = ZONES[gameState.zoneId];
+  const zone = ZONES[gameState.zoneId] || ZONES.harbor;
+  const ch = getCurrentChapter(gameState);
   els.hudZoneName.textContent = zone.name;
-  els.hudZoneKicker.textContent = zone.kicker;
-
-  if (gameState.flags.bossDefeated) {
-    els.hudObjective.textContent = 'Objective: Astral Clock Restored · Explore freely';
-  } else if (gameState.zoneId === 'harbor') {
-    els.hudObjective.textContent = 'Objective: Cross East bridge to Sunken Clockwork Viaduct';
-  } else if (gameState.zoneId === 'viaduct') {
-    els.hudObjective.textContent = 'Objective: Push North to the Astral Pendulum Sanctum';
-  } else {
-    els.hudObjective.textContent = 'Objective: Confront Chronos-Seraph at the Sanctum Altar';
+  els.hudZoneKicker.textContent = `${ch.actTitle} · ${zone.era}`;
+  els.hudObjective.textContent = ch.objective;
+  if (els.hudPlaytime) {
+    els.hudPlaytime.textContent = `${formatPlaytime(gameState.playtimeSec)} · ${gameState.gil} G`;
   }
 }
 
@@ -250,6 +293,24 @@ function renderOverworldPartyStrip() {
     .join('');
 }
 
+function enterZone(zoneId, spawnX = null, spawnY = null, silent = false) {
+  const zone = ZONES[zoneId];
+  if (!zone) return;
+  gameState.zoneId = zoneId;
+  gameState.playerX = (spawnX ?? zone.spawn.x) + 0.5;
+  gameState.playerY = (spawnY ?? zone.spawn.y) + 0.5;
+  if (!gameState.discoveredZones.includes(zoneId)) {
+    gameState.discoveredZones.push(zoneId);
+  }
+  overworld.initZone(gameState);
+  updateObjectiveUi();
+  renderOverworldPartyStrip();
+  audio.startTrack(gameState.flags?.worldRuined && zone.music === 'town' ? 'ruin' : zone.music);
+  if (!silent) {
+    showToast(`Entered ${zone.name} (${zone.era})`);
+  }
+}
+
 function startNewGame(fromGesture = true, silent = false) {
   if (fromGesture) audio.unlock();
   if (fromGesture) audio.sfx.confirm();
@@ -262,31 +323,44 @@ function startNewGame(fromGesture = true, silent = false) {
   setShellState('playing', 'overworld');
   audio.startTrack(ZONES[gameState.zoneId].music);
   if (!silent) {
-    showToast('Welcome to Tidebreak Harbor! Talk to Archivist Maren or head East.');
+    showActBanner('ACT I · HARBOR OF STILL WATERS', 'Chapter 1: The Frozen Twilight', 3.4);
   }
 }
 
-function continueSavedGame() {
-  audio.unlock();
-  if (!loadFromStorage()) {
-    startNewGame();
-    return;
-  }
-  audio.sfx.confirm();
+function loadStateIntoGame(loadedState, label = 'Save') {
+  gameState = loadedState;
   battle = null;
   activePatrol = null;
   overworld.initZone(gameState);
   updateObjectiveUi();
   renderOverworldPartyStrip();
   setShellState('playing', 'overworld');
-  audio.startTrack(ZONES[gameState.zoneId].music);
-  showToast(`Loaded save in ${ZONES[gameState.zoneId].name}.`);
+  const zone = ZONES[gameState.zoneId] || ZONES.harbor;
+  audio.startTrack(gameState.flags?.worldRuined && zone.music === 'town' ? 'ruin' : zone.music);
+  showToast(`Loaded ${label} — ${zone.name}.`);
 }
 
-// ===================== DIALOGUE SYSTEM =====================
-function openDialogue(lines) {
-  dialogueQueue = lines;
+function continueLatestSave() {
+  audio.unlock();
+  const latest = getAnySavedSlot();
+  if (!latest) {
+    startNewGame();
+    return;
+  }
+  const loaded = loadFromSlot(localStorage, latest.slotId);
+  if (!loaded) {
+    startNewGame();
+    return;
+  }
+  audio.sfx.confirm();
+  loadStateIntoGame(loaded, latest.label);
+}
+
+// ===================== DIALOGUE & INTERACTIVE CHOICE SYSTEM =====================
+function openDialogue(lines, onFinish = null) {
+  dialogueQueue = lines.map((l) => ({ ...l }));
   dialogueIndex = 0;
+  dialogueCallback = onFinish;
   setShellState('playing', 'dialogue');
   renderDialogueStep();
 }
@@ -294,9 +368,14 @@ function openDialogue(lines) {
 function renderDialogueStep() {
   const line = dialogueQueue[dialogueIndex];
   if (!line) {
+    const cb = dialogueCallback;
+    dialogueQueue = [];
+    dialogueCallback = null;
     setShellState('playing', 'overworld');
+    if (cb) cb();
     return;
   }
+
   els.dialogueSpeaker.textContent = line.speaker;
   els.dialogueText.textContent = line.text;
   const portraitUrl = line.portrait ? ASSETS.portraits[line.portrait] : null;
@@ -307,18 +386,144 @@ function renderDialogueStep() {
   } else {
     els.dialoguePortraitWrap.classList.add('hidden');
   }
-  els.dialogueNextBtn.textContent =
-    dialogueIndex < dialogueQueue.length - 1 ? 'Next [Space]' : 'Close [Space]';
+
+  if (line.choices && line.choices.length) {
+    const trueReady = canUnlockTrueEnding(gameState);
+    els.dialogueNextBtn.classList.add('hidden');
+    els.dialogueChoices.classList.remove('hidden');
+    els.dialogueChoices.innerHTML = line.choices
+      .map((c, i) => {
+        const locked = c.id === 'end_true' && !trueReady;
+        return `
+          <button
+            type="button"
+            class="choice-btn"
+            data-choice-idx="${i}"
+            ${locked ? 'disabled' : ''}
+          >
+            ${c.label}${locked ? ' (Locked — Need Synthesis ≥2 or 2 Quests + Superboss)' : ''}
+          </button>
+        `;
+      })
+      .join('');
+  } else {
+    els.dialogueChoices.classList.add('hidden');
+    els.dialogueChoices.innerHTML = '';
+    els.dialogueNextBtn.classList.remove('hidden');
+    els.dialogueNextBtn.textContent =
+      dialogueIndex < dialogueQueue.length - 1 ? 'Next [Space]' : 'Continue [Space]';
+  }
 }
 
 function advanceDialogue() {
+  const cur = dialogueQueue[dialogueIndex];
+  if (cur && cur.choices && cur.choices.length) return;
   audio.sfx.cursor();
   dialogueIndex += 1;
   if (dialogueIndex >= dialogueQueue.length) {
+    const cb = dialogueCallback;
     dialogueQueue = [];
+    dialogueCallback = null;
     setShellState('playing', 'overworld');
+    if (cb) cb();
   } else {
     renderDialogueStep();
+  }
+}
+
+function handleDialogueChoice(idx) {
+  const line = dialogueQueue[dialogueIndex];
+  if (!line || !line.choices) return;
+  const choice = line.choices[idx];
+  if (!choice) return;
+
+  audio.sfx.confirm();
+  const res = applyStoryChoice(gameState, line.choiceId || 'decision', choice);
+
+  // Special hook: Final Verdict triggers one of the 3 Branching Endings!
+  if (line.choiceId === 'final_verdict') {
+    const ending = resolveEnding(gameState, choice.id);
+    performAutosave();
+    dialogueQueue = [];
+    dialogueCallback = null;
+    openOutcomeModal('ending', ending);
+    return;
+  }
+
+  // Insert reaction line so player sees immediate narrative consequence
+  if (res.resultText) {
+    dialogueQueue.splice(dialogueIndex + 1, 0, {
+      speaker: 'Chronicle Recorded',
+      portrait: 'ren',
+      text: res.resultText,
+    });
+  }
+  updateObjectiveUi();
+  performAutosave();
+  dialogueIndex += 1;
+  renderDialogueStep();
+}
+
+// ===================== SHOP CONTROLLER =====================
+function openShop(shopId) {
+  activeShopId = shopId || 'harbor_forge';
+  shopTab = 'weapons';
+  audio.sfx.confirm();
+  setShellState('playing', 'shop');
+  renderShopUi();
+}
+
+function renderShopUi() {
+  const vm = renderShopModalContent(gameState, activeShopId, shopTab);
+  els.shopTitle.textContent = vm.title;
+  els.shopKeeper.textContent = vm.keeper;
+  els.shopPortrait.src = vm.portrait;
+  els.shopPortrait.alt = vm.keeper;
+  els.shopGreeting.textContent = vm.greeting;
+  els.shopGil.textContent = `${gameState.gil} G`;
+  els.shopTabs.querySelectorAll('button').forEach((b) => {
+    b.classList.toggle('active', b.dataset.shopTab === shopTab);
+  });
+  els.shopBody.innerHTML = vm.bodyHtml;
+}
+
+function closeShop() {
+  audio.sfx.cancel();
+  updateObjectiveUi();
+  setShellState('playing', 'overworld');
+}
+
+// ===================== MULTI-SLOT SAVE / LOAD MODAL =====================
+function openSaveSlotsModal(returnTo = 'overworld') {
+  saveModalReturnState = returnTo;
+  audio.sfx.confirm();
+  els.importStatusMsg.textContent = '';
+  if (appState === 'title') {
+    playMode = 'saves';
+    document.body.dataset.mode = 'saves';
+    els.saveSlotsModal.classList.remove('hidden');
+  } else {
+    setShellState('playing', 'saves');
+  }
+  renderSaveSlotsUi();
+}
+
+function renderSaveSlotsUi() {
+  const allowSaving = saveModalReturnState !== 'title';
+  els.saveSlotsBody.innerHTML = renderSaveSlotsHtml(localStorage, allowSaving);
+  els.exportSaveBtn.classList.toggle('hidden', !allowSaving);
+}
+
+function closeSaveSlotsModal() {
+  audio.sfx.cancel();
+  if (saveModalReturnState === 'title') {
+    els.saveSlotsModal.classList.add('hidden');
+    setShellState('title', 'overworld');
+  } else if (saveModalReturnState === 'menu') {
+    setShellState('playing', 'menu');
+    renderPartyMenu();
+  } else {
+    setShellState('playing', 'overworld');
   }
 }
 
@@ -326,7 +531,6 @@ function advanceDialogue() {
 function startBattle(patrol, preemptive = false, fromGesture = true) {
   if (fromGesture) audio.unlock();
   if (fromGesture) audio.sfx.encounter();
-  // Clear any lingering overworld toast
   toastTimer = 0;
   els.toastBanner.classList.remove('show');
   lastMeterCache.clear();
@@ -336,18 +540,19 @@ function startBattle(patrol, preemptive = false, fromGesture = true) {
   battle = createBattleState(gameState, patrol.encounterId, { preemptive });
   battleSubmenu = null;
   pendingAction = null;
-  battleRewardsSnapshot = null;
   enemyActLock = 0.5;
   selectedTargetId = battle.enemies[0]?.uid || null;
 
   els.battleVictoryCard.classList.add('hidden');
   setShellState('playing', 'battle');
-  audio.startTrack(battle.isBoss ? 'boss' : 'battle');
+  audio.startTrack(battle.isSuperboss ? 'superboss' : battle.isBoss ? 'boss' : 'battle');
 
   if (preemptive) {
     showBattleBanner('PREEMPTIVE AMBUSH!', 'onemore');
+  } else if (battle.isSuperboss) {
+    showBattleBanner(battle.title.toUpperCase(), 'boss');
   } else if (battle.isBoss) {
-    showBattleBanner('BOSS · CHRONOS-SERAPH', 'boss');
+    showBattleBanner(`BOSS · ${battle.title.toUpperCase()}`, 'boss');
   }
   buildBattlePartyCards();
   refreshBattleUi();
@@ -395,8 +600,6 @@ function setCached(key, val, apply) {
 
 function updateBattleFastMeters() {
   if (!battle) return;
-
-  // Chained Echoes Overdrive Gauge needle via dirty-checked update
   const pct = Math.round(Math.max(0, Math.min(100, battle.overdrive)));
   setCached('odPct', pct, (v) => {
     els.odNeedle.style.left = `${v}%`;
@@ -476,13 +679,18 @@ function ensureValidEnemyTarget() {
   return selectedTargetId;
 }
 
+function getTargetName(uid) {
+  if (!battle) return '—';
+  const e = battle.enemies.find((x) => x.uid === uid && x.alive);
+  return e ? e.name : 'All Foes';
+}
+
 function refreshBattleUi() {
   if (!battle) return;
   updateBattleFastMeters();
   ensureValidEnemyTarget();
 
-  const lastLog = battle.log[battle.log.length - 1] || '';
-  els.battleLogLine.textContent = lastLog;
+  els.battleLogLine.textContent = battle.log[battle.log.length - 1] || '';
 
   if (battle.outcome === 'victory') {
     els.battleCommandDeck.classList.add('hidden');
@@ -490,7 +698,6 @@ function refreshBattleUi() {
     return;
   }
 
-  // Persona ALL-OUT ATTACK! prompt takes priority
   if (battle.allOutReady) {
     els.battleAllOutBar.classList.remove('hidden');
     els.battleCommandDeck.classList.add('hidden');
@@ -517,14 +724,14 @@ function refreshBattleUi() {
     <div class="deck-actor-left">
       <img class="deck-portrait" src="${actor.portrait}" alt="${actor.name}" referrerpolicy="no-referrer" />
       <div>
-        <div class="deck-actor-name">${actor.name}'s Turn</div>
+        <div class="deck-actor-name">${actor.name}’s Turn</div>
         ${momentumTag}
       </div>
     </div>
     <div class="deck-target-hint">Target: <strong>${getTargetName(selectedTargetId)}</strong></div>
   `;
 
-  const combos = getAvailableCombos(battle, actor.id);
+  const combos = getAvailableCombos(battle, actor.id, gameState);
   const anyComboReady = combos.some((c) => c.ready);
   const canBaton =
     battle.oneMoreChain > 0 &&
@@ -533,7 +740,7 @@ function refreshBattleUi() {
   els.battlePrimaryBtns.innerHTML = `
     <button type="button" class="cmd-btn primary-cmd" data-cmd="attack">Attack</button>
     <button type="button" class="cmd-btn ${battleSubmenu === 'skills' ? 'active' : ''}" data-cmd="skills">Skills</button>
-    <button type="button" class="cmd-btn ${battleSubmenu === 'combos' ? 'active' : ''} ${anyComboReady ? 'ready-glow' : ''}" data-cmd="combos">Dual Tech</button>
+    <button type="button" class="cmd-btn ${battleSubmenu === 'combos' ? 'active' : ''} ${anyComboReady ? 'ready-glow' : ''}" data-cmd="combos">Combo Tech</button>
     <button type="button" class="cmd-btn ${battleSubmenu === 'items' ? 'active' : ''}" data-cmd="items">Items</button>
     <button type="button" class="cmd-btn" data-cmd="defend">Guard</button>
     <button type="button" class="cmd-btn" data-cmd="scan">Scan</button>
@@ -543,25 +750,16 @@ function refreshBattleUi() {
   renderBattleSubpanel(actor, combos);
 }
 
-function getTargetName(uid) {
-  if (!battle) return '—';
-  const e = battle.enemies.find((x) => x.uid === uid && x.alive);
-  return e ? e.name : 'All Foes';
-}
-
 function renderBattleSubpanel(actor, combos) {
   if (!battleSubmenu && !pendingAction) {
     els.battleSubpanel.classList.add('hidden');
     els.battleSubpanel.innerHTML = '';
     return;
   }
-
   els.battleSubpanel.classList.remove('hidden');
 
   if (pendingAction && pendingAction.chooseAlly) {
-    const candidates = battle.allies.filter((a) =>
-      pendingAction.deadOnly ? !a.alive : a.alive,
-    );
+    const candidates = battle.allies.filter((a) => (pendingAction.deadOnly ? !a.alive : a.alive));
     els.battleSubpanel.innerHTML = `
       <div class="subpanel-head">
         <span>Select Ally Target for ${pendingAction.label}</span>
@@ -587,7 +785,7 @@ function renderBattleSubpanel(actor, combos) {
     const list = actor.skills.map((id) => SKILLS[id]).filter(Boolean);
     els.battleSubpanel.innerHTML = `
       <div class="subpanel-head">
-        <span>${actor.name}'s Skills</span>
+        <span>${actor.name}’s Skills</span>
         <button type="button" class="sub-back" data-sub-close="1">Back</button>
       </div>
       <div class="subpanel-grid">
@@ -738,7 +936,6 @@ function handleBattleOutcomeIfAny(outcome) {
     audio.stopBgm();
     audio.sfx.victory();
     const rewards = applyBattleRewards(gameState, battle);
-    battleRewardsSnapshot = rewards;
     if (activePatrol) {
       if (!gameState.defeatedPatrols.includes(activePatrol.id)) {
         gameState.defeatedPatrols.push(activePatrol.id);
@@ -746,15 +943,26 @@ function handleBattleOutcomeIfAny(outcome) {
       overworld.removePatrol(activePatrol.id);
     }
 
+    const newlyCompletedQuests = evaluateQuests(gameState);
+    performAutosave();
+
     const lvlHtml = rewards.levelUps.length
       ? `<div class="vic-lvls">${rewards.levelUps.map((u) => `${u.name} reached LV ${u.level}!`).join(' · ')}</div>`
+      : '';
+    const skillHtml = rewards.learnedSkills.length
+      ? `<div class="vic-lvls">Mastery Unlocked: ${rewards.learnedSkills.map((s) => `${s.memberName} learned ${s.skillName}`).join(' · ')}</div>`
+      : '';
+    const questHtml = newlyCompletedQuests.length
+      ? `<div class="vic-note">Side-Quest Complete: ${newlyCompletedQuests.map((q) => q.title).join(', ')}!</div>`
       : '';
 
     els.battleVictoryBody.innerHTML = `
       <div class="vic-row"><span>EXP Gained</span><strong class="mono">+${rewards.totalExp}</strong></div>
       <div class="vic-row"><span>Gil Earned</span><strong class="mono">+${rewards.totalGil} G</strong></div>
-      <div class="vic-note">Party HP &amp; SP fully restored (Chained Echoes Recovery).</div>
+      <div class="vic-note">Party HP &amp; SP restored · Autosaved.</div>
       ${lvlHtml}
+      ${skillHtml}
+      ${questHtml}
     `;
     els.battleVictoryCard.classList.remove('hidden');
   } else if (outcome === 'defeat') {
@@ -768,25 +976,45 @@ function handleBattleOutcomeIfAny(outcome) {
 
 function finishVictoryCard() {
   audio.sfx.confirm();
-  const wasBoss = battle?.isBoss;
+  const patrolRef = activePatrol;
+  const encId = battle?.encounterId;
   els.battleVictoryCard.classList.add('hidden');
   battle = null;
   activePatrol = null;
   updateObjectiveUi();
   renderOverworldPartyStrip();
 
-  if (wasBoss) {
-    openOutcomeModal('victory');
+  // Trigger Act III -> Act IV FF6 World of Ruin Cataclysm!
+  if (encId === 'boss_chronos' && !gameState.flags.worldRuined) {
+    openDialogue(STORY_SCENES.act3_cataclysm_unwinding, () => {
+      triggerCataclysm(gameState);
+      overworld.initZone(gameState);
+      updateObjectiveUi();
+      performAutosave();
+      audio.startTrack('ruin');
+      showActBanner('ACT IV · WORLD OF SHATTERED HOURS', 'All 9 Zones & Secret Rifts Opened!', 4.2);
+    });
+    return;
+  }
+
+  // Trigger Act II 400 A.T. Choice Cutscene after defeating Inquisitor Vael
+  if (patrolRef?.afterScene && STORY_SCENES[patrolRef.afterScene]) {
+    openDialogue(STORY_SCENES[patrolRef.afterScene], () => {
+      updateObjectiveUi();
+      performAutosave();
+    });
     return;
   }
 
   setShellState('playing', 'overworld');
-  audio.startTrack(ZONES[gameState.zoneId].music);
+  const zone = ZONES[gameState.zoneId] || ZONES.harbor;
+  audio.startTrack(gameState.flags?.worldRuined && zone.music === 'town' ? 'ruin' : zone.music);
 }
 
 // ===================== PARTY CAMP MENU =====================
-function openPartyMenu() {
+function openPartyMenu(initialTab = null) {
   if (appState !== 'playing' || playMode === 'battle') return;
+  if (initialTab) menuTab = initialTab;
   audio.sfx.confirm();
   setShellState('playing', 'menu');
   renderPartyMenu();
@@ -795,163 +1023,50 @@ function openPartyMenu() {
 function closePartyMenu() {
   audio.sfx.cancel();
   renderOverworldPartyStrip();
+  updateObjectiveUi();
   setShellState('playing', 'overworld');
 }
 
 function renderPartyMenu() {
-  els.menuGil.textContent = `${gameState.gil} G`;
+  els.menuGil.textContent = `${gameState.gil} G · ${formatPlaytime(gameState.playtimeSec)}`;
   els.menuTabs.querySelectorAll('button').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.tab === menuTab);
   });
-
-  if (menuTab === 'party') {
-    els.menuBody.innerHTML = `
-      <div class="menu-party-grid">
-        ${gameState.party
-          .map((m) => {
-            const st = computeMemberStats(m);
-            const rel = m.relic ? RELICS[m.relic] : null;
-            return `
-            <div class="menu-member-card">
-              <div class="mm-top">
-                <img src="${m.portrait}" alt="${m.name}" referrerpolicy="no-referrer" />
-                <div>
-                  <h3>${m.name}</h3>
-                  <div class="mm-sub">${m.title} · ${m.arcana}</div>
-                  <div class="mm-lvl mono">LV ${m.level} · EXP ${m.exp}/${m.nextExp}</div>
-                </div>
-              </div>
-              <div class="mm-stats mono">
-                <div><span>HP</span><strong>${m.hp}/${st.maxHp}</strong></div>
-                <div><span>SP</span><strong>${m.sp}/${st.maxSp}</strong></div>
-                <div><span>ATK</span><strong>${st.atk}</strong></div>
-                <div><span>MAG</span><strong>${st.mag}</strong></div>
-                <div><span>DEF</span><strong>${st.def}</strong></div>
-                <div><span>SPD</span><strong>${st.spd}</strong></div>
-              </div>
-              <div class="mm-relic">Relic: <strong>${rel ? rel.name : 'None'}</strong></div>
-              <div class="mm-skills">
-                ${m.skills
-                  .map((sid) => {
-                    const sk = SKILLS[sid];
-                    return `<div><strong>${sk.name}</strong> <span class="mono">(${sk.sp} SP · ${ELEMENTS[sk.element].short})</span></div>`;
-                  })
-                  .join('')}
-              </div>
-            </div>
-          `;
-          })
-          .join('')}
-      </div>
-    `;
-  } else if (menuTab === 'relics') {
-    els.menuBody.innerHTML = `
-      <div class="relic-assign-list">
-        ${gameState.party
-          .map((m) => {
-            const opts = [
-              `<option value="">— Unequipped —</option>`,
-              ...gameState.unlockedRelics.map((rid) => {
-                const r = RELICS[rid];
-                return `<option value="${rid}" ${m.relic === rid ? 'selected' : ''}>${r.name} (${r.role})</option>`;
-              }),
-            ].join('');
-            const cur = m.relic ? RELICS[m.relic] : null;
-            return `
-            <div class="relic-row">
-              <div class="relic-hero">
-                <img src="${m.portrait}" alt="${m.name}" referrerpolicy="no-referrer" />
-                <div>
-                  <strong>${m.name}</strong>
-                  <div class="mm-sub">${cur ? cur.desc : 'Select an Astral Relic to attune.'}</div>
-                </div>
-              </div>
-              <select class="relic-select" data-equip-for="${m.id}" aria-label="Equip relic for ${m.name}">
-                ${opts}
-              </select>
-            </div>
-          `;
-          })
-          .join('')}
-      </div>
-    `;
-  } else if (menuTab === 'items') {
-    const owned = Object.values(ITEMS).filter((it) => (gameState.inventory[it.id] || 0) > 0);
-    els.menuBody.innerHTML = `
-      <div class="item-list">
-        ${
-          owned.length
-            ? owned
-                .map(
-                  (it) => `
-              <div class="item-row">
-                <div>
-                  <strong>${it.name}</strong>
-                  <div class="mm-sub">${it.desc}</div>
-                </div>
-                <span class="mono">x${gameState.inventory[it.id]}</span>
-              </div>
-            `,
-                )
-                .join('')
-            : `<div class="mm-sub">Satchel is empty.</div>`
-        }
-      </div>
-    `;
-  } else if (menuTab === 'bestiary') {
-    els.menuBody.innerHTML = `
-      <div class="item-list">
-        ${Object.values(ENEMY_TEMPLATES)
-          .map((e) => {
-            const known = gameState.knownWeaknesses[e.id] || [];
-            const weaks = e.weak
-              .map((w) => (known.includes(w) ? ELEMENTS[w].label : '?'))
-              .join(' / ');
-            return `
-            <div class="item-row">
-              <div>
-                <strong>${e.name}${e.isBoss ? ' (BOSS)' : ''}</strong>
-                <div class="mm-sub">HP ${e.maxHp} · Weaknesses: ${weaks}</div>
-              </div>
-              <span class="mono">${e.exp} EXP</span>
-            </div>
-          `;
-          })
-          .join('')}
-      </div>
-    `;
-  }
+  els.menuBody.innerHTML = renderPartyMenuContent(gameState, menuTab);
 }
 
-// ===================== OUTCOME (VICTORY / GAME OVER) =====================
-function openOutcomeModal(kind) {
+// ===================== OUTCOME / BRANCHING ENDINGS MODAL =====================
+function openOutcomeModal(kind, ending = null) {
   setShellState('gameover', 'overworld');
   const s = gameState.stats;
 
-  if (kind === 'victory') {
-    els.outcomeTitle.textContent = 'Astral Clock Restored';
-    els.outcomeCopy.textContent =
-      'Ren, Lyra, and Vance shattered Chronos-Seraph’s temporal stasis. Golden tides flow across Tidebreak Harbor once more.';
+  if (kind === 'ending' && ending) {
+    els.outcomeBadge.textContent = ending.badge;
+    els.outcomeBadge.classList.remove('hidden');
+    els.outcomeTitle.textContent = ending.title;
+    els.outcomeCopy.textContent = ending.copy;
+    const completedQuests = Object.values(gameState.quests || {}).filter((q) => q === 'completed').length;
     els.outcomeStats.innerHTML = `
+      <div class="stat-tile"><span>Playtime</span><strong class="mono">${formatPlaytime(gameState.playtimeSec)}</strong></div>
       <div class="stat-tile"><span>Battles Won</span><strong class="mono">${s.battlesWon}</strong></div>
-      <div class="stat-tile"><span>Weaknesses Hit</span><strong class="mono">${s.weaknessesHit}</strong></div>
-      <div class="stat-tile"><span>All-Out Attacks</span><strong class="mono">${s.allOutAttacks}</strong></div>
-      <div class="stat-tile"><span>Dual / Triple Techs</span><strong class="mono">${s.dualTechsUsed}</strong></div>
+      <div class="stat-tile"><span>Side-Quests</span><strong class="mono">${completedQuests} / 4</strong></div>
+      <div class="stat-tile"><span>Secret Superbosses</span><strong class="mono">${(gameState.superbossesDefeated || []).length} / 3</strong></div>
     `;
     els.outcomePrimaryBtn.textContent = 'New Adventure';
     els.outcomePrimaryBtn.dataset.action = 'new';
-    els.outcomeSecondaryBtn.textContent = 'Keep Exploring';
+    els.outcomeSecondaryBtn.textContent = 'Post-Game Free Explore';
     els.outcomeSecondaryBtn.dataset.action = 'explore';
     els.outcomeSecondaryBtn.classList.remove('hidden');
   } else {
+    els.outcomeBadge.classList.add('hidden');
     els.outcomeTitle.textContent = 'Party Fallen';
     els.outcomeCopy.textContent =
-      'The tides of time overwhelmed the party. Regroup and strike enemy weaknesses to turn the battle!';
+      'The tides of time overwhelmed the party. Upgrade weapons & armor at regional Forges and strike elemental weaknesses to turn the battle!';
     els.outcomeStats.innerHTML = `
       <div class="stat-tile"><span>Battles Won</span><strong class="mono">${s.battlesWon}</strong></div>
       <div class="stat-tile"><span>Weaknesses Hit</span><strong class="mono">${s.weaknessesHit}</strong></div>
       <div class="stat-tile"><span>Party Level</span><strong class="mono">LV ${gameState.party[0].level}</strong></div>
-      <div class="stat-tile"><span>Relics Found</span><strong class="mono">${gameState.unlockedRelics.length} / 6</strong></div>
+      <div class="stat-tile"><span>Playtime</span><strong class="mono">${formatPlaytime(gameState.playtimeSec)}</strong></div>
     `;
     els.outcomePrimaryBtn.textContent = 'Retry Battle';
     els.outcomePrimaryBtn.dataset.action = 'retry';
@@ -987,9 +1102,24 @@ function frame(ts) {
     toastTimer -= dt;
     if (toastTimer <= 0) els.toastBanner.classList.remove('show');
   }
+  if (actBannerTimer > 0) {
+    actBannerTimer -= dt;
+    if (actBannerTimer <= 0) els.actBanner.classList.remove('show');
+  }
   if (bannerTimer > 0) {
     bannerTimer -= dt;
     if (bannerTimer <= 0) els.battleBanner.classList.remove('show');
+  }
+
+  if (appState === 'playing') {
+    gameState.playtimeSec = (gameState.playtimeSec || 0) + dt;
+    playtimeHudAccum += dt;
+    if (playtimeHudAccum >= 1 && playMode === 'overworld') {
+      playtimeHudAccum = 0;
+      if (els.hudPlaytime) {
+        els.hudPlaytime.textContent = `${formatPlaytime(gameState.playtimeSec)} · ${gameState.gil} G`;
+      }
+    }
   }
 
   if (appState === 'title') {
@@ -1018,13 +1148,34 @@ function frame(ts) {
         onZoneChange(zone) {
           audio.sfx.confirm();
           updateObjectiveUi();
-          audio.startTrack(zone.music);
-          showToast(`Entered ${zone.name}`);
+          performAutosave();
+          audio.startTrack(gameState.flags?.worldRuined && zone.music === 'town' ? 'ruin' : zone.music);
+          showActBanner(zone.kicker, zone.name, 2.5);
+        },
+        onShop(npc) {
+          if (npc.questId && gameState.quests[npc.questId] === 'available') {
+            acceptQuest(gameState, npc.questId);
+            showToast('Side-Quest Accepted: The Machinist’s Forged Heart!', 3.2);
+          }
+          openShop(npc.shopId);
         },
         onDialogue(npc) {
           audio.sfx.confirm();
-          if (npc.id === 'maren') gameState.flags.talkedMaren = true;
-          openDialogue(npc.dialogue);
+          if (npc.questId && gameState.quests[npc.questId] === 'available') {
+            acceptQuest(gameState, npc.questId);
+          }
+          if (npc.sceneId && STORY_SCENES[npc.sceneId] && !gameState.flags[`seen_${npc.sceneId}`]) {
+            gameState.flags[`seen_${npc.sceneId}`] = true;
+            if (npc.id === 'maren') gameState.flags.talkedMaren = true;
+            openDialogue(STORY_SCENES[npc.sceneId], () => {
+              updateObjectiveUi();
+              performAutosave();
+            });
+          } else if (npc.repeatDialogue) {
+            openDialogue(npc.repeatDialogue);
+          } else if (npc.dialogue) {
+            openDialogue(npc.dialogue);
+          }
         },
         onCrystal() {
           for (const m of gameState.party) {
@@ -1034,8 +1185,9 @@ function frame(ts) {
           }
           renderOverworldPartyStrip();
           audio.sfx.heal();
-          saveToStorage();
-          showToast('Tide Crystal: Party fully restored & Game Saved!');
+          performAutosave();
+          openSaveSlotsModal('overworld');
+          showToast('Party fully restored! Choose a Save Slot or Export JSON.');
         },
         onChest(chest) {
           audio.sfx.chest();
@@ -1045,39 +1197,59 @@ function frame(ts) {
               gameState.unlockedRelics.push(chest.rewardId);
             }
             showToast(`Found Astral Relic: ${chest.label}! Equip in Party Menu [M].`, 3.4);
+          } else if (chest.rewardType === 'weapon') {
+            if (!gameState.unlockedWeapons.includes(chest.rewardId)) {
+              gameState.unlockedWeapons.push(chest.rewardId);
+            }
+            showToast(`Found Weapon: ${chest.label}! Equip in Party Menu [M].`, 3.4);
+          } else if (chest.rewardType === 'armor') {
+            gameState.ownedArmors[chest.rewardId] = (gameState.ownedArmors[chest.rewardId] || 0) + 1;
+            showToast(`Found Armor: ${chest.label}! Equip in Party Menu [M].`, 3.4);
+          } else if (chest.rewardType === 'quest_item') {
+            showToast(`Key Item Found: ${chest.label}!`, 3.6);
           } else {
             gameState.inventory[chest.rewardId] =
               (gameState.inventory[chest.rewardId] || 0) + (chest.qty || 1);
             showToast(`Found ${chest.label}!`, 3.0);
           }
+          const doneQuests = evaluateQuests(gameState);
+          if (doneQuests.length) {
+            showToast(`Side-Quest Completed: ${doneQuests[0].title}! Ultimate Reward Granted!`, 4.0);
+          }
+          performAutosave();
         },
         onEncounter(patrol, preemptive) {
           startBattle(patrol, preemptive);
         },
         onBossTrigger(patrol) {
-          openDialogue([
-            {
-              speaker: 'Chronos-Seraph',
-              portrait: null,
-              text: 'Mortal Realmwalker… You carry ink and memory into frozen eternity. Let the Pendulum weigh your fate!',
-            },
-            {
-              speaker: 'Ren',
-              portrait: 'ren',
-              text: 'Time is meant to flow, not freeze! Lyra, Vance — keep Overdrive steady and break its stance!',
-            },
-          ]);
-          const origAdvance = advanceDialogue;
-          // Hook end of boss intro directly into Boss Battle
-          dialogueQueue._afterBoss = patrol;
-          void origAdvance;
+          if (patrol.introScene && STORY_SCENES[patrol.introScene]) {
+            openDialogue(STORY_SCENES[patrol.introScene], () => {
+              startBattle(patrol, false);
+            });
+          } else {
+            openDialogue(
+              [
+                {
+                  speaker: patrol.bossName || 'Guardian',
+                  portrait: null,
+                  text: patrol.isSuperboss
+                    ? 'A fracture in eternity opens before you! Only masters of Overdrive and Weakness chains survive this trial!'
+                    : 'Mortal Realmwalker… stand forth and prove your epoch worthy of tomorrow!',
+                },
+                {
+                  speaker: 'Ren',
+                  portrait: 'ren',
+                  text: 'Everyone, ready your blades! Keep Overdrive steady and break its stance!',
+                },
+              ],
+              () => startBattle(patrol, false),
+            );
+          }
         },
       });
 
       const moving = inp.left || inp.right || inp.up || inp.down;
       overworld.render(ctx, viewW, viewH, gameState, moving);
-    } else if (playMode === 'dialogue') {
-      overworld.render(ctx, viewW, viewH, gameState, false);
     } else if (playMode === 'battle' && battle) {
       battleStage.update(dt);
       if (!battle.outcome) {
@@ -1110,11 +1282,10 @@ function frame(ts) {
         }
       }
       battleStage.render(ctx, viewW, viewH, battle, selectedTargetId);
-    } else if (playMode === 'menu') {
+    } else {
       overworld.render(ctx, viewW, viewH, gameState, false);
     }
   } else {
-    // Paused / gameover: freeze last world frame quietly
     if (battle) {
       battleStage.render(ctx, viewW, viewH, battle, selectedTargetId);
     } else if (appState !== 'title') {
@@ -1144,15 +1315,18 @@ function renderTitleAmbient(dt, t) {
 }
 
 // ===================== DOM & KEYBOARD WIRING =====================
-els.startBtn.addEventListener('click', startNewGame);
-els.continueBtn.addEventListener('click', continueSavedGame);
+els.startBtn.addEventListener('click', () => startNewGame(true));
+els.continueBtn.addEventListener('click', continueLatestSave);
+els.titleSlotsBtn.addEventListener('click', () => {
+  audio.unlock();
+  openSaveSlotsModal('title');
+});
 
-els.dialogueNextBtn.addEventListener('click', () => {
-  const pendingBoss = dialogueQueue._afterBoss;
-  advanceDialogue();
-  if (pendingBoss && playMode === 'overworld') {
-    startBattle(pendingBoss, false);
-  }
+els.dialogueNextBtn.addEventListener('click', advanceDialogue);
+els.dialogueChoices.addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-choice-idx]');
+  if (!btn || btn.disabled) return;
+  handleDialogueChoice(Number(btn.dataset.choiceIdx));
 });
 
 els.interactPrompt.addEventListener('click', () => {
@@ -1172,6 +1346,12 @@ function handleToggleMute(btn) {
 els.btnMenu.addEventListener('click', (e) => {
   e.currentTarget.blur();
   openPartyMenu();
+});
+els.btnSaves.addEventListener('click', (e) => {
+  e.currentTarget.blur();
+  if (appState === 'playing' && playMode === 'overworld') {
+    openSaveSlotsModal('overworld');
+  }
 });
 els.btnMute.addEventListener('click', (e) => handleToggleMute(e.currentTarget));
 els.btnBattleMute.addEventListener('click', (e) => handleToggleMute(e.currentTarget));
@@ -1203,12 +1383,138 @@ els.pauseMenuBtn.addEventListener('click', () => {
   setShellState('playing', 'menu');
   renderPartyMenu();
 });
-els.pauseSaveBtn.addEventListener('click', saveToStorage);
+els.pauseSaveBtn.addEventListener('click', () => {
+  if (battle) {
+    showToast('Save Slots are available outside of battle.');
+    return;
+  }
+  openSaveSlotsModal('overworld');
+});
 els.pauseTitleBtn.addEventListener('click', () => {
   audio.startTrack('title');
   battle = null;
+  refreshTitleButtons();
   setShellState('title', 'overworld');
 });
+
+// Shop Modal events
+els.shopTabs.addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-shop-tab]');
+  if (!btn) return;
+  audio.sfx.cursor();
+  shopTab = btn.dataset.shopTab;
+  renderShopUi();
+});
+els.shopBody.addEventListener('click', (e) => {
+  const buyBtn = e.target.closest('button[data-buy-id]');
+  if (buyBtn && !buyBtn.disabled) {
+    const res = buyShopItem(gameState, buyBtn.dataset.buyKind, buyBtn.dataset.buyId);
+    if (res.ok) {
+      audio.sfx.chest();
+      showToast(`Purchased ${res.label}! Equip gear in Party Menu [M].`);
+      performAutosave();
+      renderShopUi();
+      updateObjectiveUi();
+    } else {
+      showToast(res.reason || 'Purchase failed.');
+    }
+    return;
+  }
+  const sellBtn = e.target.closest('button[data-sell-id]');
+  if (sellBtn) {
+    const res = sellEquipment(gameState, sellBtn.dataset.sellKind, sellBtn.dataset.sellId);
+    if (res.ok) {
+      audio.sfx.confirm();
+      showToast(`Sold ${res.label} for +${res.refund} G.`);
+      performAutosave();
+      renderShopUi();
+      updateObjectiveUi();
+    }
+  }
+});
+els.shopCloseBtn.addEventListener('click', closeShop);
+
+// Save Slots & Export/Import events
+els.saveSlotsBody.addEventListener('click', (e) => {
+  const saveBtn = e.target.closest('button[data-save-slot]');
+  if (saveBtn) {
+    saveToSlot(localStorage, saveBtn.dataset.saveSlot, gameState);
+    audio.sfx.confirm();
+    refreshTitleButtons();
+    renderSaveSlotsUi();
+    showToast(`Saved to ${saveBtn.dataset.saveSlot.toUpperCase()}!`);
+    return;
+  }
+  const loadBtn = e.target.closest('button[data-load-slot]');
+  if (loadBtn) {
+    const loaded = loadFromSlot(localStorage, loadBtn.dataset.loadSlot);
+    if (loaded) {
+      audio.unlock();
+      audio.sfx.confirm();
+      els.saveSlotsModal.classList.add('hidden');
+      loadStateIntoGame(loaded, loadBtn.dataset.loadSlot.toUpperCase());
+    }
+    return;
+  }
+  const delBtn = e.target.closest('button[data-delete-slot]');
+  if (delBtn) {
+    deleteSlot(localStorage, delBtn.dataset.deleteSlot);
+    audio.sfx.cancel();
+    refreshTitleButtons();
+    renderSaveSlotsUi();
+    showToast('Save slot cleared.');
+  }
+});
+
+els.exportSaveBtn.addEventListener('click', () => {
+  const json = exportSaveJson(gameState);
+  els.importJsonArea.value = json;
+  try {
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `realmwalker_save_act${getCurrentChapter(gameState).act}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  } catch {
+    // JSON is still populated in textarea for easy copy
+  }
+  audio.sfx.confirm();
+  els.importStatusMsg.textContent = 'Save JSON exported & placed below for backup.';
+});
+
+els.importFileInput.addEventListener('change', (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    els.importJsonArea.value = String(reader.result || '');
+    els.importStatusMsg.textContent = 'File loaded. Click "Import Save JSON" to resume.';
+  };
+  reader.readAsText(file);
+});
+
+els.importJsonBtn.addEventListener('click', () => {
+  const raw = els.importJsonArea.value.trim();
+  if (!raw) {
+    els.importStatusMsg.textContent = 'Paste a Save JSON string or select a .json file first.';
+    return;
+  }
+  const res = importSaveJson(raw);
+  if (!res.ok) {
+    els.importStatusMsg.textContent = res.error;
+    return;
+  }
+  audio.unlock();
+  audio.sfx.confirm();
+  saveToSlot(localStorage, 'autosave', res.state);
+  refreshTitleButtons();
+  els.saveSlotsModal.classList.add('hidden');
+  loadStateIntoGame(res.state, 'Imported JSON Save');
+});
+
+els.saveSlotsCloseBtn.addEventListener('click', closeSaveSlotsModal);
 
 // Battle Command Deck clicks
 els.battlePrimaryBtns.addEventListener('click', (e) => {
@@ -1242,46 +1548,29 @@ els.battleSubpanel.addEventListener('click', (e) => {
     refreshBattleUi();
     return;
   }
-
   const pickAllyBtn = e.target.closest('[data-pick-ally]');
   if (pickAllyBtn && pendingAction) {
-    const allyId = pickAllyBtn.dataset.pickAlly;
-    performPlayerBattleAction({ ...pendingAction.action, targetId: allyId }, pendingAction.element);
+    performPlayerBattleAction({ ...pendingAction.action, targetId: pickAllyBtn.dataset.pickAlly }, pendingAction.element);
     return;
   }
-
   const skillBtn = e.target.closest('[data-use-skill]');
   if (skillBtn) {
     const sk = SKILLS[skillBtn.dataset.useSkill];
     if (!sk) return;
     if (sk.target === 'ally') {
       audio.sfx.cursor();
-      pendingAction = {
-        chooseAlly: true,
-        label: sk.name,
-        element: sk.element,
-        action: { type: 'skill', skillId: sk.id },
-      };
+      pendingAction = { chooseAlly: true, label: sk.name, element: sk.element, action: { type: 'skill', skillId: sk.id } };
       refreshBattleUi();
       return;
     }
-    performPlayerBattleAction(
-      { type: 'skill', skillId: sk.id, targetId: ensureValidEnemyTarget() },
-      sk.element,
-    );
+    performPlayerBattleAction({ type: 'skill', skillId: sk.id, targetId: ensureValidEnemyTarget() }, sk.element);
     return;
   }
-
   const comboBtn = e.target.closest('[data-use-combo]');
   if (comboBtn) {
-    const comboId = comboBtn.dataset.useCombo;
-    performPlayerBattleAction(
-      { type: 'combo', comboId, targetId: ensureValidEnemyTarget() },
-      'astral',
-    );
+    performPlayerBattleAction({ type: 'combo', comboId: comboBtn.dataset.useCombo, targetId: ensureValidEnemyTarget() }, 'astral');
     return;
   }
-
   const itemBtn = e.target.closest('[data-use-item]');
   if (itemBtn) {
     const it = ITEMS[itemBtn.dataset.useItem];
@@ -1301,7 +1590,6 @@ els.battleSubpanel.addEventListener('click', (e) => {
     performPlayerBattleAction({ type: 'item', itemId: it.id }, it.element || 'astral');
     return;
   }
-
   const batonBtn = e.target.closest('[data-baton-to]');
   if (batonBtn) {
     const toId = batonBtn.dataset.batonTo;
@@ -1326,7 +1614,6 @@ els.battleAllOutSkipBtn.addEventListener('click', () => {
 });
 els.battleVictoryBtn.addEventListener('click', finishVictoryCard);
 
-// Canvas click-to-target enemy in battle!
 canvas.addEventListener('click', (e) => {
   if (appState !== 'playing' || playMode !== 'battle' || !battle) return;
   const hit = battleStage.hitTestEnemy(battle, e.clientX, e.clientY, canvas.getBoundingClientRect());
@@ -1337,7 +1624,7 @@ canvas.addEventListener('click', (e) => {
   }
 });
 
-// Party Menu clicks
+// Party Menu interactions (Equipment, Quests, Chrono-Compass Warp)
 els.menuTabs.addEventListener('click', (e) => {
   const btn = e.target.closest('button[data-tab]');
   if (!btn) return;
@@ -1345,18 +1632,56 @@ els.menuTabs.addEventListener('click', (e) => {
   menuTab = btn.dataset.tab;
   renderPartyMenu();
 });
+
 els.menuBody.addEventListener('change', (e) => {
-  const sel = e.target.closest('select[data-equip-for]');
-  if (!sel) return;
-  equipRelic(gameState, sel.dataset.equipFor, sel.value || null);
-  audio.sfx.confirm();
-  renderPartyMenu();
-  renderOverworldPartyStrip();
+  const wSel = e.target.closest('select[data-equip-weapon]');
+  if (wSel) {
+    equipWeapon(gameState, wSel.dataset.equipWeapon, wSel.value);
+    audio.sfx.confirm();
+    renderPartyMenu();
+    renderOverworldPartyStrip();
+    return;
+  }
+  const aSel = e.target.closest('select[data-equip-armor]');
+  if (aSel) {
+    equipArmor(gameState, aSel.dataset.equipArmor, aSel.value || null);
+    audio.sfx.confirm();
+    renderPartyMenu();
+    renderOverworldPartyStrip();
+    return;
+  }
+  const rSel = e.target.closest('select[data-equip-relic]');
+  if (rSel) {
+    equipRelic(gameState, rSel.dataset.equipRelic, rSel.value || null);
+    audio.sfx.confirm();
+    renderPartyMenu();
+    renderOverworldPartyStrip();
+  }
 });
-els.menuSaveBtn.addEventListener('click', saveToStorage);
+
+els.menuBody.addEventListener('click', (e) => {
+  const qBtn = e.target.closest('button[data-accept-quest]');
+  if (qBtn) {
+    acceptQuest(gameState, qBtn.dataset.acceptQuest);
+    audio.sfx.confirm();
+    renderPartyMenu();
+    showToast('Side-Quest tracked in your Chronicle!');
+    return;
+  }
+  const warpBtn = e.target.closest('button[data-travel-zone]');
+  if (warpBtn) {
+    const zid = warpBtn.dataset.travelZone;
+    audio.sfx.confirm();
+    enterZone(zid);
+    setShellState('playing', 'overworld');
+    performAutosave();
+  }
+});
+
+els.menuSaveBtn.addEventListener('click', () => openSaveSlotsModal('menu'));
 els.menuCloseBtn.addEventListener('click', closePartyMenu);
 
-// Outcome modal buttons
+// Outcome Modal buttons
 els.outcomePrimaryBtn.addEventListener('click', () => {
   const act = els.outcomePrimaryBtn.dataset.action;
   if (act === 'retry' && activePatrol) {
@@ -1374,9 +1699,11 @@ els.outcomeSecondaryBtn.addEventListener('click', () => {
   const act = els.outcomeSecondaryBtn.dataset.action;
   if (act === 'explore') {
     setShellState('playing', 'overworld');
-    audio.startTrack(ZONES[gameState.zoneId].music);
+    const zone = ZONES[gameState.zoneId] || ZONES.harbor;
+    audio.startTrack(zone.music);
   } else {
     audio.startTrack('title');
+    refreshTitleButtons();
     setShellState('title', 'overworld');
   }
 });
@@ -1388,7 +1715,7 @@ document.querySelectorAll('[data-touch]').forEach((btn) => {
     e.preventDefault();
     audio.unlock();
     if (dir === 'interact') {
-      if (playMode === 'dialogue') els.dialogueNextBtn.click();
+      if (playMode === 'dialogue') advanceDialogue();
       else interactJustPressed = true;
     } else if (dir === 'menu') {
       openPartyMenu();
@@ -1407,11 +1734,16 @@ document.querySelectorAll('[data-touch]').forEach((btn) => {
   btn.addEventListener('pointerleave', up);
 });
 
-// Keyboard Controls (Edge-triggered + Held)
+// Keyboard Controls
 window.addEventListener('keydown', (e) => {
+  if (['TEXTAREA', 'INPUT', 'SELECT'].includes(document.activeElement?.tagName)) return;
   if (e.repeat && ['Space', 'Enter', 'KeyE', 'KeyM', 'Escape', 'KeyP'].includes(e.code)) return;
 
   if (appState === 'title') {
+    if (playMode === 'saves') {
+      if (e.code === 'Escape') closeSaveSlotsModal();
+      return;
+    }
     if (e.code === 'Enter' || e.code === 'Space') {
       e.preventDefault();
       startNewGame();
@@ -1421,11 +1753,10 @@ window.addEventListener('keydown', (e) => {
 
   if (e.code === 'Escape' || e.code === 'KeyP') {
     e.preventDefault();
-    if (appState === 'playing' && playMode === 'menu') {
-      closePartyMenu();
-    } else if (appState === 'playing' || appState === 'paused') {
-      togglePause();
-    }
+    if (playMode === 'menu') closePartyMenu();
+    else if (playMode === 'shop') closeShop();
+    else if (playMode === 'saves') closeSaveSlotsModal();
+    else if (appState === 'playing' || appState === 'paused') togglePause();
     return;
   }
 
@@ -1439,7 +1770,7 @@ window.addEventListener('keydown', (e) => {
   if (playMode === 'dialogue') {
     if (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyE') {
       e.preventDefault();
-      els.dialogueNextBtn.click();
+      advanceDialogue();
     }
     return;
   }
@@ -1451,6 +1782,8 @@ window.addEventListener('keydown', (e) => {
     }
     return;
   }
+
+  if (playMode === 'shop' || playMode === 'saves') return;
 
   if (playMode === 'battle' && battle) {
     if (battle.outcome === 'victory' && (e.code === 'Space' || e.code === 'Enter')) {
@@ -1477,7 +1810,6 @@ window.addEventListener('keydown', (e) => {
     return;
   }
 
-  // Overworld keys
   keys.add(e.code);
   if (e.code === 'KeyE' || e.code === 'Space' || e.code === 'Enter') {
     e.preventDefault();
@@ -1503,24 +1835,41 @@ document.addEventListener('visibilitychange', () => {
 // Boot Sequence
 (async function boot() {
   await sprites.loadAll();
-  if (hasSavedGame()) {
-    els.continueBtn.classList.remove('hidden');
-  }
+  refreshTitleButtons();
 
   window.addEventListener('pointerdown', () => audio.unlock(), { once: true });
   window.addEventListener('keydown', () => audio.unlock(), { once: true });
 
   const params = new URLSearchParams(window.location.search);
-  if (params.get('autostart') === '1') {
-    startNewGame(false, false);
-  } else if (params.get('autostart') === 'battle') {
+  const mode = params.get('autostart');
+  if (mode === '1') {
+    startNewGame(false, true);
+  } else if (mode === 'shop') {
+    startNewGame(false, true);
+    gameState.gil = 1200;
+    openShop('harbor_forge');
+  } else if (mode === 'choice') {
+    startNewGame(false, true);
+    openDialogue(STORY_SCENES.act1_maren_oath);
+  } else if (mode === 'ruin') {
+    startNewGame(false, true);
+    triggerCataclysm(gameState);
+    enterZone('summit', null, null, true);
+  } else if (mode === 'battle') {
     startNewGame(false, true);
     startBattle({ id: 'demo_patrol', encounterId: 'viaduct_patrol' }, true, false);
-  } else if (params.get('autostart') === 'boss') {
+  } else if (mode === 'superboss') {
     startNewGame(false, true);
-    gameState.zoneId = 'sanctum';
-    overworld.initZone(gameState);
-    startBattle({ id: 'boss_chronos_altar', encounterId: 'boss_chronos', isBoss: true }, false, false);
+    for (const m of gameState.party) {
+      m.level = 16;
+      m.weapon = m.id === 'ren' ? 'chrono_edge' : m.id === 'lyra' ? 'celestial_halberd' : 'aether_cannon';
+      m.armor = 'abyssal_aegis';
+      const st = computeMemberStats(m);
+      m.hp = st.maxHp;
+      m.sp = st.maxSp;
+    }
+    triggerCataclysm(gameState);
+    startBattle({ id: 'superboss_omega_altar', encounterId: 'superboss_omega', isBoss: true, isSuperboss: true }, false, false);
   } else {
     setShellState('title', 'overworld');
   }
