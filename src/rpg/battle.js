@@ -238,7 +238,7 @@ export function createBattleStage(spriteBank) {
     }
   }
 
-  function render(ctx, width, height, battle, selectedTargetId) {
+  function render(ctx, width, height, battle, selectedTargetId, atmosphere = null) {
     const shake = trauma * trauma * 14;
     const sx = (Math.random() - 0.5) * 2 * shake;
     const sy = (Math.random() - 0.5) * 2 * shake;
@@ -270,6 +270,36 @@ export function createBattleStage(spriteBank) {
       g.addColorStop(1, '#242238');
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, width, height);
+    }
+
+    // Dynamic Time-of-Day & FF6 World of Ruin atmospheric grading on battle stage
+    if (atmosphere) {
+      if (atmosphere.ambientOverlay) {
+        ctx.fillStyle = atmosphere.ambientOverlay;
+        ctx.fillRect(0, 0, width, height);
+      }
+      if (atmosphere.isRuined) {
+        ctx.fillStyle = 'rgba(130, 22, 46, 0.16)';
+        ctx.fillRect(0, 0, width, height);
+      }
+      // Subtle ambient weather motes in battle sky (embers in Ruin, petals in Blossom, snow in Glacier)
+      ctx.save();
+      const pColor = atmosphere.isRuined
+        ? 'rgba(255, 128, 92, 0.62)'
+        : battle.bg === 'blossom'
+          ? 'rgba(255, 188, 212, 0.68)'
+          : battle.bg === 'glacier'
+            ? 'rgba(220, 248, 255, 0.65)'
+            : 'rgba(255, 232, 168, 0.36)';
+      ctx.fillStyle = pColor;
+      for (let i = 0; i < 20; i++) {
+        const px = ((i * 157 + time * (22 + (i % 5) * 9)) % (width + 40)) - 20;
+        const py = ((i * 93 + Math.sin(time * 1.6 + i) * 26 + height) % (height * 0.72));
+        ctx.beginPath();
+        ctx.arc(px, py, 1.5 + (i % 3) * 0.9, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
     }
 
     // Subtle readability scrim at top & bottom for HUD legibility (cached per viewport height)

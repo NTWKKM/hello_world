@@ -110,6 +110,8 @@ export function createInitialGameState() {
     unlockedRelics: ['crimson_knot', 'tideglass_lens'],
     gil: 260,
     playtimeSec: 0,
+    worldTimeLock: null,
+    worldClockOffsetSec: 0,
     discoveredZones: ['harbor'],
     openedChests: [],
     defeatedPatrols: [],
@@ -165,6 +167,8 @@ export function migrateGameState(raw) {
     superbossesDefeated: Array.isArray(raw.superbossesDefeated) ? [...raw.superbossesDefeated] : [],
     stats: { ...base.stats, ...(raw.stats || {}) },
     playtimeSec: Number.isFinite(raw.playtimeSec) ? raw.playtimeSec : 0,
+    worldTimeLock: raw.worldTimeLock || null,
+    worldClockOffsetSec: Number.isFinite(raw.worldClockOffsetSec) ? raw.worldClockOffsetSec : 0,
   };
   merged.party = raw.party.map((m, i) => {
     const defM = base.party[i] || base.party[0];

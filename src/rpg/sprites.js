@@ -14,6 +14,8 @@ export function createSpriteBank() {
     monsterRawImgs: {},
     monsterSprites: {},
     battleBgs: {},
+    worldMaps: {},
+    skyHorizons: {},
     ready: false,
   };
 
@@ -180,12 +182,16 @@ export function createSpriteBank() {
     const charKeys = Object.keys(ASSETS.charSprites || {});
     const monsterKeys = Object.keys(ASSETS.monsterSprites || {});
     const bgKeys = Object.keys(ASSETS.battleBgs || {});
+    const worldMapKeys = Object.keys(ASSETS.worldMaps || {});
+    const skyKeys = Object.keys(ASSETS.skyHorizons || {});
     const [sideMeta, dirsMeta, sideImg, dirsImg, ...restImgs] = await Promise.all([
       fetch(ASSETS.heroSheets.sideJson).then((r) => (r.ok ? r.json() : null)).catch(() => null),
       fetch(ASSETS.heroSheets.dirsJson).then((r) => (r.ok ? r.json() : null)).catch(() => null),
       loadImg(ASSETS.heroSheets.sideImg),
       loadImg(ASSETS.heroSheets.dirsImg),
       ...bgKeys.map((k) => loadImg(ASSETS.battleBgs[k])),
+      ...worldMapKeys.map((k) => loadImg(ASSETS.worldMaps[k])),
+      ...skyKeys.map((k) => loadImg(ASSETS.skyHorizons[k])),
       ...charKeys.map((k) => loadImg(ASSETS.charSprites[k])),
       ...monsterKeys.map((k) => loadImg(ASSETS.monsterSprites[k])),
     ]);
@@ -194,13 +200,30 @@ export function createSpriteBank() {
     bank.sideImg = sideImg;
     bank.dirsImg = dirsImg;
 
-    const bgImgs = restImgs.slice(0, bgKeys.length);
-    const charImgs = restImgs.slice(bgKeys.length, bgKeys.length + charKeys.length);
-    const monsterImgs = restImgs.slice(bgKeys.length + charKeys.length);
+    let cursor = 0;
+    const bgImgs = restImgs.slice(cursor, cursor + bgKeys.length);
+    cursor += bgKeys.length;
+    const worldMapImgs = restImgs.slice(cursor, cursor + worldMapKeys.length);
+    cursor += worldMapKeys.length;
+    const skyImgs = restImgs.slice(cursor, cursor + skyKeys.length);
+    cursor += skyKeys.length;
+    const charImgs = restImgs.slice(cursor, cursor + charKeys.length);
+    cursor += charKeys.length;
+    const monsterImgs = restImgs.slice(cursor);
 
     bank.battleBgs = {};
     bgKeys.forEach((k, i) => {
       bank.battleBgs[k] = bgImgs[i];
+    });
+
+    bank.worldMaps = {};
+    worldMapKeys.forEach((k, i) => {
+      bank.worldMaps[k] = worldMapImgs[i];
+    });
+
+    bank.skyHorizons = {};
+    skyKeys.forEach((k, i) => {
+      bank.skyHorizons[k] = skyImgs[i];
     });
 
     bank.charSprites = {};

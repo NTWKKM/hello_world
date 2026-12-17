@@ -11,7 +11,7 @@ import {
   SKILLS,
   WEAPONS,
 } from './data.js';
-import { ENDINGS, STORY_SCENES, ZONES } from './story.js';
+import { ENDINGS, STORY_SCENES, ZONES, ZONE_ORDER } from './story.js';
 import {
   acceptQuest,
   applyBattleRewards,
@@ -45,9 +45,16 @@ import {
   stepAtb,
   triggerCataclysm,
 } from './rules.js';
+import {
+  TIME_PHASES,
+  cycleTimePhaseLock,
+  getWorldMapState,
+  resolveWorldAtmosphere,
+} from './worldState.js';
 import { createRpgAudio } from './audio.js';
 import { createSpriteBank } from './sprites.js';
 import { createOverworld } from './overworld.js';
+import { createWorldMap } from './worldMap.js';
 import { createBattleStage } from './battle.js';
 import {
   renderPartyMenuContent,
@@ -61,6 +68,7 @@ const ctx = canvas.getContext('2d');
 const audio = createRpgAudio();
 const sprites = createSpriteBank();
 const overworld = createOverworld(sprites);
+const worldMap = createWorldMap(sprites);
 const battleStage = createBattleStage(sprites);
 
 let gameState = createInitialGameState();
@@ -82,11 +90,14 @@ let activeShopId = 'harbor_forge';
 let shopTab = 'weapons';
 let menuTab = 'party';
 let saveModalReturnState = 'overworld';
+let selectedWorldNodeId = 'harbor';
+let hoveredWorldNodeId = null;
+let worldMapEraView = 'live';
 let meterUiAccum = 0;
 const lastMeterCache = new Map();
 
 // state: 'title' | 'playing' | 'paused' | 'gameover'
-// mode: 'overworld' | 'dialogue' | 'battle' | 'menu' | 'shop' | 'saves'
+// mode: 'overworld' | 'worldmap' | 'dialogue' | 'battle' | 'menu' | 'shop' | 'saves'
 let appState = 'title';
 let playMode = 'overworld';
 
@@ -111,6 +122,7 @@ const els = {
   hudZoneName: $('hudZoneName'),
   hudZoneKicker: $('hudZoneKicker'),
   hudObjective: $('hudObjective'),
+  hudTimePhase: $('hudTimePhase'),
   hudPlaytime: $('hudPlaytime'),
   hudPartyStrip: $('hudPartyStrip'),
   interactPrompt: $('interactPrompt'),
@@ -119,11 +131,27 @@ const els = {
   actBanner: $('actBanner'),
   actBannerKicker: $('actBannerKicker'),
   actBannerTitle: $('actBannerTitle'),
+  btnWorldMap: $('btnWorldMap'),
   btnMenu: $('btnMenu'),
   btnSaves: $('btnSaves'),
   btnMute: $('btnMute'),
   btnPause: $('btnPause'),
   muteLabel: $('muteLabel'),
+  // Interactive World Map HUD
+  wmEpochKicker: $('wmEpochKicker'),
+  wmRealmTitle: $('wmRealmTitle'),
+  wmEpochDesc: $('wmEpochDesc'),
+  wmTimeControls: $('wmTimeControls'),
+  wmEraControls: $('wmEraControls'),
+  wmCloseBtn: $('wmCloseBtn'),
+  wmZoneThumb: $('wmZoneThumb'),
+  wmZoneMeta: $('wmZoneMeta'),
+  wmZoneName: $('wmZoneName'),
+  wmZoneLore: $('wmZoneLore'),
+  wmZoneStatus: $('wmZoneStatus'),
+  wmPrevZoneBtn: $('wmPrevZoneBtn'),
+  wmNextZoneBtn: $('wmNextZoneBtn'),
+  wmWarpBtn: $('wmWarpBtn'),
   // Dialogue & Choices
   dialogueBox: $('dialogueBox'),
   dialoguePortraitWrap: $('dialoguePortraitWrap'),
@@ -257,15 +285,132 @@ function performAutosave() {
   }
 }
 
+function updateTimeHudLine() {
+  if (!els.hudTimePhase) return;
+  const atmo = resolveWorldAtmosphere(gameState, gameState.zoneId || 'harbor');
+  els.hudTimePhase.textContent = `${atmo.clockLabel} · ${atmo.epoch.realmName}`;
+}
+
 function updateObjectiveUi() {
   const zone = ZONES[gameState.zoneId] || ZONES.harbor;
   const ch = getCurrentChapter(gameState);
   els.hudZoneName.textContent = zone.name;
-  els.hudZoneKicker.textContent = `${ch.actTitle} · ${zone.era}`;
+  els.hudZoneKicker.textContent = `ACT ${ch.act} · ${zone.era}`;
   els.hudObjective.textContent = ch.objective;
+  updateTimeHudLine();
   if (els.hudPlaytime) {
     els.hudPlaytime.textContent = `${formatPlaytime(gameState.playtimeSec)} · ${gameState.gil} G`;
   }
+}
+
+function getActiveWorldMapState() {
+  const opts =
+    worldMapEraView === 'live'
+      ? {}
+      : { overrideRuined: worldMapEraView === 'ruin' };
+  return getWorldMapState(gameState, opts);
+}
+
+function openWorldMap(eraView = 'live', fromGesture = true) {
+  if (appState !== 'playing' || playMode === 'battle') return;
+  if (fromGesture) audio.sfx.confirm();
+  worldMapEraView = eraView;
+  selectedWorldNodeId = gameState.zoneId || 'harbor';
+  hoveredWorldNodeId = null;
+  setShellState('playing', 'worldmap');
+  refreshWorldMapUi();
+}
+
+function closeWorldMap(fromGesture = true) {
+  if (fromGesture) audio.sfx.cancel();
+  canvas.style.cursor = '';
+  updateObjectiveUi();
+  setShellState('playing', 'overworld');
+}
+
+function refreshWorldMapUi() {
+  const ms = getActiveWorldMapState();
+  const node = ms.nodes.find((n) => n.id === selectedWorldNodeId) || ms.nodes[0];
+  if (!node) return;
+  selectedWorldNodeId = node.id;
+
+  const isPreviewingOtherEra =
+    worldMapEraView !== 'live' && ms.isRuined !== ms.epoch.isRuined;
+
+  els.wmEpochKicker.textContent = `${ms.epoch.subtitle.toUpperCase()} · ${ms.discoveredCount} / ${ms.totalZones} ZONES`;
+  els.wmRealmTitle.textContent = ms.isRuined
+    ? 'World of Shattered Hours'
+    : 'World of Balance';
+  els.wmEpochDesc.textContent = isPreviewingOtherEra
+    ? ms.isRuined
+      ? 'Chronicle Vision: Foreshadowing the fractured continents of the Act IV World of Ruin.'
+      : 'Chronicle Vision: Remembering the unbroken archipelago of the World of Balance.'
+    : ms.epoch.description;
+
+  const activeTimeVal = gameState.worldTimeLock || 'auto';
+  els.wmTimeControls.querySelectorAll('button[data-wm-time]').forEach((b) => {
+    b.classList.toggle('active', b.dataset.wmTime === activeTimeVal);
+  });
+
+  els.wmEraControls.querySelectorAll('button[data-wm-era]').forEach((b) => {
+    const isAct = b.dataset.wmEra === worldMapEraView;
+    b.classList.toggle('active', isAct && !ms.isRuined);
+    b.classList.toggle('ruin-active', isAct && ms.isRuined);
+  });
+
+  const thumbUrl = ASSETS.battleBgs?.[node.bgKey] || ASSETS.battleBgs.harbor;
+  if (els.wmZoneThumb.getAttribute('src') !== thumbUrl) {
+    els.wmZoneThumb.src = thumbUrl;
+  }
+  els.wmZoneThumb.alt = node.name;
+  els.wmZoneMeta.textContent = `ACT ${node.act} · ${node.era.toUpperCase()} · ${node.isDiscovered ? 'DISCOVERED' : 'UNDISCOVERED'}`;
+  els.wmZoneName.textContent = node.name;
+  els.wmZoneLore.textContent = node.lore;
+
+  const statusParts = [];
+  if (node.isCurrent) statusParts.push('Party Present');
+  if (node.bossLabel) {
+    const cleanBoss = node.bossLabel.replace(/^ULTIMATE BOSS\s*·\s*/i, '');
+    statusParts.push(node.hasSuperboss ? `Superboss: ${cleanBoss}` : `Guardian: ${cleanBoss}`);
+  }
+  if (node.hasQuest) statusParts.push('Active Side-Quest');
+  if (node.unopenedChests > 0 && node.isDiscovered) {
+    statusParts.push(`${node.unopenedChests} Treasure${node.unopenedChests > 1 ? 's' : ''}`);
+  }
+  if (!statusParts.length) {
+    statusParts.push(node.isDiscovered ? 'Clear for Fast Travel' : 'Unlock via Story Progression or Act IV Cataclysm');
+  }
+  els.wmZoneStatus.textContent = statusParts.join(' · ');
+
+  if (node.isCurrent) {
+    els.wmWarpBtn.textContent = 'Current Zone';
+    els.wmWarpBtn.disabled = true;
+  } else if (node.canWarp) {
+    els.wmWarpBtn.textContent = 'Warp Here';
+    els.wmWarpBtn.disabled = false;
+  } else {
+    els.wmWarpBtn.textContent = 'Locked';
+    els.wmWarpBtn.disabled = true;
+  }
+}
+
+function stepWorldMapSelection(dir) {
+  const idx = ZONE_ORDER.indexOf(selectedWorldNodeId);
+  const next = (idx + dir + ZONE_ORDER.length) % ZONE_ORDER.length;
+  selectedWorldNodeId = ZONE_ORDER[next];
+  audio.sfx.cursor();
+  refreshWorldMapUi();
+}
+
+function cycleGlobalTimeOfDay() {
+  gameState.worldTimeLock = cycleTimePhaseLock(gameState.worldTimeLock);
+  const label = gameState.worldTimeLock
+    ? TIME_PHASES[gameState.worldTimeLock]?.clockLabel || gameState.worldTimeLock
+    : 'Dynamic Auto-Cycle';
+  audio.sfx.cursor();
+  updateTimeHudLine();
+  if (playMode === 'worldmap') refreshWorldMapUi();
+  showToast(`Chrono-Dial: ${label}`, 2.1);
 }
 
 function renderOverworldPartyStrip() {
@@ -1094,6 +1239,7 @@ resizeCanvas();
 let lastTs = performance.now();
 
 function frame(ts) {
+  const frameStart = performance.now();
   const rawDt = (ts - lastTs) / 1000;
   lastTs = ts;
   const dt = Math.min(0.05, Math.max(0, rawDt));
@@ -1114,10 +1260,13 @@ function frame(ts) {
   if (appState === 'playing') {
     gameState.playtimeSec = (gameState.playtimeSec || 0) + dt;
     playtimeHudAccum += dt;
-    if (playtimeHudAccum >= 1 && playMode === 'overworld') {
+    if (playtimeHudAccum >= 1) {
       playtimeHudAccum = 0;
-      if (els.hudPlaytime) {
-        els.hudPlaytime.textContent = `${formatPlaytime(gameState.playtimeSec)} · ${gameState.gil} G`;
+      if (playMode === 'overworld') {
+        updateTimeHudLine();
+        if (els.hudPlaytime) {
+          els.hudPlaytime.textContent = `${formatPlaytime(gameState.playtimeSec)} · ${gameState.gil} G`;
+        }
       }
     }
   }
@@ -1183,6 +1332,11 @@ function frame(ts) {
             m.hp = st.maxHp;
             m.sp = st.maxSp;
           }
+          // Resting at a Chrono-Crystal gently advances the sky clock if auto-cycling
+          if (!gameState.worldTimeLock) {
+            gameState.worldClockOffsetSec = ((gameState.worldClockOffsetSec || 0) + 60) % 240;
+          }
+          updateTimeHudLine();
           renderOverworldPartyStrip();
           audio.sfx.heal();
           performAutosave();
@@ -1250,6 +1404,9 @@ function frame(ts) {
 
       const moving = inp.left || inp.right || inp.up || inp.down;
       overworld.render(ctx, viewW, viewH, gameState, moving);
+    } else if (playMode === 'worldmap') {
+      worldMap.update(dt);
+      worldMap.render(ctx, viewW, viewH, getActiveWorldMapState(), selectedWorldNodeId, hoveredWorldNodeId);
     } else if (playMode === 'battle' && battle) {
       battleStage.update(dt);
       if (!battle.outcome) {
@@ -1281,24 +1438,36 @@ function frame(ts) {
           updateBattleFastMeters();
         }
       }
-      battleStage.render(ctx, viewW, viewH, battle, selectedTargetId);
+      battleStage.render(
+        ctx,
+        viewW,
+        viewH,
+        battle,
+        selectedTargetId,
+        resolveWorldAtmosphere(gameState, gameState.zoneId),
+      );
     } else {
       overworld.render(ctx, viewW, viewH, gameState, false);
     }
   } else {
     if (battle) {
-      battleStage.render(ctx, viewW, viewH, battle, selectedTargetId);
+      battleStage.render(
+        ctx,
+        viewW,
+        viewH,
+        battle,
+        selectedTargetId,
+        resolveWorldAtmosphere(gameState, gameState.zoneId),
+      );
     } else if (appState !== 'title') {
       overworld.render(ctx, viewW, viewH, gameState, false);
     }
   }
 
-  const renderMs = performance.now() - ts;
-  if (renderMs > 8) {
-    setTimeout(() => requestAnimationFrame(frame), 24);
-  } else {
-    requestAnimationFrame(frame);
-  }
+  const now = performance.now();
+  const renderMs = now - frameStart;
+  const delay = renderMs > 5 ? 48 : 28;
+  setTimeout(() => requestAnimationFrame(frame), delay);
 }
 
 function renderTitleAmbient(dt, t) {
@@ -1343,6 +1512,10 @@ function handleToggleMute(btn) {
   showToast(m ? 'Audio Muted' : 'Audio Enabled', 1.5);
 }
 
+els.btnWorldMap.addEventListener('click', (e) => {
+  e.currentTarget.blur();
+  openWorldMap('live', true);
+});
 els.btnMenu.addEventListener('click', (e) => {
   e.currentTarget.blur();
   openPartyMenu();
@@ -1352,6 +1525,37 @@ els.btnSaves.addEventListener('click', (e) => {
   if (appState === 'playing' && playMode === 'overworld') {
     openSaveSlotsModal('overworld');
   }
+});
+
+// Interactive World Map HUD controls
+els.wmCloseBtn.addEventListener('click', () => closeWorldMap(true));
+els.wmTimeControls.addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-wm-time]');
+  if (!btn) return;
+  audio.sfx.cursor();
+  const val = btn.dataset.wmTime;
+  gameState.worldTimeLock = val === 'auto' ? null : val;
+  refreshWorldMapUi();
+  updateTimeHudLine();
+  performAutosave();
+});
+els.wmEraControls.addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-wm-era]');
+  if (!btn) return;
+  audio.sfx.cursor();
+  worldMapEraView = btn.dataset.wmEra;
+  refreshWorldMapUi();
+});
+els.wmPrevZoneBtn.addEventListener('click', () => stepWorldMapSelection(-1));
+els.wmNextZoneBtn.addEventListener('click', () => stepWorldMapSelection(1));
+els.wmWarpBtn.addEventListener('click', () => {
+  const ms = getActiveWorldMapState();
+  const node = ms.nodes.find((n) => n.id === selectedWorldNodeId);
+  if (!node || !node.canWarp) return;
+  audio.sfx.confirm();
+  enterZone(node.id);
+  closeWorldMap(false);
+  performAutosave();
 });
 els.btnMute.addEventListener('click', (e) => handleToggleMute(e.currentTarget));
 els.btnBattleMute.addEventListener('click', (e) => handleToggleMute(e.currentTarget));
@@ -1614,8 +1818,35 @@ els.battleAllOutSkipBtn.addEventListener('click', () => {
 });
 els.battleVictoryBtn.addEventListener('click', finishVictoryCard);
 
+canvas.addEventListener('pointermove', (e) => {
+  if (appState !== 'playing' || playMode !== 'worldmap') return;
+  const rect = canvas.getBoundingClientRect();
+  worldMap.setPointer(e.clientX, e.clientY, rect);
+  const hit = worldMap.hitTestNode(e.clientX, e.clientY, rect, getActiveWorldMapState());
+  hoveredWorldNodeId = hit ? hit.id : null;
+  canvas.style.cursor = hit ? 'pointer' : '';
+});
+
 canvas.addEventListener('click', (e) => {
-  if (appState !== 'playing' || playMode !== 'battle' || !battle) return;
+  if (appState !== 'playing') return;
+  if (playMode === 'worldmap') {
+    const rect = canvas.getBoundingClientRect();
+    const hit = worldMap.hitTestNode(e.clientX, e.clientY, rect, getActiveWorldMapState());
+    if (hit) {
+      if (hit.id === selectedWorldNodeId && hit.canWarp) {
+        audio.sfx.confirm();
+        enterZone(hit.id);
+        closeWorldMap(false);
+        performAutosave();
+      } else {
+        audio.sfx.cursor();
+        selectedWorldNodeId = hit.id;
+        refreshWorldMapUi();
+      }
+    }
+    return;
+  }
+  if (playMode !== 'battle' || !battle) return;
   const hit = battleStage.hitTestEnemy(battle, e.clientX, e.clientY, canvas.getBoundingClientRect());
   if (hit) {
     audio.sfx.cursor();
@@ -1660,6 +1891,11 @@ els.menuBody.addEventListener('change', (e) => {
 });
 
 els.menuBody.addEventListener('click', (e) => {
+  const openMapBtn = e.target.closest('button[data-open-worldmap]');
+  if (openMapBtn) {
+    openWorldMap('live', true);
+    return;
+  }
   const qBtn = e.target.closest('button[data-accept-quest]');
   if (qBtn) {
     acceptQuest(gameState, qBtn.dataset.acceptQuest);
@@ -1737,7 +1973,7 @@ document.querySelectorAll('[data-touch]').forEach((btn) => {
 // Keyboard Controls
 window.addEventListener('keydown', (e) => {
   if (['TEXTAREA', 'INPUT', 'SELECT'].includes(document.activeElement?.tagName)) return;
-  if (e.repeat && ['Space', 'Enter', 'KeyE', 'KeyM', 'Escape', 'KeyP'].includes(e.code)) return;
+  if (e.repeat && ['Space', 'Enter', 'KeyE', 'KeyM', 'KeyG', 'KeyT', 'Escape', 'KeyP'].includes(e.code)) return;
 
   if (appState === 'title') {
     if (playMode === 'saves') {
@@ -1753,7 +1989,8 @@ window.addEventListener('keydown', (e) => {
 
   if (e.code === 'Escape' || e.code === 'KeyP') {
     e.preventDefault();
-    if (playMode === 'menu') closePartyMenu();
+    if (playMode === 'worldmap') closeWorldMap(true);
+    else if (playMode === 'menu') closePartyMenu();
     else if (playMode === 'shop') closeShop();
     else if (playMode === 'saves') closeSaveSlotsModal();
     else if (appState === 'playing' || appState === 'paused') togglePause();
@@ -1766,6 +2003,26 @@ window.addEventListener('keydown', (e) => {
   }
 
   if (appState !== 'playing') return;
+
+  if (playMode === 'worldmap') {
+    if (e.code === 'KeyG') {
+      e.preventDefault();
+      closeWorldMap(true);
+    } else if (e.code === 'KeyT') {
+      e.preventDefault();
+      cycleGlobalTimeOfDay();
+    } else if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+      e.preventDefault();
+      stepWorldMapSelection(-1);
+    } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+      e.preventDefault();
+      stepWorldMapSelection(1);
+    } else if (e.code === 'Enter' || e.code === 'Space') {
+      e.preventDefault();
+      els.wmWarpBtn.click();
+    }
+    return;
+  }
 
   if (playMode === 'dialogue') {
     if (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyE') {
@@ -1817,6 +2074,12 @@ window.addEventListener('keydown', (e) => {
   } else if (e.code === 'KeyM') {
     e.preventDefault();
     openPartyMenu();
+  } else if (e.code === 'KeyG') {
+    e.preventDefault();
+    openWorldMap('live', true);
+  } else if (e.code === 'KeyT') {
+    e.preventDefault();
+    cycleGlobalTimeOfDay();
   }
 });
 
@@ -1842,21 +2105,50 @@ document.addEventListener('visibilitychange', () => {
 
   const params = new URLSearchParams(window.location.search);
   const mode = params.get('autostart');
+  const timeParam = params.get('time');
+  const applyTimeParam = () => {
+    if (timeParam && TIME_PHASES[timeParam]) {
+      gameState.worldTimeLock = timeParam;
+      updateTimeHudLine();
+    }
+  };
+
   if (mode === '1') {
     startNewGame(false, true);
+    applyTimeParam();
+  } else if (mode === 'worldmap') {
+    startNewGame(false, true);
+    gameState.discoveredZones = ['harbor', 'viaduct', 'lantern'];
+    applyTimeParam();
+    openWorldMap('live', false);
+  } else if (mode === 'worldmap_ruin') {
+    startNewGame(false, true);
+    triggerCataclysm(gameState);
+    gameState.zoneId = 'summit';
+    applyTimeParam();
+    openWorldMap('live', false);
+  } else if (mode === 'ruin_harbor') {
+    startNewGame(false, true);
+    triggerCataclysm(gameState);
+    enterZone('harbor', null, null, true);
+    applyTimeParam();
   } else if (mode === 'shop') {
     startNewGame(false, true);
     gameState.gil = 1200;
+    applyTimeParam();
     openShop('harbor_forge');
   } else if (mode === 'choice') {
     startNewGame(false, true);
+    applyTimeParam();
     openDialogue(STORY_SCENES.act1_maren_oath);
   } else if (mode === 'ruin') {
     startNewGame(false, true);
     triggerCataclysm(gameState);
     enterZone('summit', null, null, true);
+    applyTimeParam();
   } else if (mode === 'battle') {
     startNewGame(false, true);
+    applyTimeParam();
     startBattle({ id: 'demo_patrol', encounterId: 'viaduct_patrol' }, true, false);
   } else if (mode === 'superboss') {
     startNewGame(false, true);
@@ -1869,6 +2161,7 @@ document.addEventListener('visibilitychange', () => {
       m.sp = st.maxSp;
     }
     triggerCataclysm(gameState);
+    applyTimeParam();
     startBattle({ id: 'superboss_omega_altar', encounterId: 'superboss_omega', isBoss: true, isSuperboss: true }, false, false);
   } else {
     setShellState('title', 'overworld');

@@ -47,6 +47,14 @@ export const ASSETS = {
     summit: '/src/assets/images/painted_crimson_summit.jpg',
     mirror: '/src/assets/images/painted_celestial_mirror.jpg',
   },
+  worldMaps: {
+    worldMapBalance: '/src/assets/images/worldmap_balance_1797493428079.jpg',
+    worldMapRuin: '/src/assets/images/worldmap_ruin_1797493429212.jpg',
+  },
+  skyHorizons: {
+    skyBalance: '/src/assets/images/sky_balance_horizon_1797493429125.jpg',
+    skyRuin: '/src/assets/images/sky_ruin_horizon_1797493431168.jpg',
+  },
   heroSheets: {
     sideJson: '/assets/sprites/hd/side.json',
     sideImg: '/assets/sprites/hd/side.png',

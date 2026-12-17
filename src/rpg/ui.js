@@ -304,16 +304,23 @@ export function renderPartyMenuContent(gameState, tab) {
 
   if (tab === 'map') {
     const discovered = gameState.discoveredZones || ['harbor'];
+    const isRuined = Boolean(gameState.flags?.worldRuined);
     return `
       <div class="chronicle-wrap">
-        <p class="modal-copy">
-          Chrono-Compass Fast Travel: Instantly warp to any discovered Era or Zone. After the Act III Cataclysm, all 9 zones across 12,000 B.T., 400 A.T., and Present unlock for World of Shattered Hours exploration.
-        </p>
+        <div class="chronicle-banner">
+          <div class="ow-kicker">${isRuined ? 'WORLD OF SHATTERED HOURS · ACT IV–V' : 'WORLD OF BALANCE · ACT I–III'}</div>
+          <p class="modal-copy">
+            Chrono-Compass Fast Travel: Open the full illustrated Atlas of Epochs to inspect all 9 regions, adjust the Chrono-Dial time of day, and compare World of Balance vs. World of Ruin.
+          </p>
+          <div>
+            <button type="button" class="btn-primary btn-sm" data-open-worldmap="1">Open Interactive World Map [G]</button>
+          </div>
+        </div>
         <div class="item-list">
           ${ZONE_ORDER.map((zid) => {
             const z = ZONES[zid];
             const isHere = gameState.zoneId === zid;
-            const canWarp = discovered.includes(zid) || Boolean(gameState.flags?.worldRuined);
+            const canWarp = discovered.includes(zid) || isRuined;
             return `
               <div class="item-row ${isHere ? 'row-highlight' : ''}">
                 <div>

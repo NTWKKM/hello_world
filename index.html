@@ -231,6 +231,151 @@
       color: var(--gold-hi);
       margin-top: 2px;
     }
+    .ow-time-line {
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+    }
+
+    /* ===================== INTERACTIVE WORLD MAP HUD ===================== */
+    #worldMapHud {
+      position: fixed;
+      inset: 0;
+      z-index: 18;
+      pointer-events: none;
+      display: none;
+    }
+    body[data-state="playing"][data-mode="worldmap"] #worldMapHud { display: block; }
+
+    .wm-tl {
+      position: absolute;
+      top: 16px;
+      left: 20px;
+      max-width: min(410px, 44vw);
+      padding: 11px 16px;
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .wm-realm {
+      font-family: var(--font-display);
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--gold-hi);
+      letter-spacing: 0.05em;
+    }
+    .wm-desc {
+      font-size: 12px;
+      line-height: 1.42;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .wm-tr {
+      position: absolute;
+      top: 16px;
+      right: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+      max-width: 52vw;
+    }
+    .wm-seg-group {
+      display: inline-flex;
+      background: rgba(10, 16, 38, 0.94);
+      border: 1.5px solid var(--border-hi);
+    }
+    .wm-seg-btn {
+      appearance: none;
+      cursor: pointer;
+      border: 0;
+      border-right: 1px solid rgba(240, 207, 123, 0.24);
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-ui);
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      padding: 0 11px;
+      height: 36px;
+      white-space: nowrap;
+      transition: background-color 0.12s ease, color 0.12s ease;
+    }
+    .wm-seg-btn:last-child { border-right: 0; }
+    .wm-seg-btn:hover { color: var(--ivory); background: rgba(36, 54, 108, 0.55); }
+    .wm-seg-btn.active { background: #263b7a; color: var(--gold-hi); }
+    .wm-seg-btn.ruin-active { background: #6b1a30; color: #ffd4d8; }
+
+    .wm-bottom {
+      position: absolute;
+      left: 50%;
+      bottom: 16px;
+      transform: translateX(-50%);
+      width: min(760px, calc(100vw - 36px));
+      padding: 12px 16px;
+      pointer-events: auto;
+      display: grid;
+      grid-template-columns: 142px 1fr auto;
+      align-items: center;
+      gap: 16px;
+    }
+    .wm-thumb {
+      width: 142px;
+      height: 86px;
+      object-fit: cover;
+      border: 1.5px solid var(--gold);
+      background: #0a1126;
+      display: block;
+    }
+    .wm-zone-info {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+    .wm-zone-name {
+      font-family: var(--font-display);
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--gold-hi);
+      letter-spacing: 0.04em;
+    }
+    .wm-zone-lore {
+      font-size: 12.5px;
+      line-height: 1.42;
+      color: var(--ivory);
+    }
+    .wm-zone-status {
+      font-size: 11.5px;
+      color: var(--cyan);
+      margin-top: 2px;
+    }
+    .wm-actions {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+    }
+    .wm-step-row {
+      display: flex;
+      gap: 6px;
+    }
+    .wm-step-btn {
+      appearance: none;
+      cursor: pointer;
+      width: 34px;
+      height: 30px;
+      border: 1.5px solid var(--border);
+      background: rgba(11, 18, 42, 0.92);
+      color: var(--ivory);
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .wm-step-btn:hover { border-color: var(--gold-hi); color: var(--gold-hi); }
 
     .ow-tr {
       position: absolute;
@@ -1053,6 +1198,30 @@
       .modal-head { flex-direction: column; align-items: flex-start; }
       .item-row { flex-direction: column; align-items: flex-start; }
       .slot-actions, .quest-actions { width: 100%; justify-content: flex-end; }
+      .wm-tl { top: 10px; left: 10px; right: 10px; max-width: none; padding: 8px 12px; }
+      .wm-realm { font-size: 16px; }
+      .wm-desc { display: none; }
+      .wm-tr {
+        top: 74px;
+        left: 10px;
+        right: 10px;
+        max-width: none;
+        justify-content: space-between;
+        gap: 6px;
+      }
+      .wm-seg-btn { height: 30px; padding: 0 7px; font-size: 10.5px; }
+      .wm-tr .util-btn { height: 30px; padding: 0 10px; font-size: 11px; }
+      .wm-bottom {
+        bottom: 10px;
+        width: calc(100vw - 20px);
+        padding: 10px 12px;
+        grid-template-columns: 1fr auto;
+        gap: 10px;
+      }
+      .wm-thumb { display: none; }
+      .wm-zone-name { font-size: 16px; }
+      .wm-zone-lore { font-size: 11.5px; }
+      .wm-actions .btn-primary { min-height: 36px; padding: 7px 14px; font-size: 11.5px; }
     }
     @media (pointer: coarse), (max-width: 720px) {
       body[data-state="playing"][data-mode="overworld"] #touchPad { display: flex; }
@@ -1083,7 +1252,7 @@
       </div>
     </div>
     <div class="title-hint">
-      <strong>WASD / Arrows</strong> Move · <strong>E / Space</strong> Talk, Shop &amp; Chests · <strong>M</strong> Party &amp; Chronicle · <strong>Esc</strong> Pause
+      <strong>WASD / Arrows</strong> Move · <strong>E / Space</strong> Talk &amp; Shop · <strong>G</strong> World Map · <strong>T</strong> Time of Day · <strong>M</strong> Party · <strong>Esc</strong> Pause
     </div>
   </section>
 
@@ -1093,10 +1262,12 @@
       <div id="hudZoneKicker" class="ow-kicker">ACT I · 1000 A.T. PRESENT</div>
       <div id="hudZoneName" class="ow-zone">Tidebreak Harbor</div>
       <div id="hudObjective" class="ow-obj">Speak with Archivist Maren or upgrade gear at Garrick's Forge.</div>
+      <div id="hudTimePhase" class="ow-time-line mono">12:30 · Sunlit Tide · World of Balance</div>
       <div id="hudPlaytime" class="ow-meta-line mono">00:00:00 · 180 G</div>
     </div>
 
     <div class="ow-tr">
+      <button id="btnWorldMap" type="button" class="util-btn" tabindex="-1">World Map [G]</button>
       <button id="btnMenu" type="button" class="util-btn" tabindex="-1">Party [M]</button>
       <button id="btnSaves" type="button" class="util-btn" tabindex="-1">Saves</button>
       <button id="btnMute" type="button" class="util-btn" tabindex="-1">Audio: <span id="muteLabel">On</span></button>
@@ -1109,6 +1280,48 @@
       <span class="key-cap">E</span>
       <span id="interactLabel">Interact</span>
     </button>
+  </div>
+
+  <!-- INTERACTIVE WORLD MAP (ATLAS OF EPOCHS) HUD -->
+  <div id="worldMapHud" aria-label="Interactive World Map">
+    <div class="wm-tl rpg-panel">
+      <div id="wmEpochKicker" class="ow-kicker">ACT I · THE STILL TWILIGHT · 1 / 9 ZONES</div>
+      <div id="wmRealmTitle" class="wm-realm">World of Balance</div>
+      <div id="wmEpochDesc" class="wm-desc">The coastal archipelago stands intact beneath a paused Astrolabe.</div>
+    </div>
+
+    <div class="wm-tr">
+      <div id="wmTimeControls" class="wm-seg-group" role="group" aria-label="Time of Day Chrono-Dial">
+        <button type="button" class="wm-seg-btn active" data-wm-time="auto">Auto</button>
+        <button type="button" class="wm-seg-btn" data-wm-time="dawn">Dawn</button>
+        <button type="button" class="wm-seg-btn" data-wm-time="day">Day</button>
+        <button type="button" class="wm-seg-btn" data-wm-time="dusk">Dusk</button>
+        <button type="button" class="wm-seg-btn" data-wm-time="night">Night</button>
+      </div>
+      <div id="wmEraControls" class="wm-seg-group" role="group" aria-label="World State Atlas View">
+        <button type="button" class="wm-seg-btn active" data-wm-era="live">Live Era</button>
+        <button type="button" class="wm-seg-btn" data-wm-era="balance">Balance</button>
+        <button type="button" class="wm-seg-btn" data-wm-era="ruin">Ruin</button>
+      </div>
+      <button id="wmCloseBtn" type="button" class="util-btn">Return [G]</button>
+    </div>
+
+    <div class="wm-bottom rpg-panel">
+      <img id="wmZoneThumb" class="wm-thumb" src="/src/assets/images/battle_bg_harbor_1797487929137.jpg" alt="Zone Vista" referrerpolicy="no-referrer" />
+      <div class="wm-zone-info">
+        <div id="wmZoneMeta" class="ow-kicker">ACT I · 1000 A.T. PRESENT · DISCOVERED</div>
+        <div id="wmZoneName" class="wm-zone-name">Tidebreak Harbor</div>
+        <div id="wmZoneLore" class="wm-zone-lore">A warm maritime haven of brass shipwrights and sea-glass piers.</div>
+        <div id="wmZoneStatus" class="wm-zone-status mono">Current Location</div>
+      </div>
+      <div class="wm-actions">
+        <div class="wm-step-row">
+          <button id="wmPrevZoneBtn" type="button" class="wm-step-btn" aria-label="Previous Zone">◀</button>
+          <button id="wmNextZoneBtn" type="button" class="wm-step-btn" aria-label="Next Zone">▶</button>
+        </div>
+        <button id="wmWarpBtn" type="button" class="btn-primary btn-sm">Warp Here</button>
+      </div>
+    </div>
   </div>
 
   <!-- CINEMATIC ACT TRANSITION BANNER -->
