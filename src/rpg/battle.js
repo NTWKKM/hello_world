@@ -302,22 +302,49 @@ export function createBattleStage(spriteBank) {
       ctx.restore();
     }
 
-    // Subtle readability scrim at top & bottom for HUD legibility (cached per viewport height)
+    // Persona 5 Royal Graphic Corner Framing & Diagonal Crimson/Gold Stage Accents
     if (cachedScrimH !== height || !cachedTopScrim || !cachedBotScrim) {
       cachedScrimH = height;
-      cachedTopScrim = ctx.createLinearGradient(0, 0, 0, height * 0.24);
-      cachedTopScrim.addColorStop(0, 'rgba(6, 10, 24, 0.72)');
-      cachedTopScrim.addColorStop(1, 'rgba(6, 10, 24, 0)');
-      cachedBotScrim = ctx.createLinearGradient(0, height * 0.70, 0, height);
-      cachedBotScrim.addColorStop(0, 'rgba(6, 10, 24, 0)');
-      cachedBotScrim.addColorStop(1, 'rgba(6, 10, 24, 0.90)');
+      cachedTopScrim = ctx.createLinearGradient(0, 0, 0, height * 0.22);
+      cachedTopScrim.addColorStop(0, 'rgba(11, 11, 15, 0.72)');
+      cachedTopScrim.addColorStop(1, 'rgba(11, 11, 15, 0)');
+      cachedBotScrim = ctx.createLinearGradient(0, height * 0.68, 0, height);
+      cachedBotScrim.addColorStop(0, 'rgba(11, 11, 15, 0)');
+      cachedBotScrim.addColorStop(1, 'rgba(11, 11, 15, 0.88)');
     }
     ctx.fillStyle = cachedTopScrim;
-    ctx.fillRect(0, 0, width, height * 0.24);
+    ctx.fillRect(0, 0, width, height * 0.22);
     ctx.fillStyle = cachedBotScrim;
-    ctx.fillRect(0, height * 0.70, width, height * 0.30);
+    ctx.fillRect(0, height * 0.68, width, height * 0.32);
 
-    // 2. Render Enemies (Left side, FF4/FF6 classic side-view formation)
+    // Bold Persona 5 diagonal corner wedges & halftone-inspired graphic slash
+    ctx.save();
+    ctx.fillStyle = 'rgba(11, 11, 15, 0.84)';
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(156, 0);
+    ctx.lineTo(0, 74);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#e2182c';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(156, 0);
+    ctx.lineTo(0, 74);
+    ctx.stroke();
+
+    // Dynamic diagonal Phantom Crimson / P4 Gold graphic beam behind the active battle side
+    ctx.fillStyle = atmosphere?.isRuined ? 'rgba(226, 24, 44, 0.14)' : 'rgba(245, 200, 26, 0.10)';
+    ctx.beginPath();
+    ctx.moveTo(width * 0.56, 0);
+    ctx.lineTo(width * 0.76, 0);
+    ctx.lineTo(width * 0.96, height);
+    ctx.lineTo(width * 0.72, height);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    // 2. Render Enemies (Left side)
     const scaleFactor = Math.max(0.75, Math.min(1.22, width / 1280));
     for (const enemy of battle.enemies) {
       if (!enemy.alive) continue;
@@ -327,25 +354,47 @@ export function createBattleStage(spriteBank) {
       const ex = pos.x + offsetX;
       const ey = pos.y;
 
-      // Target Reticle (Persona/FF6 sharp gold cursor!)
+      // Persona 5 Spinning Crimson & White Crosshair Target Reticle
       if (selectedTargetId === enemy.uid) {
-        const pulse = 0.7 + Math.sin(time * 9) * 0.3;
+        const pulse = 0.82 + Math.sin(time * 9) * 0.18;
+        const rad = (enemy.isBoss ? 68 : 34) * scaleFactor;
         ctx.save();
-        ctx.strokeStyle = `rgba(255, 224, 102, ${pulse})`;
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.ellipse(ex, ey, (enemy.isBoss ? 78 : 36) * scaleFactor, (enemy.isBoss ? 20 : 12) * scaleFactor, 0, 0, Math.PI * 2);
-        ctx.stroke();
+        ctx.translate(ex, ey - 2);
+        ctx.scale(1, 0.34);
+        ctx.rotate(time * 1.9);
+        ctx.strokeStyle = '#0b0b0f';
+        ctx.lineWidth = 7;
+        ctx.strokeRect(-rad * 0.75, -rad * 0.75, rad * 1.5, rad * 1.5);
+        ctx.strokeStyle = `rgba(226, 24, 44, ${pulse})`;
+        ctx.lineWidth = 3.5;
+        ctx.strokeRect(-rad * 0.75, -rad * 0.75, rad * 1.5, rad * 1.5);
+        ctx.restore();
 
-        // Pointer triangle above enemy
-        const triY = ey - (enemy.isBoss ? 220 : 112) * scaleFactor + Math.sin(time * 8) * 5;
-        ctx.fillStyle = '#ffe066';
+        // Persona 5 tilted "TARGET" graphic stamp above enemy
+        const triY = ey - (enemy.isBoss ? 222 : 116) * scaleFactor + Math.sin(time * 7.5) * 4;
+        ctx.save();
+        ctx.translate(ex, triY);
+        ctx.rotate(-0.07);
+        ctx.fillStyle = '#0b0b0f';
+        ctx.fillRect(-30, -14, 60, 17);
+        ctx.fillStyle = '#e2182c';
+        ctx.fillRect(-32, -16, 60, 17);
+        ctx.font = '700 12px "Bebas Neue", Impact, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#f8f5ec';
+        ctx.fillText('TARGET', -2, -7);
+        // Down pointer chevron
+        ctx.fillStyle = '#f5c81a';
+        ctx.strokeStyle = '#0b0b0f';
+        ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.moveTo(ex, triY + 12);
-        ctx.lineTo(ex - 10, triY - 4);
-        ctx.lineTo(ex + 10, triY - 4);
+        ctx.moveTo(0, 12);
+        ctx.lineTo(-8, 2);
+        ctx.lineTo(8, 2);
         ctx.closePath();
         ctx.fill();
+        ctx.stroke();
         ctx.restore();
       }
 
@@ -372,14 +421,25 @@ export function createBattleStage(spriteBank) {
       const ax = pos.x + stepForward + lungeX;
       const ay = pos.y;
 
-      // Active turn gold spotlight ring under character
+      // Persona 5 Rotating Active-Turn Starburst Pedestal
       if (isTurn && ally.alive) {
-        const ringPulse = 0.55 + Math.sin(time * 7) * 0.25;
         ctx.save();
-        ctx.strokeStyle = `rgba(240, 207, 123, ${ringPulse})`;
-        ctx.lineWidth = 3;
+        ctx.translate(ax, ay - 2);
+        ctx.scale(1, 0.35);
+        ctx.rotate(-time * 2.1);
+        const sr = 38 * scaleFactor;
+        ctx.fillStyle = 'rgba(226, 24, 44, 0.32)';
+        ctx.strokeStyle = '#f5c81a';
+        ctx.lineWidth = 3.2;
         ctx.beginPath();
-        ctx.ellipse(ax, ay - 2, 32 * scaleFactor, 11 * scaleFactor, 0, 0, Math.PI * 2);
+        for (let i = 0; i < 8; i++) {
+          const ang = (i * Math.PI) / 4;
+          const r = i % 2 === 0 ? sr : sr * 0.56;
+          if (i === 0) ctx.moveTo(Math.cos(ang) * r, Math.sin(ang) * r);
+          else ctx.lineTo(Math.cos(ang) * r, Math.sin(ang) * r);
+        }
+        ctx.closePath();
+        ctx.fill();
         ctx.stroke();
         ctx.restore();
       }
@@ -469,25 +529,32 @@ export function createBattleStage(spriteBank) {
     }
     ctx.globalAlpha = 1;
 
-    // 7. Floating Damage / WEAK! / HEAL Popups
+    // 7. Persona 5 Comic Pop-Art Damage / WEAK! / HEAL Popups
     for (const pop of popups) {
       const alpha = Math.min(1, pop.life / 0.35);
       ctx.save();
       ctx.globalAlpha = alpha;
+      ctx.translate(pop.x, pop.y);
+      ctx.rotate(-0.09);
       ctx.textAlign = 'center';
       if (pop.tag) {
-        ctx.font = '700 13px "Manrope", system-ui, sans-serif';
-        ctx.fillStyle = '#090b10';
-        ctx.fillText(pop.tag, pop.x + 1.5, pop.y - 25);
-        ctx.fillStyle = pop.color;
-        ctx.fillText(pop.tag, pop.x, pop.y - 26);
+        ctx.font = '700 17px "Bebas Neue", Impact, sans-serif';
+        const tw = ctx.measureText(pop.tag).width + 14;
+        ctx.fillStyle = '#0b0b0f';
+        ctx.fillRect(-tw * 0.5 + 2, -41, tw, 18);
+        ctx.fillStyle = pop.tag === 'WEAK!' ? '#e2182c' : '#f5c81a';
+        ctx.fillRect(-tw * 0.5, -43, tw, 18);
+        ctx.fillStyle = pop.tag === 'WEAK!' ? '#f8f5ec' : '#0b0b0f';
+        ctx.fillText(pop.tag, 0, -29);
       }
-      ctx.font = '700 28px "Manrope", system-ui, sans-serif';
-      ctx.strokeStyle = '#090b10';
-      ctx.lineWidth = 4.5;
-      ctx.strokeText(pop.text, pop.x, pop.y);
+      ctx.font = '700 38px "Bebas Neue", Impact, sans-serif';
+      ctx.fillStyle = '#0b0b0f';
+      ctx.fillText(pop.text, 4, 4);
+      ctx.strokeStyle = '#0b0b0f';
+      ctx.lineWidth = 5;
+      ctx.strokeText(pop.text, 0, 0);
       ctx.fillStyle = pop.color;
-      ctx.fillText(pop.text, pop.x, pop.y);
+      ctx.fillText(pop.text, 0, 0);
       ctx.restore();
     }
 
@@ -520,42 +587,51 @@ export function createBattleStage(spriteBank) {
 }
 
 function drawEnemyHudPlate(ctx, enemy, battle, x, y) {
-  const barW = enemy.isBoss ? 164 : 104;
+  const barW = enemy.isBoss ? 168 : 112;
   const frac = Math.max(0, enemy.hp / enemy.maxHp);
 
   ctx.save();
-  // Name + Down or Charging label
-  ctx.font = '600 12.5px "Manrope", system-ui, sans-serif';
+  ctx.translate(x, y);
+  ctx.rotate(-0.025);
+
+  // Angled Persona Name Ribbon
+  ctx.font = '700 12px "Space Grotesk", system-ui, sans-serif';
   ctx.textAlign = 'center';
   const label = enemy.down
-    ? `${enemy.name} · Down`
+    ? `${enemy.name} · DOWN!`
     : enemy.charging
-      ? `${enemy.name} · Charging`
+      ? `${enemy.name} · CHARGING!`
       : enemy.name;
   ctx.lineJoin = 'round';
-  ctx.strokeStyle = 'rgba(7, 9, 14, 0.9)';
-  ctx.lineWidth = 3.2;
-  ctx.strokeText(label, x, y);
-  ctx.fillStyle = enemy.down ? '#e2cb98' : enemy.charging ? '#e57b75' : '#f0ebe0';
-  ctx.fillText(label, x, y);
+  ctx.strokeStyle = '#0b0b0f';
+  ctx.lineWidth = 4;
+  ctx.strokeText(label, 0, 0);
+  ctx.fillStyle = enemy.down ? '#f5c81a' : enemy.charging ? '#ff4757' : '#f8f5ec';
+  ctx.fillText(label, 0, 0);
 
-  // Slim refined HP bar
-  ctx.fillStyle = 'rgba(9, 11, 16, 0.84)';
-  ctx.fillRect(x - barW * 0.5, y + 6, barW, 6);
-  ctx.fillStyle = enemy.isBoss ? '#b83c36' : '#cf524c';
-  ctx.fillRect(x - barW * 0.5 + 1, y + 7, Math.max(0, (barW - 2) * frac), 4);
+  // Skewed Persona 5 Parallelogram HP Bar
+  ctx.save();
+  ctx.transform(1, 0, -0.22, 1, 0, 0);
+  ctx.fillStyle = '#0b0b0f';
+  ctx.fillRect(-barW * 0.5 - 2, 5, barW + 4, 10);
+  ctx.strokeStyle = '#f8f5ec';
+  ctx.lineWidth = 1.4;
+  ctx.strokeRect(-barW * 0.5 - 1, 6, barW + 2, 8);
+  ctx.fillStyle = enemy.isBoss ? '#e2182c' : '#ff2e44';
+  ctx.fillRect(-barW * 0.5, 7, Math.max(0, barW * frac), 6);
+  ctx.restore();
 
-  // Discovered Elemental Weaknesses row
+  // Tilted Golden Weakness Badge
   const known = battle.knownWeaknesses[enemy.templateId] || [];
   const knownWeaks = enemy.weak.filter((w) => known.includes(w));
   const weakText = knownWeaks.length
-    ? `Weak: ${knownWeaks.map((w) => ELEMENTS[w]?.label || w).join(' · ')}`
-    : 'Weak: ?';
-  ctx.font = '500 10.5px "Manrope", system-ui, sans-serif';
-  ctx.strokeStyle = 'rgba(7, 9, 14, 0.88)';
-  ctx.lineWidth = 2.8;
-  ctx.strokeText(weakText, x, y + 23);
-  ctx.fillStyle = knownWeaks.length ? '#e2cb98' : '#adb2bf';
-  ctx.fillText(weakText, x, y + 23);
+    ? `WEAK · ${knownWeaks.map((w) => ELEMENTS[w]?.short || w.toUpperCase()).join(' / ')}`
+    : 'WEAK · ?';
+  ctx.font = '700 10.5px "Space Grotesk", system-ui, sans-serif';
+  ctx.strokeStyle = '#0b0b0f';
+  ctx.lineWidth = 3.2;
+  ctx.strokeText(weakText, 0, 26);
+  ctx.fillStyle = knownWeaks.length ? '#f5c81a' : '#c7c3b8';
+  ctx.fillText(weakText, 0, 26);
   ctx.restore();
 }

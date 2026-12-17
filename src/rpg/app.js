@@ -123,6 +123,7 @@ const els = {
   hudZoneKicker: $('hudZoneKicker'),
   hudObjective: $('hudObjective'),
   hudTimePhase: $('hudTimePhase'),
+  hudWeatherIcon: $('hudWeatherIcon'),
   hudPlaytime: $('hudPlaytime'),
   hudPartyStrip: $('hudPartyStrip'),
   interactPrompt: $('interactPrompt'),
@@ -285,11 +286,26 @@ function performAutosave() {
   }
 }
 
+const WEATHER_ICONS = {
+  dawn: '<svg viewBox="0 0 24 24"><path d="M17 18a5 5 0 0 0-10 0"/><line x1="12" y1="9" x2="12" y2="2"/><line x1="4.22" y1="10.22" x2="5.64" y2="11.64"/><line x1="1" y1="18" x2="3" y2="18"/><line x1="21" y1="18" x2="23" y2="18"/><line x1="18.36" y1="11.64" x2="19.78" y2="10.22"/><line x1="23" y1="22" x2="1" y2="22"/></svg>',
+  day: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="4.22" y1="4.22" x2="6.34" y2="6.34"/><line x1="17.66" y1="17.66" x2="19.78" y2="19.78"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/><line x1="4.22" y1="19.78" x2="6.34" y2="17.66"/><line x1="17.66" y1="6.34" x2="19.78" y2="4.22"/></svg>',
+  dusk: '<svg viewBox="0 0 24 24"><path d="M17 18a5 5 0 0 0-10 0"/><line x1="12" y1="2" x2="12" y2="9"/><line x1="1" y1="18" x2="23" y2="18"/><polyline points="16 6 12 10 8 6"/></svg>',
+  night: '<svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
+  ruin: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2.5 2.5M16.5 16.5L19 19"/></svg>',
+};
+
 function updateTimeHudLine() {
   if (!els.hudTimePhase) return;
   const atmo = resolveWorldAtmosphere(gameState, gameState.zoneId || 'harbor');
-  const ruinSuffix = atmo.isRuined ? ' · World of Ruin' : '';
-  els.hudTimePhase.textContent = `${atmo.clockLabel}${ruinSuffix}`;
+  document.body.dataset.era = atmo.isRuined ? 'ruin' : 'balance';
+  els.hudTimePhase.textContent = atmo.clockLabel;
+  if (els.hudWeatherIcon) {
+    const iconKey = atmo.isRuined ? 'ruin' : atmo.timePhaseId || 'day';
+    if (els.hudWeatherIcon.dataset.icon !== iconKey) {
+      els.hudWeatherIcon.dataset.icon = iconKey;
+      els.hudWeatherIcon.innerHTML = WEATHER_ICONS[iconKey] || WEATHER_ICONS.day;
+    }
+  }
 }
 
 function updateObjectiveUi() {
@@ -339,6 +355,7 @@ function refreshWorldMapUi() {
   const isPreviewingOtherEra =
     worldMapEraView !== 'live' && ms.isRuined !== ms.epoch.isRuined;
 
+  document.body.dataset.era = ms.isRuined ? 'ruin' : 'balance';
   els.wmEpochKicker.textContent = `${ms.epoch.subtitle} · ${ms.discoveredCount} of ${ms.totalZones} regions`;
   els.wmRealmTitle.textContent = ms.isRuined
     ? 'World of Shattered Hours'
@@ -431,8 +448,8 @@ function renderOverworldPartyStrip() {
               <span class="mono">Lv. ${m.level}</span>
             </div>
             <div class="ow-bars">
-              <div class="mini-bar"><i style="width:${hpPct}%;background:#64b38b"></i></div>
-              <div class="mini-bar"><i style="width:${spPct}%;background:#6fa6cb"></i></div>
+              <div class="mini-bar"><i style="width:${hpPct}%;background:#24d686"></i></div>
+              <div class="mini-bar"><i style="width:${spPct}%;background:#46c2ff"></i></div>
             </div>
           </div>
         </div>

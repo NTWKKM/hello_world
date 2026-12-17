@@ -311,36 +311,40 @@ export function createWorldMap(sprites) {
       ctx.stroke();
     }
 
-    // Current Party Location orbiting Astrolabe beacon
+    // Current Party Location orbiting Persona star-ring
     if (isCurrent) {
       ctx.save();
-      ctx.rotate(time * 0.9);
-      ctx.strokeStyle = 'rgba(240, 235, 224, 0.85)';
-      ctx.lineWidth = 1.6;
-      ctx.setLineDash([6, 5]);
+      ctx.rotate(time * 1.1);
+      ctx.strokeStyle = isRuined ? '#e2182c' : '#f5c81a';
+      ctx.lineWidth = 2.4;
+      ctx.setLineDash([7, 4]);
       ctx.beginPath();
-      ctx.arc(0, 0, 16, 0, Math.PI * 2);
+      ctx.arc(0, 0, 17, 0, Math.PI * 2);
       ctx.stroke();
       ctx.setLineDash([]);
       ctx.restore();
     }
 
-    // Main cartographic diamond / medallion
-    const r = isSelected ? 10 : isCurrent ? 9.5 : node.isDiscovered ? 8 : 6;
-    ctx.fillStyle = 'rgba(5, 7, 12, 0.52)';
+    // Main Persona graphic diamond pin
+    const r = isSelected ? 10.5 : isCurrent ? 10 : node.isDiscovered ? 8.5 : 6.5;
+    ctx.fillStyle = '#0b0b0f';
     ctx.beginPath();
-    ctx.arc(0, 2, r + 4.5, 0, Math.PI * 2);
+    ctx.moveTo(2, -r);
+    ctx.lineTo(r + 4, 2);
+    ctx.lineTo(2, r + 4);
+    ctx.lineTo(-r, 2);
+    ctx.closePath();
     ctx.fill();
 
-    ctx.fillStyle = node.isDiscovered ? '#10141f' : 'rgba(14, 17, 25, 0.78)';
+    ctx.fillStyle = node.isDiscovered ? '#0b0b0f' : 'rgba(11, 11, 15, 0.78)';
     ctx.strokeStyle = isCurrent
-      ? '#f0ebe0'
+      ? '#f5c81a'
       : isSelected
-        ? '#e2cb98'
+        ? '#e2182c'
         : node.isDiscovered
-          ? '#c9ab70'
-          : 'rgba(173, 178, 191, 0.45)';
-    ctx.lineWidth = isSelected || isCurrent ? 2.2 : 1.5;
+          ? '#f8f5ec'
+          : 'rgba(200, 196, 186, 0.55)';
+    ctx.lineWidth = isSelected || isCurrent ? 2.6 : 1.8;
 
     ctx.beginPath();
     ctx.moveTo(0, -r - 2);
@@ -351,57 +355,57 @@ export function createWorldMap(sprites) {
     ctx.fill();
     ctx.stroke();
 
-    // Inner jewel fill
-    ctx.fillStyle = node.isDiscovered ? accent : 'rgba(130, 138, 156, 0.42)';
+    // Inner graphic star core
+    ctx.fillStyle = isSelected ? '#e2182c' : node.isDiscovered ? (isRuined ? '#ff3b52' : '#f5c81a') : 'rgba(150, 148, 144, 0.45)';
     ctx.beginPath();
-    ctx.moveTo(0, -r * 0.54);
-    ctx.lineTo(r * 0.54, 0);
-    ctx.lineTo(0, r * 0.54);
-    ctx.lineTo(-r * 0.54, 0);
+    ctx.moveTo(0, -r * 0.58);
+    ctx.lineTo(r * 0.58, 0);
+    ctx.lineTo(0, r * 0.58);
+    ctx.lineTo(-r * 0.58, 0);
     ctx.closePath();
     ctx.fill();
 
-    // Refined Party pointer bobbing above current location
+    // Bold Persona Party Pointer above current location
     if (isCurrent) {
-      const bobY = -25 + Math.sin(time * 4.0) * 3;
-      ctx.fillStyle = '#e2cb98';
-      ctx.strokeStyle = '#090b10';
-      ctx.lineWidth = 1.4;
+      const bobY = -26 + Math.sin(time * 4.5) * 3.5;
+      ctx.fillStyle = '#e2182c';
+      ctx.strokeStyle = '#f8f5ec';
+      ctx.lineWidth = 1.8;
       ctx.beginPath();
-      ctx.moveTo(0, bobY + 9);
-      ctx.lineTo(-6, bobY - 3);
-      ctx.lineTo(0, bobY - 0.5);
-      ctx.lineTo(6, bobY - 3);
+      ctx.moveTo(0, bobY + 10);
+      ctx.lineTo(-7, bobY - 4);
+      ctx.lineTo(0, bobY - 1);
+      ctx.lineTo(7, bobY - 4);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
     }
 
-    // Subtle Boss / Superboss / Quest mini-crest beside node
+    // Comic Boss / Superboss / Quest stamp beside node
     if (node.isDiscovered && (node.hasSuperboss || node.hasBoss || node.hasQuest)) {
-      const bx = r + 8;
-      const by = -r - 2;
-      ctx.fillStyle = node.hasSuperboss ? '#c496e8' : node.hasBoss ? '#d45d56' : '#e2cb98';
-      ctx.strokeStyle = '#090b10';
-      ctx.lineWidth = 1.4;
+      const bx = r + 9;
+      const by = -r - 3;
+      ctx.fillStyle = node.hasSuperboss ? '#c084fc' : node.hasBoss ? '#e2182c' : '#f5c81a';
+      ctx.strokeStyle = '#0b0b0f';
+      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.arc(bx, by, 6, 0, Math.PI * 2);
+      ctx.arc(bx, by, 6.5, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = '#090b10';
-      ctx.font = '700 8.5px "Manrope", system-ui, sans-serif';
+      ctx.fillStyle = node.hasBoss ? '#f8f5ec' : '#0b0b0f';
+      ctx.font = '700 9px "Space Grotesk", system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(node.hasSuperboss ? '★' : node.hasBoss ? '!' : '?', bx, by + 0.5);
     }
 
-    // Authentic floating cartographic map typography (zero clunky bordered boxes!)
+    // Persona 5 Tokyo Map Style Labels: bold tilted cut-strip on Selected/Current, crisp graphic ink text on others
     const showLabel = !mapRect.isPortrait || isSelected || isHovered || isCurrent;
     if (showLabel) {
       const lblCfg = LABEL_OFFSETS[node.id] || { dx: 0, dy: 24, align: 'center' };
-      const fontSize = mapRect.isPortrait ? 12 : isSelected ? 13.5 : 12;
-      ctx.font = `${isSelected || isCurrent ? 700 : 600} ${fontSize}px "Manrope", system-ui, sans-serif`;
+      const fontSize = mapRect.isPortrait ? 12 : isSelected ? 13 : 11.5;
+      ctx.font = `700 ${fontSize}px "Space Grotesk", system-ui, sans-serif`;
       const labelText = node.name;
       const tw = ctx.measureText(labelText).width;
 
@@ -409,38 +413,40 @@ export function createWorldMap(sprites) {
       if (lblCfg.align === 'left') cx = lblCfg.dx + tw * 0.5;
       else if (lblCfg.align === 'right') cx = lblCfg.dx - tw * 0.5;
 
-      // Clamp horizontally inside viewport on portrait mobile
       if (mapRect.isPortrait) {
-        const minCx = 12 + tw * 0.5 - p.x;
-        const maxCx = mapRect.w - 12 - tw * 0.5 - p.x;
+        const minCx = 14 + tw * 0.5 - p.x;
+        const maxCx = mapRect.w - 14 - tw * 0.5 - p.x;
         cx = Math.max(minCx, Math.min(maxCx, cx));
       }
       const cy = lblCfg.dy;
 
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.lineJoin = 'round';
-      ctx.strokeStyle = 'rgba(7, 9, 14, 0.92)';
-      ctx.lineWidth = isSelected ? 4.5 : 3.8;
-      ctx.strokeText(labelText, cx, cy);
-
-      ctx.fillStyle = isSelected
-        ? '#e2cb98'
-        : isCurrent
-          ? '#ffffff'
-          : node.isDiscovered
-            ? '#f0ebe0'
-            : 'rgba(205, 210, 222, 0.74)';
-      ctx.fillText(labelText, cx, cy);
-
-      // Subtle hairline brass rule beneath selected region
-      if (isSelected) {
-        ctx.strokeStyle = 'rgba(226, 203, 152, 0.72)';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(cx - tw * 0.46, cy + fontSize * 0.62);
-        ctx.lineTo(cx + tw * 0.46, cy + fontSize * 0.62);
-        ctx.stroke();
+      if (isSelected || isCurrent) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(-0.035);
+        const bw = tw + 18;
+        const bh = fontSize + 8;
+        ctx.fillStyle = isSelected ? '#e2182c' : '#f5c81a';
+        ctx.fillRect(-bw * 0.5 + 3, -bh * 0.5 + 3, bw, bh);
+        ctx.fillStyle = '#0b0b0f';
+        ctx.strokeStyle = '#f8f5ec';
+        ctx.lineWidth = 1.6;
+        ctx.fillRect(-bw * 0.5, -bh * 0.5, bw, bh);
+        ctx.strokeRect(-bw * 0.5, -bh * 0.5, bw, bh);
+        ctx.fillStyle = isSelected ? '#f5c81a' : '#f8f5ec';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(labelText, 0, 0.5);
+        ctx.restore();
+      } else {
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = '#0b0b0f';
+        ctx.lineWidth = 4;
+        ctx.strokeText(labelText, cx, cy);
+        ctx.fillStyle = node.isDiscovered ? '#f8f5ec' : 'rgba(210, 208, 202, 0.78)';
+        ctx.fillText(labelText, cx, cy);
       }
     }
 
@@ -645,18 +651,30 @@ export function createWorldMap(sprites) {
       drawNode(ctx, selNode, mapRect, selectedNodeId, hoveredNodeId, isRuined);
     }
 
-    // 9. Lightweight Top & Bottom Edge Framing Gradient for crisp HUD readability
-    const topFade = ctx.createLinearGradient(0, 0, 0, 120);
-    topFade.addColorStop(0, `rgba(5, 8, 20, ${isRuined ? 0.55 : 0.42})`);
-    topFade.addColorStop(1, 'rgba(5, 8, 20, 0)');
+    // 9. Persona 4/5 Graphic Diagonal Framing Strips & Readability Scrim
+    const topFade = ctx.createLinearGradient(0, 0, 0, 110);
+    topFade.addColorStop(0, `rgba(11, 11, 15, ${isRuined ? 0.58 : 0.44})`);
+    topFade.addColorStop(1, 'rgba(11, 11, 15, 0)');
     ctx.fillStyle = topFade;
-    ctx.fillRect(0, 0, width, 120);
+    ctx.fillRect(0, 0, width, 110);
 
-    const botFade = ctx.createLinearGradient(0, height - 150, 0, height);
-    botFade.addColorStop(0, 'rgba(5, 8, 20, 0)');
-    botFade.addColorStop(1, `rgba(5, 8, 20, ${isRuined ? 0.65 : 0.52})`);
+    const botFade = ctx.createLinearGradient(0, height - 140, 0, height);
+    botFade.addColorStop(0, 'rgba(11, 11, 15, 0)');
+    botFade.addColorStop(1, `rgba(11, 11, 15, ${isRuined ? 0.68 : 0.54})`);
     ctx.fillStyle = botFade;
-    ctx.fillRect(0, height - 150, width, 150);
+    ctx.fillRect(0, height - 140, width, 140);
+
+    // Subtle Persona diagonal corner graphic stripes
+    ctx.save();
+    ctx.strokeStyle = isRuined ? '#e2182c' : '#f5c81a';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(0, height - 48);
+    ctx.lineTo(96, height);
+    ctx.moveTo(width - 96, height);
+    ctx.lineTo(width, height - 48);
+    ctx.stroke();
+    ctx.restore();
   }
 
   return {

@@ -524,29 +524,51 @@ export function createOverworld(spriteBank) {
       drawHarborBoat(g, 19.6 * TILE, 11.8 * TILE, ruinPresent);
     }
 
-    // PASS 5: Static portal sign plaques
+    // PASS 5: Stylized Persona angled destination plaques
     const seenLabels = new Set();
     for (const portal of zone.portals) {
       if (seenLabels.has(portal.label)) continue;
       seenLabels.add(portal.label);
       const px = (portal.x + 0.5) * TILE;
       const py = (portal.y + 0.5) * TILE;
-      g.font = '600 11.5px "Manrope", system-ui, sans-serif';
+      const tx = Math.max(88, Math.min(c.width - 88, px));
+      const ty = Math.max(26, py - 24);
+      const text = `→ ${portal.label.toUpperCase()}`;
+
+      g.save();
+      g.translate(tx, ty);
+      g.rotate(-0.035);
+      g.font = '700 11px "Space Grotesk", system-ui, sans-serif';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      const tx = Math.max(82, Math.min(c.width - 82, px));
-      const ty = Math.max(26, py - 22);
-      const text = `→ ${portal.label}`;
-      const w = g.measureText(text).width + 16;
-      g.fillStyle = 'rgba(9, 11, 16, 0.74)';
+      const w = g.measureText(text).width + 20;
+
+      // Hard Persona graphic offset shadow
+      g.fillStyle = isRuined ? '#e2182c' : '#f5c81a';
       g.beginPath();
-      g.roundRect(tx - w * 0.5, ty - 11, w, 20, 2);
+      g.moveTo(-w * 0.5 + 5, -10 + 3);
+      g.lineTo(w * 0.5 + 3, -10 + 3);
+      g.lineTo(w * 0.5 - 1, 11 + 3);
+      g.lineTo(-w * 0.5 + 1, 11 + 3);
+      g.closePath();
       g.fill();
-      g.strokeStyle = 'rgba(201, 171, 112, 0.34)';
-      g.lineWidth = 1;
+
+      // Main skewed ink-black cut-paper backing
+      g.fillStyle = '#0b0b0f';
+      g.strokeStyle = '#f8f5ec';
+      g.lineWidth = 1.6;
+      g.beginPath();
+      g.moveTo(-w * 0.5 + 2, -10);
+      g.lineTo(w * 0.5, -10);
+      g.lineTo(w * 0.5 - 4, 11);
+      g.lineTo(-w * 0.5 - 2, 11);
+      g.closePath();
+      g.fill();
       g.stroke();
-      g.fillStyle = '#e2cb98';
-      g.fillText(text, tx, ty - 0.5);
+
+      g.fillStyle = isRuined ? '#f8f5ec' : '#f5c81a';
+      g.fillText(text, -1, 0.5);
+      g.restore();
     }
 
     bakedKey = `${zone.id}:${isRuined ? 'ruin' : 'balance'}`;
@@ -877,12 +899,14 @@ export function createOverworld(spriteBank) {
     ctx.save();
     ctx.translate(-Math.round(camX), -Math.round(camY));
 
-    // 2. Elevated Island/Citadel Rim Shadow & Cliff Understructure
+    // 2. Persona Graphic Double-Offset Comic Ink Frame around the playable district
     ctx.save();
-    ctx.fillStyle = 'rgba(4, 7, 18, 0.56)';
-    ctx.fillRect(-10, 14, mapW + 20, mapH + 10);
-    ctx.strokeStyle = atmo.isRuined ? 'rgba(255, 108, 122, 0.55)' : 'rgba(240, 207, 123, 0.52)';
-    ctx.lineWidth = 2.5;
+    ctx.fillStyle = 'rgba(11, 11, 15, 0.78)';
+    ctx.fillRect(10, 12, mapW + 4, mapH + 4);
+    ctx.fillStyle = atmo.isRuined ? 'rgba(226, 24, 44, 0.85)' : 'rgba(245, 200, 26, 0.85)';
+    ctx.fillRect(5, 6, mapW + 2, mapH + 2);
+    ctx.strokeStyle = '#f8f5ec';
+    ctx.lineWidth = 3;
     ctx.strokeRect(-1.5, -1.5, mapW + 3, mapH + 3);
     ctx.restore();
 
@@ -930,22 +954,39 @@ export function createOverworld(spriteBank) {
       ctx.restore();
     }
 
-    // 6. Animated Runic Portal Gateways & Epoch Rifts
-    const glow = 0.55 + Math.sin(zoneTime * 4.2) * 0.28;
+    // 6. Animated Persona Star-Diamond Gateways & Epoch Rifts
+    const glow = 0.65 + Math.sin(zoneTime * 4.5) * 0.3;
     for (const portal of zone.portals) {
       if (portal.requiresFlag && !gameState.flags?.[portal.requiresFlag]) continue;
       const px = (portal.x + 0.5) * TILE;
       const py = (portal.y + 0.5) * TILE;
       const isRift = portal.toZone === 'blossom' || portal.toZone === 'glacier' || portal.toZone === 'summit';
+      const accent = isRift || atmo.isRuined ? '#e2182c' : '#f5c81a';
       ctx.save();
-      ctx.strokeStyle = isRift ? `rgba(255, 166, 214, ${glow})` : `rgba(100, 240, 255, ${glow})`;
-      ctx.lineWidth = 2.4;
+      ctx.translate(px, py);
+      ctx.rotate(zoneTime * 1.4);
+      const r = 13 + Math.sin(zoneTime * 3.8) * 2;
+      ctx.strokeStyle = '#0b0b0f';
+      ctx.lineWidth = 4;
       ctx.beginPath();
-      ctx.arc(px, py, 14 + Math.sin(zoneTime * 3.5) * 2.5, 0, Math.PI * 2);
+      ctx.moveTo(0, -r);
+      ctx.lineTo(r, 0);
+      ctx.lineTo(0, r);
+      ctx.lineTo(-r, 0);
+      ctx.closePath();
       ctx.stroke();
-      ctx.fillStyle = isRift ? `rgba(255, 140, 210, ${glow * 0.45})` : `rgba(100, 240, 255, ${glow * 0.45})`;
+
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+
+      ctx.fillStyle = `rgba(248, 245, 236, ${glow * 0.85})`;
       ctx.beginPath();
-      ctx.arc(px, py, 9, 0, Math.PI * 2);
+      ctx.moveTo(0, -6);
+      ctx.lineTo(6, 0);
+      ctx.lineTo(0, 6);
+      ctx.lineTo(-6, 0);
+      ctx.closePath();
       ctx.fill();
       ctx.restore();
     }
@@ -973,17 +1014,26 @@ export function createOverworld(spriteBank) {
         y: (npc.y + 0.75) * TILE,
         draw: () => {
           spriteBank.drawNpc(ctx, npc, (npc.x + 0.5) * TILE, (npc.y + 0.78) * TILE, zoneTime);
-          const tagLabel = npc.shopId ? `${npc.name} · Shop` : npc.name;
-          const tagColor = npc.shopId ? '#b8e0c8' : '#f0ebe0';
-          drawNameTag(ctx, (npc.x + 0.5) * TILE, (npc.y + 0.78) * TILE - 84, tagLabel, tagColor);
+          const tagLabel = npc.shopId ? `${npc.name} · SHOP` : npc.name;
+          const tagAccent = npc.shopId ? '#24d686' : '#f5c81a';
+          drawNameTag(ctx, (npc.x + 0.5) * TILE, (npc.y + 0.78) * TILE - 84, tagLabel, '#f8f5ec', tagAccent);
           if (npc.questId && gameState.quests?.[npc.questId] !== 'completed' && gameState.quests?.[npc.questId] !== 'locked') {
-            const qBob = Math.sin(zoneTime * 4.2) * 2.5;
-            ctx.font = '700 18px "Cormorant Garamond", Georgia, serif';
+            const qBob = Math.sin(zoneTime * 5) * 3;
+            const qx = (npc.x + 0.5) * TILE;
+            const qy = (npc.y + 0.78) * TILE - 107 + qBob;
+            ctx.save();
+            ctx.translate(qx, qy);
+            ctx.rotate(-0.12);
+            ctx.fillStyle = '#0b0b0f';
+            ctx.fillRect(-10, -10, 20, 20);
+            ctx.fillStyle = '#f5c81a';
+            ctx.fillRect(-8, -8, 16, 16);
+            ctx.font = '700 16px "Bebas Neue", Impact, sans-serif';
             ctx.textAlign = 'center';
-            ctx.fillStyle = '#090b10';
-            ctx.fillText('!', (npc.x + 0.5) * TILE + 1, (npc.y + 0.78) * TILE - 101 + qBob);
-            ctx.fillStyle = '#e2cb98';
-            ctx.fillText('!', (npc.x + 0.5) * TILE, (npc.y + 0.78) * TILE - 102 + qBob);
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = '#0b0b0f';
+            ctx.fillText('!', 0, 1);
+            ctx.restore();
           }
         },
       });
@@ -1102,32 +1152,35 @@ export function createOverworld(spriteBank) {
     if (atmo.sunBeamAlpha > 0.02) {
       ctx.save();
       for (let i = 0; i < 3; i++) {
-        const bx = width * (0.14 + i * 0.28) + Math.sin(zoneTime * 0.35 + i) * 26;
+        const bx = width * (0.12 + i * 0.30) + Math.sin(zoneTime * 0.35 + i) * 22;
         ctx.fillStyle = atmo.isRuined
-          ? `rgba(255, 134, 96, ${atmo.sunBeamAlpha * 0.22})`
-          : `rgba(255, 236, 178, ${atmo.sunBeamAlpha * 0.22})`;
+          ? `rgba(226, 24, 44, ${atmo.sunBeamAlpha * 0.24})`
+          : `rgba(245, 200, 26, ${atmo.sunBeamAlpha * 0.20})`;
         ctx.beginPath();
         ctx.moveTo(bx, 0);
-        ctx.lineTo(bx + 110, 0);
-        ctx.lineTo(bx + 290, height * 0.78);
-        ctx.lineTo(bx + 130, height * 0.78);
+        ctx.lineTo(bx + 92, 0);
+        ctx.lineTo(bx + 260, height * 0.85);
+        ctx.lineTo(bx + 152, height * 0.85);
         ctx.closePath();
         ctx.fill();
       }
       ctx.restore();
     }
 
-    // 11. World of Ruin / Act III+ Sky Rift Fracture Arcs in upper corners
+    // 11. Persona 5 Graphic Crimson Lightning / Sky Rift Slashes in Ruin
     if (atmo.riftGlowAlpha > 0.2) {
       ctx.save();
-      const pulse = 0.55 + Math.sin(zoneTime * 2.8) * 0.25;
-      ctx.strokeStyle = `rgba(255, 96, 128, ${atmo.riftGlowAlpha * 0.36 * pulse})`;
-      ctx.lineWidth = 2.5;
+      const pulse = 0.65 + Math.sin(zoneTime * 3.2) * 0.3;
+      ctx.strokeStyle = `rgba(226, 24, 44, ${atmo.riftGlowAlpha * 0.52 * pulse})`;
+      ctx.lineWidth = 4;
       ctx.beginPath();
-      ctx.moveTo(width * 0.72, 0);
-      ctx.lineTo(width * 0.78, 56);
-      ctx.lineTo(width * 0.75, 112);
-      ctx.lineTo(width * 0.84, 176);
+      ctx.moveTo(width * 0.74, 0);
+      ctx.lineTo(width * 0.80, 62);
+      ctx.lineTo(width * 0.76, 118);
+      ctx.lineTo(width * 0.86, 194);
+      ctx.stroke();
+      ctx.strokeStyle = `rgba(248, 245, 236, ${atmo.riftGlowAlpha * 0.42 * pulse})`;
+      ctx.lineWidth = 1.5;
       ctx.stroke();
       ctx.restore();
     }
@@ -1135,18 +1188,34 @@ export function createOverworld(spriteBank) {
     // 12. Biome & Progression Weather Particles
     renderWeatherParticles(ctx, width, height, atmo.particleKind, zoneTime, particles);
 
-    // 13. Lightweight Cinematic Framing Edge Vignette
-    const topEdge = ctx.createLinearGradient(0, 0, 0, 120);
-    topEdge.addColorStop(0, `rgba(5, 8, 20, ${atmo.vignetteAlpha * 0.85})`);
-    topEdge.addColorStop(1, 'rgba(5, 8, 20, 0)');
-    ctx.fillStyle = topEdge;
-    ctx.fillRect(0, 0, width, 120);
+    // 13. Persona 4/5 Graphic Art Corner Framing & Subtle Comic Edge Slash
+    ctx.save();
+    const cornerAccent = atmo.isRuined ? '#e2182c' : '#f5c81a';
+    // Subtle top-left graphic backdrop slash behind Calendar HUD
+    ctx.fillStyle = 'rgba(11, 11, 15, 0.38)';
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(Math.min(410, width * 0.52), 0);
+    ctx.lineTo(Math.min(350, width * 0.44), 104);
+    ctx.lineTo(0, 128);
+    ctx.closePath();
+    ctx.fill();
 
-    const botEdge = ctx.createLinearGradient(0, height - 120, 0, height);
-    botEdge.addColorStop(0, 'rgba(5, 8, 20, 0)');
-    botEdge.addColorStop(1, `rgba(5, 8, 20, ${atmo.vignetteAlpha * 0.9})`);
-    ctx.fillStyle = botEdge;
-    ctx.fillRect(0, height - 120, width, 120);
+    // Crisp bottom-right graphic diagonal P4/P5 ribbon accent
+    ctx.fillStyle = 'rgba(11, 11, 15, 0.72)';
+    ctx.beginPath();
+    ctx.moveTo(width, height);
+    ctx.lineTo(width - 148, height);
+    ctx.lineTo(width, height - 64);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = cornerAccent;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(width - 148, height);
+    ctx.lineTo(width, height - 64);
+    ctx.stroke();
+    ctx.restore();
   }
 
   function removePatrol(patrolId) {
@@ -1421,17 +1490,33 @@ function drawChest(ctx, x, y, opened, time) {
   ctx.restore();
 }
 
-function drawNameTag(ctx, x, y, text, color) {
+function drawNameTag(ctx, x, y, text, color, accent = '#f5c81a') {
   ctx.save();
-  ctx.font = '600 11.5px "Manrope", system-ui, sans-serif';
+  ctx.translate(x, y);
+  ctx.rotate(-0.025);
+  ctx.font = '700 11px "Space Grotesk", system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  const w = ctx.measureText(text).width + 14;
-  ctx.fillStyle = 'rgba(9, 11, 16, 0.62)';
+  const w = ctx.measureText(text).width + 18;
+  // Crisp skewed ink-black Persona comic tag
+  ctx.fillStyle = 'rgba(11, 11, 15, 0.92)';
   ctx.beginPath();
-  ctx.roundRect(x - w * 0.5, y - 10, w, 18, 2);
+  ctx.moveTo(-w * 0.5 + 3, -9);
+  ctx.lineTo(w * 0.5 + 1, -9);
+  ctx.lineTo(w * 0.5 - 3, 9);
+  ctx.lineTo(-w * 0.5 - 1, 9);
+  ctx.closePath();
+  ctx.fill();
+  // Bold P4/P5 left graphic slash stripe
+  ctx.fillStyle = accent;
+  ctx.beginPath();
+  ctx.moveTo(-w * 0.5 + 3, -9);
+  ctx.lineTo(-w * 0.5 + 7, -9);
+  ctx.lineTo(-w * 0.5 + 3, 9);
+  ctx.lineTo(-w * 0.5 - 1, 9);
+  ctx.closePath();
   ctx.fill();
   ctx.fillStyle = color;
-  ctx.fillText(text, x, y - 0.5);
+  ctx.fillText(text, 2, 0);
   ctx.restore();
 }
