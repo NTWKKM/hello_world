@@ -16,6 +16,7 @@ export function createSpriteBank() {
     battleBgs: {},
     worldMaps: {},
     skyHorizons: {},
+    propSprites: {},
     ready: false,
   };
 
@@ -184,6 +185,7 @@ export function createSpriteBank() {
     const bgKeys = Object.keys(ASSETS.battleBgs || {});
     const worldMapKeys = Object.keys(ASSETS.worldMaps || {});
     const skyKeys = Object.keys(ASSETS.skyHorizons || {});
+    const propKeys = Object.keys(ASSETS.propSprites || {});
     const [sideMeta, dirsMeta, sideImg, dirsImg, ...restImgs] = await Promise.all([
       fetch(ASSETS.heroSheets.sideJson).then((r) => (r.ok ? r.json() : null)).catch(() => null),
       fetch(ASSETS.heroSheets.dirsJson).then((r) => (r.ok ? r.json() : null)).catch(() => null),
@@ -192,6 +194,7 @@ export function createSpriteBank() {
       ...bgKeys.map((k) => loadImg(ASSETS.battleBgs[k])),
       ...worldMapKeys.map((k) => loadImg(ASSETS.worldMaps[k])),
       ...skyKeys.map((k) => loadImg(ASSETS.skyHorizons[k])),
+      ...propKeys.map((k) => loadImg(ASSETS.propSprites[k])),
       ...charKeys.map((k) => loadImg(ASSETS.charSprites[k])),
       ...monsterKeys.map((k) => loadImg(ASSETS.monsterSprites[k])),
     ]);
@@ -207,6 +210,8 @@ export function createSpriteBank() {
     cursor += worldMapKeys.length;
     const skyImgs = restImgs.slice(cursor, cursor + skyKeys.length);
     cursor += skyKeys.length;
+    const propImgs = restImgs.slice(cursor, cursor + propKeys.length);
+    cursor += propKeys.length;
     const charImgs = restImgs.slice(cursor, cursor + charKeys.length);
     cursor += charKeys.length;
     const monsterImgs = restImgs.slice(cursor);
@@ -224,6 +229,12 @@ export function createSpriteBank() {
     bank.skyHorizons = {};
     skyKeys.forEach((k, i) => {
       bank.skyHorizons[k] = skyImgs[i];
+    });
+
+    bank.propSprites = {};
+    propKeys.forEach((k, i) => {
+      const cut = buildCleanSprite(propImgs[i], 220, 10);
+      if (cut) bank.propSprites[k] = cut;
     });
 
     bank.charSprites = {};
@@ -1031,6 +1042,53 @@ export function createSpriteBank() {
     ctx.restore();
   }
 
+  function drawProp(ctx, id, x, y, opts = {}) {
+    const spr = bank.propSprites[id];
+    if (!spr) return false;
+    const {
+      height = 64,
+      flipX = false,
+      time = 0,
+      phase = 0,
+      bobAmp = 0,
+      tiltAmp = 0,
+      shadowRx = 26,
+      shadowRy = 8,
+      shadowY = 2,
+      waterWake = false,
+      ruinTint = false,
+      alpha = 1,
+    } = opts;
+
+    const bob = bobAmp ? Math.sin(time * 2.1 + phase) * bobAmp : 0;
+    const tilt = tiltAmp ? Math.sin(time * 1.45 + phase) * tiltAmp : 0;
+    const drawW = height * spr.aspect;
+
+    ctx.save();
+    if (waterWake) {
+      const wakePulse = 1 + Math.sin(time * 2.3 + phase) * 0.08;
+      ctx.strokeStyle = ruinTint ? 'rgba(255, 134, 146, 0.30)' : 'rgba(224, 248, 255, 0.44)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.ellipse(x, y + shadowY + 2, shadowRx * 1.18 * wakePulse, shadowRy * 1.18 * wakePulse, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Soft contact / water shadow
+    ctx.fillStyle = 'rgba(6, 12, 26, 0.36)';
+    ctx.beginPath();
+    ctx.ellipse(x, y + shadowY, shadowRx, shadowRy, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.translate(x, y + bob);
+    if (flipX) ctx.scale(-1, 1);
+    if (tilt) ctx.rotate(tilt);
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(spr.canvas, -drawW * 0.5, -height + shadowY + 4, drawW, height);
+    ctx.restore();
+    return true;
+  }
+
   return {
     bank,
     loadAll,
@@ -1038,5 +1096,6 @@ export function createSpriteBank() {
     drawCompanion,
     drawNpc,
     drawEnemy,
+    drawProp,
   };
 }

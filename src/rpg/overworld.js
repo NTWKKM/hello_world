@@ -517,12 +517,7 @@ export function createOverworld(spriteBank) {
       }
     }
 
-    // PASS 4: Decorative Harbor Sailboats moored in open water (Harbor only)
-    if (zone.id === 'harbor') {
-      drawHarborBoat(g, 5.2 * TILE, 13.1 * TILE, ruinPresent);
-      drawHarborBoat(g, 11.4 * TILE, 13.5 * TILE, ruinPresent);
-      drawHarborBoat(g, 19.6 * TILE, 11.8 * TILE, ruinPresent);
-    }
+    // PASS 4: Harbor boats are rendered live as animated illustrated sprites in render()
 
     // PASS 5: Stylized Persona angled destination plaques
     const seenLabels = new Set();
@@ -874,7 +869,7 @@ export function createOverworld(spriteBank) {
     }
   }
 
-  function render(ctx, width, height, gameState, moving) {
+  function render(ctx, width, height, gameState, moving, uiMode = 'overworld') {
     const zone = ZONES[gameState.zoneId];
     if (!zone) return;
 
@@ -886,17 +881,53 @@ export function createOverworld(spriteBank) {
 
     const mapW = zone.width * TILE;
     const mapH = zone.height * TILE;
-    let camX = gameState.playerX * TILE - width * 0.5;
-    let camY = gameState.playerY * TILE - height * 0.5;
-    if (mapW > width) camX = Math.max(0, Math.min(mapW - width, camX));
-    else camX = (mapW - width) * 0.5;
-    if (mapH > height) camY = Math.max(0, Math.min(mapH - height, camY));
-    else camY = (mapH - height) * 0.5;
+    const isNarrow = width <= 900;
+    const safeTop = isNarrow ? 64 : 84;
+    const safeBottom =
+      uiMode === 'dialogue'
+        ? isNarrow
+          ? 208
+          : 186
+        : isNarrow
+          ? 168
+          : 60;
+    const safeLeft = isNarrow ? 8 : 16;
+    const safeRight = isNarrow ? 8 : 16;
+    const availW = Math.max(240, width - safeLeft - safeRight);
+    const availH = Math.max(180, height - safeTop - safeBottom);
+    const zoom = isNarrow
+      ? 1
+      : Math.min(1, Math.max(0.72, Math.min(availW / mapW, availH / mapH)));
+
+    const viewMapW = width / zoom;
+    const viewMapH = height / zoom;
+    const padTopW = safeTop / zoom;
+    const padBotW = safeBottom / zoom;
+    const padLeftW = safeLeft / zoom;
+    const padRightW = safeRight / zoom;
+    const availMapW = viewMapW - padLeftW - padRightW;
+    const availMapH = viewMapH - padTopW - padBotW;
+    const safeCenterX = (safeLeft + availW * 0.5) / zoom;
+    const safeCenterY = (safeTop + availH * 0.5) / zoom;
+
+    let camX = gameState.playerX * TILE - safeCenterX;
+    let camY = gameState.playerY * TILE - safeCenterY;
+    if (mapW > availMapW) {
+      camX = Math.max(-padLeftW, Math.min(mapW - viewMapW + padRightW, camX));
+    } else {
+      camX = (mapW - availMapW) * 0.5 - padLeftW;
+    }
+    if (mapH > availMapH) {
+      camY = Math.max(-padTopW, Math.min(mapH - viewMapH + padBotW, camY));
+    } else {
+      camY = (mapH - availMapH) * 0.5 - padTopW;
+    }
 
     // 1. Parallax Scenic Horizon Backdrop (gives epic sense of height, sea & sky!)
     renderParallaxHorizon(ctx, width, height, camX, camY, zone, atmo);
 
     ctx.save();
+    ctx.scale(zoom, zoom);
     ctx.translate(-Math.round(camX), -Math.round(camY));
 
     // 2. Persona Graphic Double-Offset Comic Ink Frame around the playable district
@@ -991,6 +1022,31 @@ export function createOverworld(spriteBank) {
       ctx.restore();
     }
 
+    // 5b. Live animated illustrated Harbor Sailboats & Sloops moored in open water
+    if (zone.id === 'harbor') {
+      const harborBoats = [
+        { id: 'harborBoat', x: 5.2 * TILE, y: 13.45 * TILE, h: 86, flipX: false, phase: 0.2 },
+        { id: 'harborSloop', x: 11.4 * TILE, y: 13.7 * TILE, h: 74, flipX: false, phase: 2.1 },
+        { id: 'harborBoat', x: 19.6 * TILE, y: 12.1 * TILE, h: 80, flipX: true, phase: 4.0 },
+      ];
+      for (const b of harborBoats) {
+        spriteBank.drawProp(ctx, b.id, b.x, b.y, {
+          height: b.h,
+          flipX: b.flipX,
+          time: zoneTime,
+          phase: b.phase,
+          bobAmp: 2.6,
+          tiltAmp: 0.032,
+          shadowRx: b.h * 0.44,
+          shadowRy: b.h * 0.14,
+          shadowY: 3,
+          waterWake: true,
+          ruinTint: atmo.isRuined,
+          alpha: atmo.isRuined ? 0.9 : 1,
+        });
+      }
+    }
+
     // 7. Y-sorted dynamic entities
     const drawList = [];
 
@@ -1005,7 +1061,7 @@ export function createOverworld(spriteBank) {
       const opened = gameState.openedChests.includes(ch.id);
       drawList.push({
         y: (ch.y + 0.7) * TILE,
-        draw: () => drawChest(ctx, (ch.x + 0.5) * TILE, (ch.y + 0.75) * TILE, opened, zoneTime),
+        draw: () => drawChest(ctx, (ch.x + 0.5) * TILE, (ch.y + 0.75) * TILE, opened, zoneTime, spriteBank),
       });
     }
 
@@ -1188,32 +1244,21 @@ export function createOverworld(spriteBank) {
     // 12. Biome & Progression Weather Particles
     renderWeatherParticles(ctx, width, height, atmo.particleKind, zoneTime, particles);
 
-    // 13. Persona 4/5 Graphic Art Corner Framing & Subtle Comic Edge Slash
+    // 13. Subtle Persona 4/5 Bottom-Right Graphic Edge Ribbon (keeps top-left completely clear of map)
     ctx.save();
     const cornerAccent = atmo.isRuined ? '#e2182c' : '#f5c81a';
-    // Subtle top-left graphic backdrop slash behind Calendar HUD
-    ctx.fillStyle = 'rgba(11, 11, 15, 0.38)';
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(Math.min(410, width * 0.52), 0);
-    ctx.lineTo(Math.min(350, width * 0.44), 104);
-    ctx.lineTo(0, 128);
-    ctx.closePath();
-    ctx.fill();
-
-    // Crisp bottom-right graphic diagonal P4/P5 ribbon accent
     ctx.fillStyle = 'rgba(11, 11, 15, 0.72)';
     ctx.beginPath();
     ctx.moveTo(width, height);
-    ctx.lineTo(width - 148, height);
-    ctx.lineTo(width, height - 64);
+    ctx.lineTo(width - 118, height);
+    ctx.lineTo(width, height - 48);
     ctx.closePath();
     ctx.fill();
     ctx.strokeStyle = cornerAccent;
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.moveTo(width - 148, height);
-    ctx.lineTo(width, height - 64);
+    ctx.moveTo(width - 118, height);
+    ctx.lineTo(width, height - 48);
     ctx.stroke();
     ctx.restore();
   }
@@ -1391,39 +1436,6 @@ function drawBiomeLandmark(ctx, x, y, zoneId, isRuined, hash) {
   ctx.restore();
 }
 
-function drawHarborBoat(ctx, x, y, isRuined) {
-  ctx.save();
-  ctx.translate(x, y);
-  // Water shadow
-  ctx.fillStyle = 'rgba(6, 12, 26, 0.36)';
-  ctx.beginPath();
-  ctx.ellipse(0, 8, 30, 9, 0, 0, Math.PI * 2);
-  ctx.fill();
-  // Wooden hull
-  ctx.fillStyle = isRuined ? '#4a3228' : '#7d4d2c';
-  ctx.beginPath();
-  ctx.moveTo(-26, 0);
-  ctx.lineTo(26, 0);
-  ctx.lineTo(18, 10);
-  ctx.lineTo(-18, 10);
-  ctx.closePath();
-  ctx.fill();
-  ctx.strokeStyle = '#24140a';
-  ctx.lineWidth = 1.5;
-  ctx.stroke();
-  // Mast & furled cream sail
-  ctx.fillStyle = '#472c18';
-  ctx.fillRect(-2, -26, 4, 28);
-  ctx.fillStyle = isRuined ? '#9c867c' : '#f4ebd8';
-  ctx.beginPath();
-  ctx.moveTo(2, -24);
-  ctx.quadraticCurveTo(22, -16, 18, -3);
-  ctx.lineTo(2, -5);
-  ctx.closePath();
-  ctx.fill();
-  ctx.restore();
-}
-
 function drawSaveCrystal(ctx, x, y, time, isRuined) {
   const hover = Math.sin(time * 3.2) * 4.5;
   ctx.save();
@@ -1464,7 +1476,29 @@ function drawSaveCrystal(ctx, x, y, time, isRuined) {
   ctx.restore();
 }
 
-function drawChest(ctx, x, y, opened, time) {
+function drawChest(ctx, x, y, opened, time, spriteBank) {
+  if (
+    spriteBank &&
+    spriteBank.drawProp(ctx, 'treasureChest', x, y, {
+      height: 44,
+      shadowRx: 19,
+      shadowRy: 6,
+      shadowY: 1,
+      alpha: opened ? 0.52 : 1,
+    })
+  ) {
+    if (!opened) {
+      const sparkle = 0.5 + Math.sin(time * 6) * 0.45;
+      ctx.save();
+      ctx.fillStyle = `rgba(255, 232, 148, ${sparkle})`;
+      ctx.beginPath();
+      ctx.arc(x + 12, y - 34, 3.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    return;
+  }
+
   ctx.save();
   ctx.translate(x, y - 12);
   ctx.fillStyle = 'rgba(5, 9, 20, 0.36)';

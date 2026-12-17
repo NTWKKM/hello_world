@@ -55,6 +55,11 @@ export const ASSETS = {
     skyBalance: '/src/assets/images/sky_balance_horizon_1797493429125.jpg',
     skyRuin: '/src/assets/images/sky_ruin_horizon_1797493431168.jpg',
   },
+  propSprites: {
+    harborBoat: '/src/assets/images/sprite_harbor_boat_1797504172933.jpg',
+    harborSloop: '/src/assets/images/sprite_harbor_sloop_1797504173824.jpg',
+    treasureChest: '/src/assets/images/sprite_treasure_chest_1797504173286.jpg',
+  },
   heroSheets: {
     sideJson: '/assets/sprites/hd/side.json',
     sideImg: '/assets/sprites/hd/side.png',

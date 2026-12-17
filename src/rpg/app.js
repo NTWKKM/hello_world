@@ -833,6 +833,19 @@ function updateBattleFastMeters() {
       if (tag) tag.textContent = txt;
     });
   }
+
+  if (!battle.activeActorId && !battle.allOutReady && battle.outcome !== 'victory') {
+    const nextUp = [...battle.allies].filter((a) => a.alive).sort((a, b) => b.atb - a.atb)[0];
+    if (nextUp) {
+      const nextPct = Math.min(99, Math.round(nextUp.atb));
+      setCached('charging:next', `${nextUp.id}:${nextPct}`, () => {
+        const sub = els.battleActorHeader.querySelector('[data-charging-sub]');
+        const fill = els.battleActorHeader.querySelector('[data-charging-fill]');
+        if (sub) sub.innerHTML = `Next: <strong>${nextUp.name}</strong> · <span class="mono">${nextPct}%</span>`;
+        if (fill) fill.style.transform = `scaleX(${Math.max(0.03, nextPct / 100)})`;
+      });
+    }
+  }
 }
 
 function ensureValidEnemyTarget() {
@@ -873,12 +886,29 @@ function refreshBattleUi() {
 
   const actor = battle.allies.find((a) => a.id === battle.activeActorId);
   if (!actor) {
-    els.battleActorHeader.innerHTML = `<span class="deck-waiting">ATB Gauges Charging…</span>`;
+    const nextUp = [...battle.allies].filter((a) => a.alive).sort((a, b) => b.atb - a.atb)[0];
+    const nextPct = nextUp ? Math.min(99, Math.round(nextUp.atb)) : 0;
+    els.battleCommandDeck.classList.add('is-charging');
+    els.battleActorHeader.innerHTML = `
+      <div class="deck-waiting-top">
+        <div class="deck-waiting-left">
+          <span class="deck-waiting-dot" aria-hidden="true"></span>
+          <span class="deck-waiting">ATB Gauges Charging…</span>
+        </div>
+        <span class="deck-waiting-sub" data-charging-sub>${nextUp ? `Next: <strong>${nextUp.name}</strong> · <span class="mono">${nextPct}%</span>` : ''}</span>
+      </div>
+      <div class="deck-waiting-bar" aria-hidden="true">
+        <div class="deck-waiting-fill" data-charging-fill style="transform:scaleX(${Math.max(0.03, nextPct / 100)})"></div>
+      </div>
+    `;
     els.battlePrimaryBtns.innerHTML = '';
+    els.battlePrimaryBtns.classList.add('hidden');
     els.battleSubpanel.innerHTML = '';
     els.battleSubpanel.classList.add('hidden');
     return;
   }
+  els.battleCommandDeck.classList.remove('is-charging');
+  els.battlePrimaryBtns.classList.remove('hidden');
 
   const momentumTag =
     battle.oneMoreChain > 0
@@ -1423,7 +1453,7 @@ function frame(ts) {
       });
 
       const moving = inp.left || inp.right || inp.up || inp.down;
-      overworld.render(ctx, viewW, viewH, gameState, moving);
+      overworld.render(ctx, viewW, viewH, gameState, moving, playMode);
     } else if (playMode === 'worldmap') {
       worldMap.update(dt);
       worldMap.render(ctx, viewW, viewH, getActiveWorldMapState(), selectedWorldNodeId, hoveredWorldNodeId);
@@ -1467,7 +1497,7 @@ function frame(ts) {
         resolveWorldAtmosphere(gameState, gameState.zoneId),
       );
     } else {
-      overworld.render(ctx, viewW, viewH, gameState, false);
+      overworld.render(ctx, viewW, viewH, gameState, false, playMode);
     }
   } else {
     if (battle) {
@@ -1480,7 +1510,7 @@ function frame(ts) {
         resolveWorldAtmosphere(gameState, gameState.zoneId),
       );
     } else if (appState !== 'title') {
-      overworld.render(ctx, viewW, viewH, gameState, false);
+      overworld.render(ctx, viewW, viewH, gameState, false, playMode);
     }
   }
 

@@ -61,26 +61,33 @@ export function createBattleStage(spriteBank) {
   let cachedBotScrim = null;
 
   function getActorPos(battle, id, width, height) {
-    // Keep entire battle formation cleanly in the unobstructed middle arena (above bottom HUD)
-    const floorY = Math.min(height * 0.56, height - 300);
+    // Keep entire battle formation strictly inside the unobstructed HUD-safe arena
+    const isNarrow = width <= 960;
+    const safeTop = isNarrow ? 124 : 92;
+    const safeBottom = isNarrow ? Math.max(250, height - 242) : Math.max(260, height - 168);
+    const safeSpan = Math.max(120, safeBottom - safeTop);
+    const floorY = safeTop + safeSpan * 0.62;
+    const stepY = Math.min(48, safeSpan * 0.19);
+
     const allyIdx = battle.allies.findIndex((a) => a.id === id);
     if (allyIdx >= 0) {
-      const baseX = width * 0.69 + allyIdx * Math.min(62, width * 0.048);
-      const baseY = floorY - 54 + allyIdx * 48;
+      const baseX = width * (isNarrow ? 0.68 : 0.67) + allyIdx * Math.min(54, width * 0.042);
+      const baseY = Math.min(safeBottom - 8, floorY - stepY * 1.15 + allyIdx * stepY);
       return { x: baseX, y: baseY, side: 'ally' };
     }
     const enemyIdx = battle.enemies.findIndex((e) => e.uid === id);
     if (enemyIdx >= 0) {
       const e = battle.enemies[enemyIdx];
       if (e.isBoss) {
-        return { x: width * 0.29, y: floorY + 24, side: 'enemy' };
+        return { x: width * 0.28, y: Math.min(safeBottom - 26, floorY + 18), side: 'enemy' };
       }
       const total = battle.enemies.length;
-      const spreadY = total === 1 ? 0 : (enemyIdx - (total - 1) * 0.5) * 78;
-      const spreadX = enemyIdx % 2 === 0 ? 0 : Math.min(142, width * 0.11);
+      const enemyStepY = Math.min(72, safeSpan * 0.27);
+      const spreadY = total === 1 ? 0 : (enemyIdx - (total - 1) * 0.5) * enemyStepY;
+      const spreadX = enemyIdx % 2 === 0 ? 0 : Math.min(134, width * 0.105);
       return {
-        x: width * 0.20 + spreadX,
-        y: floorY + spreadY - 6,
+        x: width * (isNarrow ? 0.18 : 0.21) + spreadX,
+        y: Math.min(safeBottom - 34, Math.max(safeTop + 108, floorY + spreadY - 8)),
         side: 'enemy',
       };
     }
@@ -345,7 +352,7 @@ export function createBattleStage(spriteBank) {
     ctx.restore();
 
     // 2. Render Enemies (Left side)
-    const scaleFactor = Math.max(0.75, Math.min(1.22, width / 1280));
+    const scaleFactor = Math.max(0.68, Math.min(1.12, Math.min(width / 1280, height / 760)));
     for (const enemy of battle.enemies) {
       if (!enemy.alive) continue;
       const pos = getActorPos(battle, enemy.uid, width, height);

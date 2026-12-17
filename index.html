@@ -281,41 +281,41 @@
     }
     body[data-state="playing"][data-mode="overworld"] #overworldHud { display: block; }
 
-    /* Iconic Persona Top-Left Calendar / Time & Zone Stamp */
+    /* Iconic Persona Top-Left Calendar / Time & Zone Stamp (Ultra-Slim Edge Dock) */
     .ow-tl {
       position: absolute;
-      top: 16px;
-      left: 20px;
+      top: 10px;
+      left: 14px;
       display: flex;
       flex-direction: column;
       align-items: flex-start;
-      gap: 5px;
-      max-width: min(520px, 68vw);
+      gap: 3px;
+      max-width: min(500px, 64vw);
     }
     .p-calendar-bar {
       display: inline-flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       background: var(--p-accent);
       color: var(--p-accent-ink);
-      padding: 4px 14px 4px 10px;
+      padding: 2px 11px 2px 8px;
       border: 2px solid var(--ink);
-      transform: skewX(-10deg) rotate(-1.2deg);
-      box-shadow: 4px 4px 0 var(--ink);
+      transform: skewX(-10deg) rotate(-1deg);
+      box-shadow: 3px 3px 0 var(--ink);
       white-space: nowrap;
     }
     .p-calendar-bar > * { transform: skewX(10deg); }
     .p-weather-icon {
-      width: 20px;
-      height: 20px;
+      width: 16px;
+      height: 16px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
     }
     .p-weather-icon svg {
-      width: 18px;
-      height: 18px;
+      width: 15px;
+      height: 15px;
       stroke: currentColor;
       fill: none;
       stroke-width: 2.2;
@@ -324,62 +324,60 @@
     }
     .ow-time-line {
       font-family: var(--font-display);
-      font-size: 20px;
+      font-size: 16px;
       line-height: 1;
       letter-spacing: 0.05em;
     }
     .ow-kicker {
-      font-size: 11px;
+      font-size: 10px;
       font-weight: 700;
       letter-spacing: 0.05em;
       text-transform: uppercase;
       opacity: 0.88;
-      padding-left: 8px;
+      padding-left: 7px;
       border-left: 2px solid currentColor;
     }
 
     .ow-zone-row {
       display: inline-flex;
       align-items: baseline;
-      gap: 12px;
+      gap: 10px;
       background: var(--ink);
       border: 2px solid var(--paper);
-      padding: 5px 16px 3px 14px;
-      transform: skewX(-10deg) rotate(-0.8deg);
-      box-shadow: 4px 4px 0 var(--p5-red);
-      margin-left: 6px;
+      padding: 3px 12px 2px 11px;
+      transform: skewX(-10deg) rotate(-0.6deg);
+      box-shadow: 3px 3px 0 var(--p5-red);
+      margin-left: 4px;
     }
     .ow-zone-row > * { transform: skewX(10deg); }
     .ow-zone {
       font-family: var(--font-display);
-      font-size: 26px;
+      font-size: 21px;
       line-height: 1;
       letter-spacing: 0.05em;
       color: var(--paper);
     }
     .ow-meta-line {
       font-family: var(--font-display);
-      font-size: 19px;
+      font-size: 16px;
       line-height: 1;
       color: var(--p4-gold);
       letter-spacing: 0.05em;
     }
 
     .ow-obj {
-      margin-top: 2px;
-      margin-left: 10px;
-      padding: 4px 12px 0;
-      border-bottom: 5px solid rgba(11, 11, 15, 0.86);
+      margin-top: 1px;
+      margin-left: 7px;
+      padding: 2px 10px;
       background: rgba(11, 11, 15, 0.86);
-      border-left: 4px solid var(--p-accent);
-      font-size: 11.5px;
+      border-left: 3px solid var(--p-accent);
+      font-size: 11px;
       font-weight: 600;
       color: var(--paper);
-      line-height: 1.38;
-      max-width: 344px;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
+      line-height: 1.3;
+      max-width: min(360px, 44vw);
+      white-space: nowrap;
+      text-overflow: ellipsis;
       overflow: hidden;
       transform: skewX(-6deg);
     }
@@ -387,13 +385,13 @@
     /* Persona Top-Right Slanted Utility Strip */
     .ow-tr {
       position: absolute;
-      top: 16px;
-      right: 22px;
+      top: 10px;
+      right: 16px;
       display: inline-flex;
       align-items: center;
       background: var(--ink);
       border: 2px solid var(--paper);
-      box-shadow: 4px 4px 0 var(--p-accent);
+      box-shadow: 3px 3px 0 var(--p-accent);
       transform: skewX(-10deg);
       pointer-events: auto;
       overflow: hidden;
@@ -401,19 +399,19 @@
     .util-btn {
       appearance: none;
       cursor: pointer;
-      height: 36px;
-      padding: 0 13px;
+      height: 31px;
+      padding: 0 11px;
       border: 0;
       border-right: 1px solid rgba(248, 245, 236, 0.18);
       background: transparent;
       color: var(--paper);
       font-family: var(--font-display);
-      font-size: 16px;
+      font-size: 15px;
       letter-spacing: 0.06em;
       white-space: nowrap;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       transition: background-color 0.12s ease, color 0.12s ease;
     }
     .util-btn > * { transform: skewX(10deg); }
@@ -423,8 +421,8 @@
       color: var(--paper);
     }
     .util-btn svg {
-      width: 14px;
-      height: 14px;
+      width: 13px;
+      height: 13px;
       stroke: currentColor;
       fill: none;
       stroke-width: 2;
@@ -436,60 +434,60 @@
       background: var(--ink);
       border: 2px solid var(--paper);
       transform: skewX(-10deg);
-      box-shadow: 4px 4px 0 var(--p5-red);
+      box-shadow: 3px 3px 0 var(--p5-red);
     }
     .util-btn.standalone:hover {
       background: var(--p5-red);
       border-color: var(--p4-gold);
     }
 
-    /* Iconic Persona 5 Tilted Party Portrait Strip (Bottom-Left) */
+    /* Iconic Persona 5 Tilted Party Portrait Strip (Bottom-Left Edge Dock) */
     .ow-bl {
       position: absolute;
-      bottom: 18px;
-      left: 22px;
+      bottom: 10px;
+      left: 16px;
       display: flex;
-      gap: 10px;
+      gap: 8px;
       pointer-events: none;
     }
     .ow-member {
       display: flex;
       align-items: center;
-      gap: 9px;
-      padding: 5px 12px 5px 6px;
+      gap: 7px;
+      padding: 4px 10px 4px 5px;
       background: var(--ink);
       border: 2px solid var(--paper);
-      box-shadow: 4px 4px 0 var(--ink), 6px 6px 0 var(--p-accent);
-      transform: skewX(-10deg) rotate(-1deg);
-      min-width: 152px;
+      box-shadow: 3px 3px 0 var(--ink), 5px 5px 0 var(--p-accent);
+      transform: skewX(-10deg) rotate(-0.8deg);
+      min-width: 132px;
     }
-    .ow-member:nth-child(2) { transform: skewX(-10deg) rotate(0.8deg) translateY(-2px); }
-    .ow-member:nth-child(3) { transform: skewX(-10deg) rotate(-0.8deg); }
+    .ow-member:nth-child(2) { transform: skewX(-10deg) rotate(0.6deg) translateY(-1px); }
+    .ow-member:nth-child(3) { transform: skewX(-10deg) rotate(-0.6deg); }
     .ow-portrait {
-      width: 36px;
-      height: 36px;
+      width: 28px;
+      height: 28px;
       object-fit: cover;
       object-position: center 15%;
       border: 2px solid var(--p-accent);
-      flex: 0 0 36px;
+      flex: 0 0 28px;
       transform: skewX(6deg);
     }
-    .ow-meta { flex: 1; display: flex; flex-direction: column; gap: 4px; transform: skewX(10deg); }
+    .ow-meta { flex: 1; display: flex; flex-direction: column; gap: 3px; transform: skewX(10deg); }
     .ow-row {
       display: flex;
       justify-content: space-between;
       align-items: baseline;
       font-family: var(--font-display);
-      font-size: 17px;
+      font-size: 15px;
       line-height: 1;
       letter-spacing: 0.05em;
       color: var(--paper);
     }
-    .ow-row span { font-size: 13px; color: var(--p4-gold); }
-    .ow-bars { display: flex; flex-direction: column; gap: 3px; }
+    .ow-row span { font-size: 12px; color: var(--p4-gold); }
+    .ow-bars { display: flex; flex-direction: column; gap: 2px; }
     .mini-bar {
       width: 100%;
-      height: 4px;
+      height: 3.5px;
       background: rgba(248, 245, 236, 0.16);
       transform: skewX(-12deg);
       overflow: hidden;
@@ -775,47 +773,47 @@
     #dialogueBox {
       position: fixed;
       left: 50%;
-      bottom: 24px;
-      transform: translateX(-50%) rotate(-0.6deg);
-      width: min(820px, 92vw);
+      bottom: 14px;
+      transform: translateX(-50%) rotate(-0.5deg);
+      width: min(760px, 90vw);
       z-index: 25;
-      padding: 20px 24px 18px;
+      padding: 15px 20px 13px;
       display: flex;
       align-items: flex-start;
-      gap: 20px;
+      gap: 16px;
     }
     #dialoguePortraitWrap {
-      width: 96px;
-      height: 96px;
-      flex: 0 0 96px;
-      margin-top: -34px;
+      width: 82px;
+      height: 82px;
+      flex: 0 0 82px;
+      margin-top: -28px;
       border: 3px solid var(--paper);
-      box-shadow: 5px 5px 0 var(--p5-red), 8px 8px 0 var(--ink);
+      box-shadow: 4px 4px 0 var(--p5-red), 7px 7px 0 var(--ink);
       transform: rotate(-3deg);
       overflow: hidden;
       background: var(--ink);
     }
     #dialoguePortrait { width: 100%; height: 100%; object-fit: cover; object-position: center 14%; display: block; }
-    .dlg-body { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+    .dlg-body { flex: 1; display: flex; flex-direction: column; gap: 6px; }
     .dlg-speaker {
       display: inline-block;
       width: fit-content;
-      margin-top: -34px;
+      margin-top: -28px;
       background: var(--paper);
       color: var(--ink);
       font-family: var(--font-display);
-      font-size: 24px;
+      font-size: 22px;
       line-height: 1;
       letter-spacing: 0.06em;
-      padding: 5px 18px 3px;
+      padding: 4px 16px 2px;
       border: 2px solid var(--ink);
-      transform: skewX(-10deg) rotate(-1.5deg);
+      transform: skewX(-10deg) rotate(-1.4deg);
       box-shadow: 4px 4px 0 var(--p4-gold);
     }
     .dlg-text {
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 500;
-      line-height: 1.56;
+      line-height: 1.5;
       color: var(--paper);
       margin-top: 2px;
     }
@@ -858,35 +856,35 @@
       pointer-events: none;
     }
 
-    /* Bold Angled Top-Center Overdrive Tension Gauge */
+    /* Bold Angled Top-Center Overdrive Tension Gauge (Compact) */
     .battle-top {
       position: absolute;
-      top: 14px;
+      top: 10px;
       left: 50%;
       transform: translateX(-50%);
-      width: min(520px, 84vw);
+      width: min(468px, 78vw);
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 6px;
+      gap: 4px;
     }
     .od-shell {
       width: 100%;
-      padding: 7px 16px 9px;
+      padding: 5px 14px 7px;
       background: var(--ink);
       border: 2px solid var(--paper);
-      box-shadow: 5px 5px 0 var(--p5-red);
+      box-shadow: 4px 4px 0 var(--p5-red);
       transform: skewX(-10deg);
     }
     .od-meta {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       font-family: var(--font-display);
-      font-size: 16px;
+      font-size: 15px;
       letter-spacing: 0.06em;
-      margin-bottom: 5px;
+      margin-bottom: 4px;
       transform: skewX(10deg);
     }
     #odZoneLabel[data-zone="warmup"] { color: var(--p4-gold); }
@@ -896,7 +894,7 @@
 
     .od-bar-wrap {
       position: relative;
-      height: 10px;
+      height: 8px;
       display: flex;
       border: 1.5px solid var(--paper);
       background: #1a1a22;
@@ -906,19 +904,19 @@
     .od-seg.overheat { width: 17%; background: var(--p5-red); }
     #odNeedle {
       position: absolute;
-      top: -5px;
-      width: 6px;
-      height: 18px;
-      margin-left: -3px;
+      top: -4px;
+      width: 5px;
+      height: 15px;
+      margin-left: -2.5px;
       background: var(--paper);
       border: 1.5px solid var(--ink);
       transition: left 0.2s cubic-bezier(0.16, 1, 0.3, 1);
     }
     #battleLogLine {
-      padding: 3px 14px;
+      padding: 2px 12px;
       background: rgba(11, 11, 15, 0.88);
       border-left: 3px solid var(--p4-gold);
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 600;
       color: var(--paper);
       transform: skewX(-8deg);
@@ -927,12 +925,12 @@
 
     .battle-utils {
       position: absolute;
-      top: 14px;
-      right: 20px;
+      top: 10px;
+      right: 16px;
       display: inline-flex;
       background: var(--ink);
       border: 2px solid var(--paper);
-      box-shadow: 4px 4px 0 var(--p4-gold);
+      box-shadow: 3px 3px 0 var(--p4-gold);
       transform: skewX(-10deg);
       pointer-events: auto;
       overflow: hidden;
@@ -979,16 +977,37 @@
     #battleBanner[data-style="boss"] { background-color: #210918; border-top-color: var(--p5-red); }
     #battleBanner[data-style="allout"] { background-color: var(--p5-red); }
 
+    /* Unified Overlap-Proof Bottom Battle Dock (Zero Collision at Any Viewport) */
+    .battle-bottom-dock {
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      bottom: max(14px, env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: row;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 14px;
+      pointer-events: none;
+      z-index: 4;
+    }
+    .battle-deck-slot {
+      position: relative;
+      flex: 0 1 350px;
+      min-width: 268px;
+      max-width: 360px;
+      pointer-events: auto;
+      z-index: 6;
+    }
+
     /* ALL-OUT ATTACK! Trigger Bar */
     #battleAllOutBar {
-      position: absolute;
-      bottom: 22px;
-      left: 24px;
       display: flex;
       align-items: center;
-      gap: 12px;
-      padding: 12px 16px;
-      transform: rotate(-2deg);
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 10px 14px;
+      transform: rotate(-1.2deg);
       pointer-events: auto;
     }
     #battleAllOutBtn {
@@ -996,87 +1015,156 @@
       border: 2px solid var(--paper);
       color: var(--paper);
       font-family: var(--font-display);
-      font-size: 26px;
+      font-size: 24px;
       letter-spacing: 0.08em;
-      padding: 8px 28px 6px;
+      padding: 6px 24px 5px;
       cursor: pointer;
       transform: skewX(-10deg);
-      box-shadow: 5px 5px 0 var(--p4-gold);
+      box-shadow: 4px 4px 0 var(--p4-gold);
     }
     #battleAllOutBtn:hover { background: var(--p4-gold); color: var(--ink); border-color: var(--ink); }
 
-    /* Bottom-Left Persona 5 Angular Command Deck */
+    /* Bottom-Left Persona 5 Compact Command Deck (Zero Character Overlap) */
     #battleCommandDeck {
-      position: absolute;
-      left: 24px;
-      bottom: 20px;
-      width: min(426px, 47vw);
-      padding: 12px 16px 14px;
+      position: relative;
+      width: 100%;
+      padding: 9px 12px 10px;
       pointer-events: auto;
       display: flex;
       flex-direction: column;
-      gap: 10px;
-      transform: rotate(-1.4deg);
+      gap: 7px;
+      transform: rotate(-0.8deg);
+      box-shadow: 4px 4px 0 var(--ink), 6px 6px 0 var(--p5-red);
+    }
+    #battleCommandDeck.is-charging {
+      padding: 10px 14px;
+      gap: 0;
+      border-color: var(--p4-gold);
+      box-shadow: 4px 4px 0 var(--ink), 6px 6px 0 var(--p4-gold);
     }
     #battleActorHeader {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
+      min-width: 0;
     }
-    .deck-actor-left { display: flex; align-items: center; gap: 11px; }
+    #battleCommandDeck.is-charging #battleActorHeader {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 6px;
+    }
+    .deck-actor-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
     .deck-portrait {
-      width: 46px;
-      height: 46px;
+      width: 34px;
+      height: 34px;
       object-fit: cover;
       object-position: center 15%;
       border: 2px solid var(--paper);
-      box-shadow: 3px 3px 0 var(--p5-red);
+      box-shadow: 2px 2px 0 var(--p5-red);
       transform: skewX(-6deg);
+      flex-shrink: 0;
     }
     .deck-actor-name {
       font-family: var(--font-display);
-      font-size: 24px;
+      font-size: 20px;
       line-height: 0.95;
       letter-spacing: 0.05em;
       color: var(--paper);
     }
-    .deck-role { font-size: 11px; font-weight: 700; color: var(--p4-gold); text-transform: uppercase; letter-spacing: 0.05em; }
-    .deck-onemore { font-family: var(--font-display); font-size: 16px; color: var(--p5-red-hi); letter-spacing: 0.06em; }
+    .deck-role { font-size: 10px; font-weight: 700; color: var(--p4-gold); text-transform: uppercase; letter-spacing: 0.04em; }
+    .deck-onemore { font-family: var(--font-display); font-size: 14px; color: var(--p5-red-hi); letter-spacing: 0.06em; }
     .deck-target-hint {
-      font-size: 11.5px;
+      font-size: 10.5px;
       font-weight: 600;
       color: var(--paper-muted);
       text-align: right;
+      flex-shrink: 0;
     }
     .deck-target-hint strong {
       display: block;
       font-family: var(--font-display);
-      font-size: 17px;
+      font-size: 15px;
       letter-spacing: 0.05em;
       color: var(--p4-gold);
     }
-    .deck-waiting { font-family: var(--font-display); font-size: 20px; letter-spacing: 0.06em; color: var(--p4-gold); padding: 4px 0; }
+    .deck-waiting-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .deck-waiting-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .deck-waiting-dot {
+      width: 9px;
+      height: 9px;
+      background: var(--p4-gold);
+      border: 1.5px solid var(--ink);
+      transform: rotate(45deg);
+      box-shadow: 0 0 0 2px var(--p5-red);
+      flex-shrink: 0;
+      animation: atbPulse 0.9s ease-in-out infinite alternate;
+    }
+    @keyframes atbPulse {
+      from { opacity: 0.55; transform: rotate(45deg) scale(0.85); }
+      to { opacity: 1; transform: rotate(45deg) scale(1.1); }
+    }
+    .deck-waiting {
+      font-family: var(--font-display);
+      font-size: 19px;
+      line-height: 1;
+      letter-spacing: 0.07em;
+      color: var(--p4-gold);
+    }
+    .deck-waiting-sub {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--paper-muted);
+      white-space: nowrap;
+    }
+    .deck-waiting-sub strong {
+      color: var(--paper);
+      font-weight: 700;
+    }
+    .deck-waiting-bar {
+      width: 100%;
+      height: 6px;
+      background: rgba(248, 245, 236, 0.16);
+      border: 1px solid rgba(248, 245, 236, 0.4);
+      transform: skewX(-12deg);
+      overflow: hidden;
+    }
+    .deck-waiting-fill {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, var(--p5-red), var(--p4-gold));
+      transform-origin: left center;
+    }
 
     #battlePrimaryBtns {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 7px;
+      gap: 5px;
     }
     .cmd-btn {
       appearance: none;
       cursor: pointer;
-      min-height: 38px;
-      padding: 6px 10px 4px;
+      min-height: 32px;
+      padding: 4px 8px 3px;
       border: 2px solid var(--paper);
       background: var(--ink-soft);
       color: var(--paper);
       font-family: var(--font-display);
-      font-size: 18px;
+      font-size: 16px;
       letter-spacing: 0.06em;
       white-space: nowrap;
       transform: skewX(-8deg);
-      box-shadow: 3px 3px 0 var(--ink);
+      box-shadow: 2px 2px 0 var(--ink);
       transition: transform 0.1s ease, background-color 0.1s ease, color 0.1s ease, border-color 0.1s ease;
     }
     .cmd-btn:hover {
@@ -1089,43 +1177,36 @@
       background: var(--p5-red);
       border-color: var(--paper);
       color: var(--paper);
-      box-shadow: 3px 3px 0 var(--p4-gold);
+      box-shadow: 2px 2px 0 var(--p4-gold);
     }
     .cmd-btn.primary-cmd:hover { background: var(--p4-gold); color: var(--ink); border-color: var(--ink); }
     .cmd-btn.active { background: var(--p4-gold); color: var(--ink); border-color: var(--ink); }
     .cmd-btn.ready-glow { border-color: var(--hp-green); color: var(--hp-green); }
-    .cmd-btn.baton-cmd { grid-column: span 3; background: var(--p4-gold); color: var(--ink); border-color: var(--ink); box-shadow: 4px 4px 0 var(--p5-red); }
+    .cmd-btn.baton-cmd { grid-column: span 3; background: var(--p4-gold); color: var(--ink); border-color: var(--ink); box-shadow: 3px 3px 0 var(--p5-red); }
 
     #battleSubpanel {
       position: absolute;
       left: 0;
       bottom: calc(100% + 10px);
-      width: min(460px, 92vw);
-      max-height: 236px;
+      width: min(390px, calc(100vw - 28px));
+      max-height: min(196px, 40vh);
       overflow-y: auto;
-      padding: 12px;
+      padding: 10px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
-      transform: rotate(1.4deg);
-    }
-    @media (min-width: 1180px) {
-      #battleSubpanel {
-        left: calc(100% + 14px);
-        bottom: 0;
-        width: min(430px, calc(100vw - 870px));
-        max-height: 228px;
-      }
+      gap: 6px;
+      transform: rotate(0.8deg);
+      z-index: 12;
     }
     .subpanel-head {
       display: flex;
       justify-content: space-between;
       align-items: center;
       font-family: var(--font-display);
-      font-size: 18px;
+      font-size: 16px;
       letter-spacing: 0.05em;
       color: var(--p4-gold);
-      padding-bottom: 6px;
+      padding-bottom: 5px;
       border-bottom: 2px solid var(--paper);
     }
     .sub-back {
@@ -1135,18 +1216,18 @@
       background: var(--ink);
       color: var(--paper);
       font-family: var(--font-display);
-      font-size: 14px;
+      font-size: 13px;
       letter-spacing: 0.06em;
-      padding: 2px 10px;
+      padding: 2px 9px;
       transform: skewX(-8deg);
     }
     .sub-back:hover { background: var(--p5-red); }
-    .subpanel-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+    .subpanel-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
     .sub-item {
       appearance: none;
       cursor: pointer;
       text-align: left;
-      padding: 8px 10px;
+      padding: 6px 8px;
       border: 1.5px solid rgba(248, 245, 236, 0.35);
       background: var(--ink-soft);
       color: var(--paper);
@@ -1158,61 +1239,65 @@
     .sub-item:hover:not(:disabled) { border-color: var(--p4-gold); background: rgba(226, 24, 44, 0.25); }
     .sub-item:disabled { opacity: 0.4; cursor: not-allowed; }
     .sub-item.bonus-match { border-color: var(--hp-green); }
-    .sub-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 12.5px; font-weight: 700; }
-    .sub-desc { font-size: 11px; color: var(--paper-muted); line-height: 1.35; }
-    .sub-empty { font-size: 12.5px; color: var(--paper-muted); padding: 8px; }
+    .sub-top { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; font-size: 12px; font-weight: 700; }
+    .sub-desc { font-size: 10.5px; color: var(--paper-muted); line-height: 1.3; }
+    .sub-empty { font-size: 12px; color: var(--paper-muted); padding: 6px; }
 
-    /* Bottom-Right Iconic Persona 5 Party Cut-Out Cards */
+    /* Bottom-Right Iconic Persona 5 HORIZONTAL Party Cut-Out Strip (Flex-Safe, Never Collides) */
     #battlePartyCards {
-      position: absolute;
-      right: 22px;
-      bottom: 20px;
-      width: min(370px, 40vw);
+      position: relative;
+      flex: 1 1 auto;
+      min-width: 0;
       display: flex;
-      flex-direction: column;
+      flex-direction: row;
+      justify-content: flex-end;
+      align-items: flex-end;
       gap: 8px;
       pointer-events: auto;
+      z-index: 2;
     }
     .bp-card {
+      flex: 0 1 198px;
+      min-width: 146px;
       display: flex;
       align-items: center;
-      gap: 10px;
-      padding: 7px 12px 7px 7px;
+      gap: 8px;
+      padding: 6px 9px 6px 6px;
       background: var(--ink);
       border: 2px solid var(--paper);
-      box-shadow: 5px 5px 0 var(--ink);
+      box-shadow: 4px 4px 0 var(--ink);
       transform: skewX(-8deg);
       transition: transform 0.14s cubic-bezier(0.2, 1, 0.3, 1), border-color 0.14s ease, box-shadow 0.14s ease;
     }
     .bp-card.active-turn {
       border-color: var(--p4-gold);
-      transform: skewX(-8deg) translateX(-10px) rotate(-1deg);
-      box-shadow: 6px 6px 0 var(--p5-red);
+      transform: skewX(-8deg) translateY(-7px) rotate(-1deg);
+      box-shadow: 5px 5px 0 var(--p5-red);
       background: #17121b;
     }
     .bp-card.ko { opacity: 0.48; }
     .bp-portrait {
-      width: 46px;
-      height: 46px;
+      width: 36px;
+      height: 44px;
       object-fit: cover;
       object-position: center 15%;
       border: 2px solid var(--paper);
-      flex: 0 0 46px;
+      flex: 0 0 36px;
       transform: skewX(6deg);
     }
     .bp-card.active-turn .bp-portrait { border-color: var(--p4-gold); }
-    .bp-info { flex: 1; display: flex; flex-direction: column; gap: 3px; transform: skewX(8deg); }
-    .bp-head { display: flex; justify-content: space-between; align-items: baseline; }
-    .bp-name { font-family: var(--font-display); font-size: 20px; letter-spacing: 0.05em; color: var(--paper); line-height: 1; }
-    .bp-tag { font-family: var(--font-display); font-size: 14px; letter-spacing: 0.05em; color: var(--p4-gold); }
-    .bp-meter-row { display: grid; grid-template-columns: 24px 1fr 58px; align-items: center; gap: 6px; }
-    .bp-lbl { font-size: 10px; font-weight: 700; color: var(--ash); }
-    .bp-track { height: 6px; background: rgba(248, 245, 236, 0.16); transform: skewX(-12deg); overflow: hidden; }
+    .bp-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; transform: skewX(8deg); }
+    .bp-head { display: flex; justify-content: space-between; align-items: baseline; gap: 4px; }
+    .bp-name { font-family: var(--font-display); font-size: 18px; letter-spacing: 0.05em; color: var(--paper); line-height: 1; }
+    .bp-tag { font-family: var(--font-display); font-size: 12px; letter-spacing: 0.05em; color: var(--p4-gold); }
+    .bp-meter-row { display: grid; grid-template-columns: 18px 1fr 42px; align-items: center; gap: 4px; }
+    .bp-lbl { font-size: 9px; font-weight: 700; color: var(--ash); }
+    .bp-track { height: 5px; background: rgba(248, 245, 236, 0.16); transform: skewX(-12deg); overflow: hidden; }
     .bp-fill { width: 100%; height: 100%; transform-origin: left center; }
     .bp-fill.hp { background: var(--hp-green); }
     .bp-fill.sp { background: var(--sp-blue); }
     .bp-fill.atb { background: var(--atb-gold); }
-    .bp-num { font-size: 11px; font-weight: 700; text-align: right; color: var(--paper); }
+    .bp-num { font-size: 10px; font-weight: 700; text-align: right; color: var(--paper); white-space: nowrap; }
 
     /* Battle Victory Card */
     #battleVictoryCard {
@@ -1491,6 +1576,47 @@
     }
     .tp-btn.active { background: var(--p5-red); border-color: var(--p4-gold); }
 
+    @media (max-width: 960px) {
+      .battle-bottom-dock {
+        left: 10px;
+        right: 10px;
+        bottom: max(12px, env(safe-area-inset-bottom));
+        flex-direction: column-reverse;
+        align-items: stretch;
+        gap: 8px;
+      }
+      .battle-deck-slot {
+        flex: none;
+        width: 100%;
+        min-width: 0;
+        max-width: none;
+      }
+      #battleCommandDeck { padding: 8px 10px; transform: none; }
+      #battleAllOutBar { transform: none; justify-content: center; }
+      #battleSubpanel {
+        width: 100%;
+        transform: none;
+        bottom: calc(100% + 8px);
+      }
+      #battlePartyCards {
+        flex: none;
+        width: 100%;
+        justify-content: stretch;
+        gap: 6px;
+      }
+      .bp-card { flex: 1 1 0; min-width: 0; padding: 5px 7px; gap: 5px; transform: skewX(-4deg); }
+      .bp-card.active-turn { transform: skewX(-4deg) translateY(-3px); }
+      .bp-info { transform: skewX(4deg); }
+      .bp-portrait { display: none; }
+      .bp-name { font-size: 15px; }
+      .bp-tag { font-size: 11px; }
+      .bp-meter-row { grid-template-columns: 16px 1fr 38px; gap: 4px; }
+      .bp-num { font-size: 9.5px; }
+    }
+    @media (max-width: 540px) {
+      .bp-meter-row { grid-template-columns: 16px 1fr; gap: 4px; }
+      .bp-num { display: none; }
+    }
     @media (max-width: 900px) {
       #titleScreen::before { width: 88vw; }
       .menu-party-grid { grid-template-columns: 1fr; }
@@ -1510,24 +1636,6 @@
       .battle-utils .util-btn { height: 30px; padding: 0 9px; font-size: 14px; }
       .battle-top { top: 48px; width: calc(100vw - 20px); }
       .od-meta { font-size: 13px; }
-      #battleCommandDeck { width: calc(100vw - 20px); left: 10px; bottom: 10px; padding: 10px; transform: none; }
-      #battlePartyCards {
-        top: auto;
-        bottom: 186px;
-        left: 10px;
-        right: 10px;
-        width: auto;
-        flex-direction: row;
-        gap: 6px;
-      }
-      .bp-card { flex: 1; padding: 5px 7px; gap: 5px; transform: skewX(-4deg); }
-      .bp-card.active-turn { transform: skewX(-4deg) translateY(-4px); }
-      .bp-info { transform: skewX(4deg); }
-      .bp-portrait { display: none; }
-      .bp-name { font-size: 16px; }
-      .bp-tag { font-size: 11px; }
-      .bp-meter-row { grid-template-columns: 18px 1fr; gap: 4px; }
-      .bp-num { display: none; }
       .ow-bl { display: none; }
       .modal-card { padding: 16px; }
       .modal-head { flex-direction: column; align-items: flex-start; }
@@ -1735,18 +1843,22 @@
 
     <div id="battleBanner" aria-live="polite">1 MORE!</div>
 
-    <div id="battleAllOutBar" class="rpg-panel hidden">
-      <button id="battleAllOutBtn" type="button">ALL-OUT ATTACK!</button>
-      <button id="battleAllOutSkipBtn" type="button" class="btn-secondary btn-sm">Hold Off</button>
-    </div>
+    <div class="battle-bottom-dock">
+      <div class="battle-deck-slot">
+        <div id="battleAllOutBar" class="rpg-panel hidden">
+          <button id="battleAllOutBtn" type="button">ALL-OUT ATTACK!</button>
+          <button id="battleAllOutSkipBtn" type="button" class="btn-secondary btn-sm">Hold Off</button>
+        </div>
 
-    <div id="battleCommandDeck" class="rpg-panel">
-      <div id="battleSubpanel" class="rpg-panel hidden"></div>
-      <div id="battleActorHeader"></div>
-      <div id="battlePrimaryBtns"></div>
-    </div>
+        <div id="battleCommandDeck" class="rpg-panel">
+          <div id="battleSubpanel" class="rpg-panel hidden"></div>
+          <div id="battleActorHeader"></div>
+          <div id="battlePrimaryBtns"></div>
+        </div>
+      </div>
 
-    <div id="battlePartyCards"></div>
+      <div id="battlePartyCards"></div>
+    </div>
 
     <div id="battleVictoryCard" class="rpg-panel hidden" role="dialog" aria-label="Battle Victory">
       <h2 class="vic-title">VICTORY!</h2>
