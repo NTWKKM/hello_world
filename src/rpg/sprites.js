@@ -11,14 +11,15 @@ export function createSpriteBank() {
     dirsImg: null,
     dirsMeta: null,
     charSprites: {},
+    monsterRawImgs: {},
+    monsterSprites: {},
     battleBgs: {},
     ready: false,
   };
 
-  // Convert a studio-white-background HD character illustration into a crisp transparent tight-cropped sprite
-  function buildCleanSprite(img) {
+  // Convert a studio-white-background HD illustration into a crisp transparent tight-cropped sprite
+  function buildCleanSprite(img, targetH = 260, enclosedMin = 28) {
     if (!img || !img.width || !img.height) return null;
-    const targetH = 260;
     const targetW = Math.max(1, Math.round((img.width / img.height) * targetH));
     const c = document.createElement('canvas');
     c.width = targetW;
@@ -108,7 +109,7 @@ export function createSpriteBank() {
           }
         }
       }
-      if (comp.length >= 30) {
+      if (comp.length >= enclosedMin) {
         for (const pIdx of comp) bgMask[pIdx] = 1;
       }
     }
@@ -177,6 +178,7 @@ export function createSpriteBank() {
 
   async function loadAll() {
     const charKeys = Object.keys(ASSETS.charSprites || {});
+    const monsterKeys = Object.keys(ASSETS.monsterSprites || {});
     const bgKeys = Object.keys(ASSETS.battleBgs || {});
     const [sideMeta, dirsMeta, sideImg, dirsImg, ...restImgs] = await Promise.all([
       fetch(ASSETS.heroSheets.sideJson).then((r) => (r.ok ? r.json() : null)).catch(() => null),
@@ -185,6 +187,7 @@ export function createSpriteBank() {
       loadImg(ASSETS.heroSheets.dirsImg),
       ...bgKeys.map((k) => loadImg(ASSETS.battleBgs[k])),
       ...charKeys.map((k) => loadImg(ASSETS.charSprites[k])),
+      ...monsterKeys.map((k) => loadImg(ASSETS.monsterSprites[k])),
     ]);
     bank.sideMeta = sideMeta;
     bank.dirsMeta = dirsMeta;
@@ -192,7 +195,8 @@ export function createSpriteBank() {
     bank.dirsImg = dirsImg;
 
     const bgImgs = restImgs.slice(0, bgKeys.length);
-    const charImgs = restImgs.slice(bgKeys.length);
+    const charImgs = restImgs.slice(bgKeys.length, bgKeys.length + charKeys.length);
+    const monsterImgs = restImgs.slice(bgKeys.length + charKeys.length);
 
     bank.battleBgs = {};
     bgKeys.forEach((k, i) => {
@@ -201,12 +205,28 @@ export function createSpriteBank() {
 
     bank.charSprites = {};
     charKeys.forEach((k, i) => {
-      const cut = buildCleanSprite(charImgs[i]);
+      const cut = buildCleanSprite(charImgs[i], 260, 30);
       if (cut) bank.charSprites[k] = cut;
+    });
+
+    bank.monsterRawImgs = {};
+    bank.monsterSprites = {};
+    monsterKeys.forEach((k, i) => {
+      if (monsterImgs[i]) bank.monsterRawImgs[k] = monsterImgs[i];
     });
 
     bank.ready = true;
     return bank;
+  }
+
+  function getMonsterSprite(kind) {
+    if (bank.monsterSprites[kind]) return bank.monsterSprites[kind];
+    const raw = bank.monsterRawImgs[kind];
+    if (!raw) return null;
+    const isBoss = kind.startsWith('boss_');
+    const cut = buildCleanSprite(raw, isBoss ? 320 : 240, 18);
+    if (cut) bank.monsterSprites[kind] = cut;
+    return cut;
   }
 
   // Draw Ren (MC) from his original HD hand-drawn sprite sheets
@@ -407,6 +427,74 @@ export function createSpriteBank() {
     }
     ctx.scale(scale, scale);
     if (flash) ctx.globalAlpha = 0.55;
+
+    // Render Bespoke Illustrated HD-2D Monster / Boss Sprite when loaded!
+    const mspr = getMonsterSprite(kind);
+    if (mspr) {
+      const floatingKinds = new Set([
+        'wisp',
+        'drake',
+        'boss_seraph',
+        'boss_lich',
+        'boss_malakor',
+        'boss_phantom',
+        'boss_omega',
+      ]);
+      const heightMap = {
+        slime: 90,
+        wisp: 112,
+        automaton: 120,
+        knight: 122,
+        drake: 132,
+        boss_warden: 196,
+        boss_inquisitor: 198,
+        boss_lich: 198,
+        boss_phantom: 196,
+        boss_seraph: 214,
+        boss_leviathan: 210,
+        boss_malakor: 218,
+        boss_omega: 218,
+      };
+      const drawH = heightMap[kind] || (isLargeBoss ? 204 : 114);
+      const drawW = drawH * mspr.aspect;
+      const isFloating = floatingKinds.has(kind);
+      const hoverY = isFloating ? -10 + Math.sin(time * 2.7 + x * 0.03) * 7 : 0;
+      const breathX = isFloating ? 1 : 1 + Math.sin(time * 3.4 + x * 0.04) * 0.018;
+      const breathY = isFloating ? 1 : 1 - Math.sin(time * 3.4 + x * 0.04) * 0.018;
+
+      // Phase 2 enraged crimson/gold aura behind bosses
+      if (isLargeBoss && phase === 2) {
+        const pulse = 0.22 + Math.sin(time * 7.5) * 0.08;
+        ctx.fillStyle = `rgba(255, 76, 98, ${pulse})`;
+        ctx.beginPath();
+        ctx.arc(0, -drawH * 0.52 + hoverY, drawH * 0.52, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.save();
+      ctx.translate(0, hoverY);
+      ctx.scale(breathX, breathY);
+      ctx.drawImage(mspr.canvas, -drawW * 0.5, -drawH + 6, drawW, drawH);
+      ctx.restore();
+
+      // Persona DOWN dizzy stars above knocked-down enemy!
+      if (down) {
+        ctx.globalAlpha = 1;
+        const starY = -drawH - 6 + hoverY;
+        for (let i = 0; i < 3; i++) {
+          const a = time * 5.2 + (i * Math.PI * 2) / 3;
+          const sx = Math.cos(a) * 22;
+          const sy = starY + Math.sin(a) * 6;
+          ctx.fillStyle = '#ffe066';
+          ctx.beginPath();
+          ctx.arc(sx, sy, 4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      ctx.restore();
+      return;
+    }
 
     if (kind === 'slime') {
       const main = palette?.main || '#3ec5e8';

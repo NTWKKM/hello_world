@@ -76,11 +76,11 @@ export function createBattleStage(spriteBank) {
         return { x: width * 0.29, y: floorY + 24, side: 'enemy' };
       }
       const total = battle.enemies.length;
-      const spreadY = total === 1 ? 0 : (enemyIdx - (total - 1) * 0.5) * 62;
-      const spreadX = enemyIdx % 2 === 0 ? 0 : 72;
+      const spreadY = total === 1 ? 0 : (enemyIdx - (total - 1) * 0.5) * 78;
+      const spreadX = enemyIdx % 2 === 0 ? 0 : Math.min(142, width * 0.11);
       return {
-        x: width * 0.24 + spreadX,
-        y: floorY + spreadY - 4,
+        x: width * 0.20 + spreadX,
+        y: floorY + spreadY - 6,
         side: 'enemy',
       };
     }

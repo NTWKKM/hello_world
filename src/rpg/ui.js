@@ -370,11 +370,15 @@ export function renderPartyMenuContent(gameState, tab) {
             .map((w) => (known.includes(w) ? ELEMENTS[w].label : '?'))
             .join(' / ');
           const tag = e.isSuperboss ? 'SECRET SUPERBOSS' : e.isFinalBoss ? 'FINAL BOSS' : e.isBoss ? 'BOSS' : 'FOE';
+          const thumb = ASSETS.monsterSprites?.[e.kind];
           return `
           <div class="item-row">
-            <div>
-              <strong>${esc(e.name)}</strong>
-              <div class="mm-sub">${tag} · HP ${e.maxHp} · Weaknesses: ${esc(weaks)}</div>
+            <div class="bestiary-head">
+              ${thumb ? `<img class="bestiary-thumb" src="${thumb}" alt="${esc(e.name)}" referrerpolicy="no-referrer" />` : ''}
+              <div>
+                <strong>${esc(e.name)}</strong>
+                <div class="mm-sub">${tag} · HP ${e.maxHp} · Weaknesses: ${esc(weaks)}</div>
+              </div>
             </div>
             <span class="mono">${e.exp} EXP · ${e.gil} G</span>
           </div>
