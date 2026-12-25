@@ -10,8 +10,9 @@ mod hud;
 mod pilot;
 mod sounds;
 mod tuscany;
+mod valley;
 
-use game::{Game, TimeMode};
+use game::{Game, TimeMode, ViewMode};
 use hud::{Hud, Screen};
 use pilot::Pilot;
 use susuki::app::{self, Args, Ask, Keys, Play, Setup};
@@ -25,9 +26,10 @@ const PACKS: [&str; 2] = ["susuki/assets", "hello_world/assets"];
 const HELP: &str = "\
 hello_world [options]
 
-  (no mode)         open a window: WASD or arrows walk, Shift jogs, E/Space/click interacts, Q switches time of day,
+  (no mode)         open a window: WASD or arrows walk, Shift runs, E/click interacts, Q switches time of day,
+                    C toggles 2.5D / 2D side-scrolling (or walk into the East Vineyard Promenade), Space/W jumps in 2D,
                     Esc pauses, M toggles sound
-  --scene NAME      tuscany (default, golden hour), morning, sunset, or night
+  --scene NAME      tuscany (default, golden hour), morning, sunset, night, or side (2D side-scrolling promenade)
   --ui NAME         title or pause
 ";
 
@@ -57,8 +59,22 @@ impl Play for HelloWorld {
         self.pilot.report(&self.game, &self.hud, cut)
     }
 
+    fn toggle_view(&mut self) {
+        if self.hud.screen == Screen::Playing {
+            self.game.toggle_view();
+        }
+    }
+
+    fn camera(&self) -> Option<([f32; 2], f32)> {
+        Some(self.game.camera())
+    }
+
+    fn tilt(&self) -> Option<f32> {
+        Some(self.game.tilt())
+    }
+
     fn focus(&self) -> [f32; 2] {
-        self.game.pos
+        self.game.focus()
     }
 
     fn ui(&mut self, ui: &mut Ui, input: &UiInput) -> Ask {
@@ -87,11 +103,24 @@ impl Play for HelloWorld {
     }
 
     fn status(&self) -> String {
-        format!("{} · {}/{} views · {}/{} lamps", self.game.time_mode.label(), self.game.visited_count(), tuscany::VIEWPOINTS.len(), self.game.lit_count(), self.game.lamps.len())
+        format!(
+            "{} · {} · {}/{} views · {}/{} lamps",
+            self.game.view_mode.label(),
+            self.game.time_mode.label(),
+            self.game.visited_count(),
+            self.game.total_viewpoints(),
+            self.game.lit_count(),
+            self.game.total_lamps()
+        )
     }
 
     fn stats(&self) -> String {
-        format!("{} views, {} lamps lit, {} colliders", self.game.visited_count(), self.game.lit_count(), self.game.world.colliders.len())
+        format!(
+            "{} views, {} lamps lit, {} colliders",
+            self.game.visited_count(),
+            self.game.lit_count(),
+            self.game.active_world().colliders.len()
+        )
     }
 }
 
@@ -108,16 +137,17 @@ fn first_screen(args: &Args) -> Screen {
 }
 
 fn play(args: &Args, assets: &Assets) -> Result<(HelloWorld, Scene), String> {
-    let start_mode = match args.scene.as_deref().unwrap_or("tuscany") {
-        "tuscany" | "golden" => TimeMode::GoldenHour,
-        "morning" => TimeMode::Morning,
-        "sunset" => TimeMode::Sunset,
-        "night" => TimeMode::Night,
-        other => return Err(format!("unknown scene '{other}': choose tuscany, morning, sunset, or night")),
+    let (start_mode, start_view) = match args.scene.as_deref().unwrap_or("tuscany") {
+        "tuscany" | "golden" => (TimeMode::GoldenHour, ViewMode::TopDown),
+        "morning" => (TimeMode::Morning, ViewMode::TopDown),
+        "sunset" => (TimeMode::Sunset, ViewMode::TopDown),
+        "night" => (TimeMode::Night, ViewMode::TopDown),
+        "side" => (TimeMode::GoldenHour, ViewMode::SideScroll),
+        other => return Err(format!("unknown scene '{other}': choose tuscany, morning, sunset, night, or side")),
     };
-    let (game, scene) = Game::new(assets, start_mode, args.day)?;
+    let (game, scene) = Game::new(assets, start_mode, start_view, args.day)?;
     let sounds = sounds::Sounds::new(&game);
-    Ok((HelloWorld { game, hud: Hud::new(first_screen(args)), pilot: Pilot::new(), sounds }, scene))
+    Ok((HelloWorld { game, hud: Hud::new(first_screen(args)), pilot: Pilot::new(start_view), sounds }, scene))
 }
 
 fn make(args: &Args, assets: &Assets) -> Result<Setup, String> {
@@ -184,6 +214,30 @@ mod tests {
         frame(&mut p, &mut scene, &assets, &Keys::default(), UiInput::default());
         frame(&mut p, &mut scene, &assets, &q, UiInput::default());
         assert_eq!(p.game.time_mode, TimeMode::Night);
-        assert_eq!(p.game.lit_count(), tuscany::LAMPS.len());
+        assert_eq!(p.game.lit_count(), p.game.total_lamps());
+    }
+
+    #[test]
+    fn toggle_side_scroll_and_jump() {
+        let (mut p, mut scene, assets) = start("--bench");
+        assert_eq!(p.game.view_mode, ViewMode::TopDown);
+        assert!((p.game.tilt() - 30.0).abs() < 0.01);
+
+        p.toggle_view();
+        for _ in 0..45 {
+            frame(&mut p, &mut scene, &assets, &Keys::default(), UiInput::default());
+        }
+        assert_eq!(p.game.view_mode, ViewMode::SideScroll);
+        assert!((p.game.tilt() - 10.0).abs() < 0.01);
+
+        let mut jump = Keys::default();
+        jump.secondary = true;
+        frame(&mut p, &mut scene, &assets, &jump, UiInput::default());
+        assert!(p.game.jumps == 1 && p.game.alt > 0.0);
+
+        for _ in 0..60 {
+            frame(&mut p, &mut scene, &assets, &Keys::default(), UiInput::default());
+        }
+        assert!(p.game.alt == 0.0);
     }
 }

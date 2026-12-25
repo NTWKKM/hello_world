@@ -22,10 +22,14 @@ pub struct Sounds {
     step: Clip,
     chime: Clip,
     lamp: Clip,
+    jump: Clip,
+    shift: Clip,
     was: [f32; 2],
     walked: f32,
     visited: usize,
     toggles: usize,
+    jumps: usize,
+    view_switches: usize,
     noise: Noise,
 }
 
@@ -36,17 +40,21 @@ impl Sounds {
             step: make(0.11, |t| f.step(noise.next(), 1500.0, 1.2)[1] * (t / 0.025).min(1.0) * (-t * 36.0).exp() * 0.45),
             chime: chime(1.4, &[(0.0, 523.0), (0.12, 659.0), (0.24, 784.0)]),
             lamp: chime(0.9, &[(0.0, 440.0), (0.08, 659.0)]),
+            jump: make(0.16, |t| ((t * (280.0 + 420.0 * t) * TAU).sin()) * 0.18 * (-t * 14.0).exp()),
+            shift: chime(0.7, &[(0.0, 392.0), (0.09, 587.0)]),
             was: game.pos,
             walked: STRIDE * 0.5,
             visited: 0,
             toggles: 0,
+            jumps: 0,
+            view_switches: 0,
             noise: Noise(81),
         }
     }
 
     pub fn frame(&mut self, game: &Game, scene: &Scene, sound: &mut Sound) {
         sound.weather(scene, game.pos, 0.5);
-        if game.walking {
+        if game.walking && game.alt <= 1.0 {
             self.walked += dist(game.pos, self.was);
             if self.walked > STRIDE {
                 self.walked = 0.0;
@@ -61,6 +69,14 @@ impl Sounds {
         if game.lamp_toggles > self.toggles {
             self.toggles = game.lamp_toggles;
             sound.play(&self.lamp, 0.4, 0.0, 1.0);
+        }
+        if game.jumps > self.jumps {
+            self.jumps = game.jumps;
+            sound.play(&self.jump, 0.36, 0.0, 1.0);
+        }
+        if game.view_switches > self.view_switches {
+            self.view_switches = game.view_switches;
+            sound.play(&self.shift, 0.35, 0.0, 1.0);
         }
     }
 }

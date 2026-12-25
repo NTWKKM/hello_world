@@ -18,6 +18,12 @@ const BORDER: f32 = 112.0;
 pub const PIAZZA: [f32; 2] = [720.0, 720.0];
 /// Where Ren begins his walk: on the sunlit cypress gravel avenue looking north toward the fountain and villa.
 pub const START: [f32; 2] = [720.0, 990.0];
+/// Eastern map edge of 2.5D Tuscany: walking past this X along the vineyard road transitions
+/// into the brand-new 2D side-scrolling scene ("Via della Valle").
+pub const EAST_EDGE_TRIGGER_X: f32 = 1312.0;
+pub const EAST_ROAD_Y: f32 = 716.0;
+pub const EAST_ROAD_HALF_H: f32 = 46.0;
+pub const EAST_RETURN_POS: [f32; 2] = [1252.0, EAST_ROAD_Y];
 
 /// Ground tile indices on `hello_world/assets/tiles/ground.png` (16x16 px).
 const TILE_COBBLE: u16 = 1;
@@ -66,7 +72,7 @@ pub const VIEWPOINTS: [ViewpointSpec; 6] = [
     ViewpointSpec {
         title: "Chianti Vineyard",
         note: "Rows of wooden trellises sag with deep purple grapes ripening on sunlit sienna soil.",
-        pos: [1085.0, 710.0],
+        pos: [1085.0, 716.0],
     },
     ViewpointSpec {
         title: "Old Courtyard Well",
@@ -87,7 +93,7 @@ pub const NPCS: [NpcSpec; 3] = [
     NpcSpec {
         name: "Marco",
         role: "Painter",
-        line: "Wait until golden hour hits the terracotta roof — press Q to shift the sky and watch the shadows.",
+        line: "Wait until golden hour hits the terracotta roof - press Q to shift the sky and watch the shadows.",
         pos: [615.0, 745.0],
         paint: 0,
     },
@@ -101,8 +107,8 @@ pub const NPCS: [NpcSpec; 3] = [
     NpcSpec {
         name: "Matteo",
         role: "Vintner",
-        line: "Late sun makes the Chianti grapes sweet. Take your time — there's no rush in Tuscany.",
-        pos: [1045.0, 765.0],
+        line: "Walk east to the map edge archway to explore Via della Valle in 2D side-scrolling - or press C anytime!",
+        pos: [1035.0, 704.0],
         paint: 2,
     },
 ];
@@ -158,9 +164,9 @@ fn build_tiles(rng: &mut Rng) -> Result<TileMap, String> {
 
     // East vineyard tilled soil & gravel walkways
     fill_rect(&mut map, 60, 34, 80, 56, Tile::new(TILE_FURROW));
-    // Walk lane into the vineyard from piazza
+    // Walk lane into the vineyard from piazza, extending all the way to the eastern 2D Valley exit
     fill_rect(&mut map, 55, 43, 60, 46, Tile::new(TILE_GRAVEL));
-    fill_rect(&mut map, 60, 44, 80, 45, Tile::new(TILE_GRAVEL));
+    fill_rect(&mut map, 60, 44, 89, 45, Tile::new(TILE_GRAVEL));
 
     // Main cobblestone piazza (x = 35..55, y = 35..55 => px 560..880)
     for y in 36..=54 {
@@ -274,6 +280,11 @@ pub fn build(assets: &Assets, seed: u64) -> Result<BuiltWorld, String> {
     put(&mut objects, arch, 0, [676.0, 1185.0], 0.0, 1.0, None);
     put(&mut objects, arch, 0, [764.0, 1185.0], 0.0, 1.0, None);
 
+    // Eastern map-edge archway marking the road out to 2D Via della Valle
+    put(&mut objects, arch, 0, [1306.0, 672.0], 0.0, 1.0, None);
+    put(&mut objects, pot, 0, [1274.0, 686.0], 0.0, 1.0, None);
+    put(&mut objects, pot, 1, [1274.0, 748.0], 0.0, 1.0, None);
+
     // Piazza stone benches & terracotta flower pots
     for &(pos, turn) in &[([615.0, 680.0], 0.0), ([825.0, 680.0], 0.0), ([720.0, 622.0], 0.0)] {
         put(&mut objects, bench, 0, pos, turn, 1.0, None);
@@ -313,7 +324,7 @@ pub fn build(assets: &Assets, seed: u64) -> Result<BuiltWorld, String> {
         }
     }
     for row in 0..2 {
-        let y = 785.0 + row as f32 * 64.0;
+        let y = 838.0 + row as f32 * 64.0;
         for col in 0..4 {
             let x = 1005.0 + col as f32 * 70.0;
             put(&mut objects, vine, (row + col + 1) % 2, [x, y], 0.0, 1.0, Some(0.04));
@@ -345,7 +356,10 @@ pub fn build(assets: &Assets, seed: u64) -> Result<BuiltWorld, String> {
         put(&mut objects, if pick_top { olive } else { cypress }, k % 2, [along, 90.0 + (rng.f() - 0.5) * 32.0], rng.f() * TAU, 1.3, Some(0.06));
         put(&mut objects, if k % 4 == 0 { olive } else { cypress }, (k + 1) % 2, [along, WORLD - 90.0 + (rng.f() - 0.5) * 28.0], rng.f() * TAU, 1.3, Some(0.06));
         put(&mut objects, if k % 3 == 1 { olive } else { cypress }, k % 2, [82.0 + (rng.f() - 0.5) * 28.0, along], rng.f() * TAU, 1.3, Some(0.06));
-        put(&mut objects, if k % 3 == 2 { olive } else { cypress }, (k + 1) % 2, [WORLD - 82.0 + (rng.f() - 0.5) * 28.0, along], rng.f() * TAU, 1.3, Some(0.06));
+        // Leave an open road gateway along the eastern edge (y = 660..772) into 2D Via della Valle
+        if (along - EAST_ROAD_Y).abs() > 58.0 {
+            put(&mut objects, if k % 3 == 2 { olive } else { cypress }, (k + 1) % 2, [WORLD - 82.0 + (rng.f() - 0.5) * 28.0, along], rng.f() * TAU, 1.3, Some(0.06));
+        }
     }
 
     // Friendly Tuscan NPCs (Marco, Lucia, Matteo)
@@ -410,7 +424,9 @@ pub fn build(assets: &Assets, seed: u64) -> Result<BuiltWorld, String> {
     solid.push(wall([h, BORDER - 100.0], [h + 200.0, 100.0]));
     solid.push(wall([h, WORLD - BORDER + 100.0], [h + 200.0, 100.0]));
     solid.push(wall([BORDER - 100.0, h], [100.0, h]));
-    solid.push(wall([WORLD - BORDER + 100.0, h], [100.0, h]));
+    // Split eastern perimeter wall to leave an open road exit (y = 668..764) to 2D Via della Valle
+    solid.push(wall([WORLD - BORDER + 100.0, 334.0], [100.0, 334.0]));
+    solid.push(wall([WORLD - BORDER + 100.0, 1102.0], [100.0, 338.0]));
 
     Ok(BuiltWorld { scene, world: World::new(solid), lamps, npcs })
 }

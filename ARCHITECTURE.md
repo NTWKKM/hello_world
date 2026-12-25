@@ -7,10 +7,10 @@ Structural diary covering module seams, responsibilities, data flow, and build/d
 ```mermaid
 flowchart LR
   subgraph Assets["Asset Pipeline (Node, zero deps)"]
-    BitStudio["bit.studio/ (chibi.png)"] --> FlatSprites["hello_world/assets/sprites/ (ren.png, sprites.json)"]
+    BitStudio["bit.studio/ (chibi.png, game_side_scrolling.mp4)"] --> FlatSprites["hello_world/assets/sprites/ (ren.png, ren-side.png, sprites.json)"]
     TuscArt["hello_world/art/tuscany.html"] --> Export["susuki/tools/export.js"]
     Export --> PackDir["hello_world/assets/ (objects.json, sheets/, ref/)"]
-    TileGen["hello_world/make-tiles.js"] --> GroundPng["hello_world/assets/tiles/ground.png"]
+    TileGen["hello_world/make-tiles.js & make-valley-tiles.js"] --> GroundPng["hello_world/assets/tiles/ (ground.png, valley.png)"]
   end
 
   subgraph Engine["Susuki Submodule (WebGPU / wgpu)"]

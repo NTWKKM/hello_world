@@ -29,6 +29,50 @@
           "loop": true
         }
       }
+    },
+    {
+      "id": "ren-side",
+      "file": "sprites/ren-side.png",
+      "frameW": 64,
+      "frameH": 64,
+      "pivot": [
+        32,
+        61
+      ],
+      "height": 54,
+      "additive": false,
+      "glow": false,
+      "shadow": 11.0,
+      "anims": {
+        "idle": {
+          "row": 0,
+          "dirs": 2,
+          "frames": 4,
+          "fps": 5,
+          "loop": true
+        },
+        "walk": {
+          "row": 2,
+          "dirs": 2,
+          "frames": 6,
+          "fps": 9,
+          "loop": true
+        },
+        "run": {
+          "row": 4,
+          "dirs": 2,
+          "frames": 6,
+          "fps": 12,
+          "loop": true
+        },
+        "jump": {
+          "row": 6,
+          "dirs": 2,
+          "frames": 2,
+          "fps": 6,
+          "loop": false
+        }
+      }
     }
   ]
 }

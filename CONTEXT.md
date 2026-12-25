@@ -7,6 +7,8 @@ Canonical terms and domain language used across code, art assets, and docs in **
 | Term | Definition | Code / Asset Identifier |
 | --- | --- | --- |
 | **Ren** | Main playable character using the original full-color `bit.studio` sprite sheet (`bit.studio/game_pacman.mp4` / `hello_world/art/reference/chibi.png`): short dark hair, black-rimmed glasses, white shirt with red/green horizontal stripes, cream tote bag with black strap, charcoal pants — no scarf | `ren` flat sprite (`hello_world/assets/sprites/ren.png`, `sprites.json`) |
+| **Ren (Side-Scrolling)** | 2D side-scrolling pixel-art sprite extracted from `bit.studio/game_side_scrolling.mp4` (`idle`, `walk`, `run`, `jump` × 2 dirs) | `ren-side` flat sprite (`hello_world/assets/sprites/ren-side.png`, `sprites.json`) |
+| **ViewMode** | Dual-scene expansion switching between `TopDown` (2.5D Tuscany village, `1440×1440`, `30°` tilt) and `SideScroll` (brand-new 2D Via della Valle scene, `2880×2160`, `10°` side view) via fade-to-black at the eastern map edge (`x >= 1312`) / western return arch (`x <= 148`) or pressing `C` | `enum ViewMode` (`game.rs`), `valley.rs` |
 | **Free-Roam Sandbox** | Non-punitive exploration mode with no countdown timer, no health, and no game-over state | `hello_world/src/game.rs` |
 | **TimeMode** | Discrete time-of-day presets cycled with `Q`: `Morning` (`0.34`), `GoldenHour` (`0.68`, default start), `Sunset` (`0.76`), `Night` (`0.88`) | `enum TimeMode` (`game.rs`) |
 | **Viewpoint** | Scenic Tuscan landmark Ren inspects with `E` / `J` / `Space` / `F` / Click to open a postcard note and increment `X/6 VIEWS` | `VIEWPOINTS` (`tuscany.rs`), `Card::Viewpoint` |

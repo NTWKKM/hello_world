@@ -34,6 +34,12 @@ Tracks key architectural decisions, rejected alternatives, constraints, and know
 - **Context**: In Susuki sprite stacks, `emissive` colors always glow per object definition.
 - **Decision**: Author both `tuscany-lamp` (unlit glass) and `tuscany-lamp-lit` (`emissive` amber glass) in `hello_world/art/tuscany.html` and swap `Object::def` + `scene.lights` in `game.rs`.
 
+## ADR-006: Dedicated 2D Side-Scrolling Expansion Scene (`Via della Valle`, `ren-side`)
+- **Status**: Accepted
+- **Context**: User requested a brand-new 2D side-scrolling scene using `bit.studio/game_side_scrolling.mp4` that expands the playable world when Ren walks to the edge of the 2.5D Tuscany map.
+- **Decision**: Extract `idle`, `walk`, `run`, and `jump` animations (`64×64` px cells, 2 dirs) from `bit.studio/game_side_scrolling.mp4` into `hello_world/assets/sprites/ren-side.png` + `sprites.json`. Build a separate `2880×2160` px 2D side-scrolling scene (`hello_world/src/valley.rs`, `hello_world/make-valley-tiles.js` → `valley.png`) with painted 2D sky, clouds, organic rolling Tuscan mountains, stone wall, cobblestone road, stone retaining wall cross-section, 4 new viewpoints, 2 new NPCs (Sofia, Lorenzo), and 6 lamps. Hold both scenes in `Game` and swap via a crisp fade-to-black transition when crossing the eastern map edge of 2.5D Tuscany (`x >= 1312`), the western return arch of 2D Via della Valle (`x <= 148`), or pressing `C`.
+- **Consequences**: Expands the playable world from `1440×1440` (6 views, 3 NPCs, 8 lamps) to two linked maps (`10` views, `5` NPCs, `14` lamps) with shared `TimeMode` and zero Susuki engine changes.
+
 ## Known Constraints & Technical Debt
 - **Nano Banana (`image-generator`) outage**: Concept board generation failed with transient `HTTP 503 No capacity available`; voxel art and ground tiles were authored directly in code.
 - **Vineyard gravel seam**: East gravel lane (`x = 55..60`, `y = 43..46`) ends with a straight edge against vineyard furrow soil (`tuscany.rs`); soften with edge/corner tiles in a future art pass.
