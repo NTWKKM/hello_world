@@ -3,23 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Realmwalker (Susuki)</title>
+<title>Realmwalker — Tuscany</title>
 <style>
-  html, body { margin: 0; height: 100%; background: #101216; overflow: hidden; }
+  html, body { margin: 0; height: 100%; background: #1a1612; overflow: hidden; }
   canvas { display: block; width: 100vw; height: 100vh; outline: none; image-rendering: pixelated; }
-  #status { position: fixed; left: 12px; bottom: 10px; color: #c8ccd4; font: 13px/1.4 system-ui, sans-serif; text-shadow: 0 1px 2px #000; }
-  #back { position: fixed; right: 12px; bottom: 10px; color: #c8ccd4; font: 13px/1.4 system-ui, sans-serif; text-shadow: 0 1px 2px #000; }
-  #load { position: fixed; inset: 0; display: grid; place-content: center; gap: 12px; justify-items: center; color: #dfe3ee; font: 15px system-ui, sans-serif; background: #14121f; }
+  #status { position: fixed; left: 12px; bottom: 10px; color: #f2e8d5; font: 13px/1.4 system-ui, sans-serif; text-shadow: 0 1px 2px #000; }
+  #load { position: fixed; inset: 0; display: grid; place-content: center; gap: 12px; justify-items: center; color: #f6eedc; font: 15px system-ui, sans-serif; background: #231c15; }
   #what { max-width: min(56ch, 86vw); text-align: center; line-height: 1.5; overflow-wrap: anywhere; }
-  #bar { width: 260px; height: 8px; border: 1px solid #5a5674; }
-  #fill { width: 0; height: 100%; background: #7cce76; }
+  #bar { width: 260px; height: 8px; border: 1px solid #8a6f4e; }
+  #fill { width: 0; height: 100%; background: #d98d4a; }
 </style>
 </head>
 <body>
-<canvas id="game" tabindex="0" aria-label="Realmwalker"></canvas>
+<canvas id="game" tabindex="0" aria-label="Realmwalker — Tuscany"></canvas>
 <div id="load"><div id="what">Loading Realmwalker...</div><div id="bar"><div id="fill"></div></div></div>
 <div id="status"></div>
-<a id="back" href="../">Back</a>
 <script type="module">
   import { gpuProblem } from "./gpu.js";
   const load = document.getElementById("load");

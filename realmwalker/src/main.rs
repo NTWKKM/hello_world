@@ -1,25 +1,17 @@
-//! Lamplighter: a quiet game. It is getting dark over the meadow; light eight stone lanterns before night has fallen.
+//! Realmwalker: 16-bit free-roam Tuscany exploration on the Susuki WebGPU sprite-stack engine.
 //!
-//!   cargo run --release --example lamplighter                          play it
-//!   cargo run --release --example lamplighter -- --bench               a stand-in player lights them all, off-screen
-//!   cargo run --release --example lamplighter -- --bench --scene late  it lights one and night falls: the lost screen
-//!   cargo test --release --example lamplighter                         the menus, pausing and starting again
-//!
-//! `meadow.rs` plants the meadow, `game.rs` has the rules, `hud.rs` the screens, `pilot.rs` the stand-in player.
-//! The meadow's objects are the shared ones in assets/. The unlit lantern and the lamplighter are the game's own:
-//! they are drawn in art/ and exported into this folder's assets/, which is loaded after the shared pack (`PACKS`).
-//! To make assets/ again, from the repository's root:
-//!   node tools/export.js --out examples/lamplighter/assets --over assets \
-//!     examples/lamplighter/art/lantern-out.html examples/lamplighter/art/lamplighter.html
-//! There is no browser build of it yet: that needs a pack with these assets (`--pack`) and a `main` with `app::web_with`.
+//!   cargo run --release                          play in a window
+//!   cargo run --release -- --bench               stand-in explorer checks viewpoints, NPCs, lamp & time switch
+//!   cargo run --release -- --bench --scene night start at night with piazza lamps glowing
+//!   cargo test --release                         unit tests for menus, pause, and time-of-day switching
 
 mod game;
 mod hud;
-mod meadow;
 mod pilot;
 mod sounds;
+mod tuscany;
 
-use game::{Game, LIMIT};
+use game::{Game, TimeMode};
 use hud::{Hud, Screen};
 use pilot::Pilot;
 use susuki::app::{self, Args, Ask, Keys, Play, Setup};
@@ -28,29 +20,26 @@ use susuki::scene::Scene;
 use susuki::sound::Sound;
 use susuki::ui::{Ui, UiInput};
 
-/// The packs the game loads, as one set of assets: the shared Susuki objects, then Realmwalker's own.
 const PACKS: [&str; 2] = ["susuki/assets", "realmwalker/assets"];
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 const HELP: &str = "\
 realmwalker [options]
 
-  (no mode)         open a window: WASD or arrows walk, E (or the left mouse button, F, Space) lights the lantern
-                    you stand at, Esc pauses, M turns the sound off and on
-  --scene NAME      meadow (default): the game. With --bench a stand-in player lights all eight lanterns.
-                    late: the same with 12 seconds left. With --bench one lantern is lit and night falls
-  --ui NAME         here: title, pause, won or lost
+  (no mode)         open a window: WASD or arrows walk, Shift jogs, E/Space/click interacts, Q switches time of day,
+                    Esc pauses, M toggles sound
+  --scene NAME      tuscany (default, golden hour), morning, sunset, or night
+  --ui NAME         title or pause
 ";
 
-struct Lamplighter {
+struct Realmwalker {
     game: Game,
     hud: Hud,
     pilot: Pilot,
     sounds: sounds::Sounds,
 }
 
-impl Play for Lamplighter {
+impl Play for Realmwalker {
     fn update(&mut self, scene: &mut Scene, _assets: &Assets, keys: &Keys, cam_angle: f32, dt: f32) {
-        // on the title the grass moves and the dusk waits
         if self.hud.screen != Screen::Title {
             self.game.update(scene, keys, cam_angle, dt);
         }
@@ -69,12 +58,7 @@ impl Play for Lamplighter {
     }
 
     fn focus(&self) -> [f32; 2] {
-        // behind an end screen's menu the camera glides off, so that the last lantern is seen below or above it
-        let [x, y] = self.game.pos;
-        match self.hud.screen {
-            Screen::Won | Screen::Lost => [x, if y > meadow::WORLD * 0.5 { y - 230.0 } else { y + 190.0 }],
-            _ => [x, y],
-        }
+        self.game.pos
     }
 
     fn ui(&mut self, ui: &mut Ui, input: &UiInput) -> Ask {
@@ -85,7 +69,7 @@ impl Play for Lamplighter {
         true
     }
 
-    /// This leaves E to the game.
+    /// Keeps Q and E free for time-of-day cycling and interaction.
     fn fixed_camera(&self) -> bool {
         true
     }
@@ -103,15 +87,14 @@ impl Play for Lamplighter {
     }
 
     fn status(&self) -> String {
-        format!("{} of {} lit, {:.0} s left", self.game.lit(), self.game.lanterns.len(), self.game.left())
+        format!("{} · {}/{} views · {}/{} lamps", self.game.time_mode.label(), self.game.visited_count(), tuscany::VIEWPOINTS.len(), self.game.lit_count(), self.game.lamps.len())
     }
 
     fn stats(&self) -> String {
-        format!("{} of {} lanterns lit, {} solid shapes", self.game.lit(), self.game.lanterns.len(), self.game.world.colliders.len())
+        format!("{} views, {} lamps lit, {} colliders", self.game.visited_count(), self.game.lit_count(), self.game.world.colliders.len())
     }
 }
 
-/// The title the first time a person plays; straight into the meadow after that, and for the stand-in player.
 fn first_screen(args: &Args) -> Screen {
     static PLAYED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
     let again = PLAYED.swap(true, std::sync::atomic::Ordering::Relaxed);
@@ -119,22 +102,22 @@ fn first_screen(args: &Args) -> Screen {
         _ if again => Screen::Playing,
         Some("title") => Screen::Title,
         Some("pause") => Screen::Paused,
-        Some("won") => Screen::Won,
-        Some("lost") => Screen::Lost,
         _ if args.bench || args.script => Screen::Playing,
         _ => Screen::Title,
     }
 }
 
-fn play(args: &Args, assets: &Assets) -> Result<(Lamplighter, Scene), String> {
-    let (clock, wanted) = match args.scene.as_deref().unwrap_or("meadow") {
-        "meadow" => (0.0, meadow::LANTERNS.len()),
-        "late" => (LIMIT - 12.0, 1),
-        other => return Err(format!("unknown scene {other}: there are meadow and late")),
+fn play(args: &Args, assets: &Assets) -> Result<(Realmwalker, Scene), String> {
+    let start_mode = match args.scene.as_deref().unwrap_or("tuscany") {
+        "tuscany" | "golden" => TimeMode::GoldenHour,
+        "morning" => TimeMode::Morning,
+        "sunset" => TimeMode::Sunset,
+        "night" => TimeMode::Night,
+        other => return Err(format!("unknown scene '{other}': choose tuscany, morning, sunset, or night")),
     };
-    let (game, scene) = Game::new(assets, clock, args.day)?;
+    let (game, scene) = Game::new(assets, start_mode, args.day)?;
     let sounds = sounds::Sounds::new(&game);
-    Ok((Lamplighter { game, hud: Hud::new(first_screen(args)), pilot: Pilot::new(wanted), sounds }, scene))
+    Ok((Realmwalker { game, hud: Hud::new(first_screen(args)), pilot: Pilot::new(), sounds }, scene))
 }
 
 fn make(args: &Args, assets: &Assets) -> Result<Setup, String> {
@@ -144,13 +127,12 @@ fn make(args: &Args, assets: &Assets) -> Result<Setup, String> {
 
 #[cfg(not(target_arch = "wasm32"))]
 fn main() {
-    app::main_with(&PACKS, "Realmwalker", &format!("{HELP}{}", app::OPTIONS), &|_| false, &make);
+    app::main_with(&PACKS, "Realmwalker — Tuscany", &format!("{HELP}{}", app::OPTIONS), &|_| false, &make);
 }
 
-/// In a browser: both asset packs are bundled into one file by `node realmwalker/build-web.js`.
 #[cfg(target_arch = "wasm32")]
 fn main() {
-    app::web_with(&PACKS, "Realmwalker", include_bytes!("../../target/realmwalker-assets.pack"), &make);
+    app::web_with(&PACKS, "Realmwalker — Tuscany", include_bytes!("../../target/realmwalker-assets.pack"), &make);
 }
 
 #[cfg(test)]
@@ -160,55 +142,48 @@ mod tests {
 
     const DT: f32 = 1.0 / 60.0;
 
-    fn start(list: &str) -> (Lamplighter, Scene, Assets) {
+    fn start(list: &str) -> (Realmwalker, Scene, Assets) {
         let args = app::parse(list.split_whitespace().map(str::to_string), "").unwrap();
         let assets = susuki::assets::load_packs(&PACKS.map(Path::new), None).unwrap();
         let (play, scene) = play(&args, &assets).unwrap();
         (play, scene, assets)
     }
 
-    /// A frame as the window runs it.
-    fn frame(p: &mut Lamplighter, scene: &mut Scene, assets: &Assets, input: UiInput) -> Ask {
+    fn frame(p: &mut Realmwalker, scene: &mut Scene, assets: &Assets, keys: &Keys, input: UiInput) -> Ask {
         if !p.paused() {
-            p.update(scene, assets, &Keys::default(), 0.0, DT);
+            p.update(scene, assets, keys, 0.0, DT);
         }
         let mut ui = Ui::default();
         ui.clear([533.0, 300.0]);
         p.ui(&mut ui, &UiInput { dt: DT, ..input })
     }
 
-    /// Night falls, the lost screen comes, Enter asks for a new game, and that one starts at dusk although the
-    /// engine hands it the old scene's time of day.
     #[test]
-    fn lost_then_again() {
-        let (mut p, mut scene, assets) = start("--bench --scene late");
-        for _ in 0..60 * 15 {
-            assert!(frame(&mut p, &mut scene, &assets, UiInput::default()) == Ask::Nothing);
-        }
-        assert_eq!(p.hud.screen, Screen::Lost);
-        assert!(frame(&mut p, &mut scene, &assets, UiInput { accept: true, ..UiInput::default() }) == Ask::Restart);
-
-        let (mut q, mut fresh, assets) = start("--bench");
-        fresh.day = scene.day;
-        assert_eq!(fresh.day, Some(game::NIGHT));
-        frame(&mut q, &mut fresh, &assets, UiInput::default());
-        assert!((fresh.day.unwrap() - game::DUSK).abs() < 0.001, "the new game begins at {:?}", fresh.day);
-        assert_eq!((q.game.lit(), q.game.end), (0, None));
-    }
-
-    /// Escape pauses and the clock stands still; Escape again goes on.
-    #[test]
-    fn pause_stops_the_clock() {
+    fn pause_and_resume() {
         let (mut p, mut scene, assets) = start("--bench");
         let back = UiInput { back: true, ..UiInput::default() };
-        frame(&mut p, &mut scene, &assets, back);
+        frame(&mut p, &mut scene, &assets, &Keys::default(), back);
         let at = p.game.clock;
-        for _ in 0..30 {
-            frame(&mut p, &mut scene, &assets, UiInput::default());
+        for _ in 0..20 {
+            frame(&mut p, &mut scene, &assets, &Keys::default(), UiInput::default());
         }
         assert!(p.paused() && p.game.clock == at);
-        frame(&mut p, &mut scene, &assets, back);
-        frame(&mut p, &mut scene, &assets, UiInput::default());
+        frame(&mut p, &mut scene, &assets, &Keys::default(), back);
+        frame(&mut p, &mut scene, &assets, &Keys::default(), UiInput::default());
         assert!(!p.paused() && p.game.clock > at);
+    }
+
+    #[test]
+    fn cycle_time_mode_with_q() {
+        let (mut p, mut scene, assets) = start("--bench");
+        assert_eq!(p.game.time_mode, TimeMode::GoldenHour);
+        let mut q = Keys::default();
+        q.skills[0] = true;
+        frame(&mut p, &mut scene, &assets, &q, UiInput::default());
+        assert_eq!(p.game.time_mode, TimeMode::Sunset);
+        frame(&mut p, &mut scene, &assets, &Keys::default(), UiInput::default());
+        frame(&mut p, &mut scene, &assets, &q, UiInput::default());
+        assert_eq!(p.game.time_mode, TimeMode::Night);
+        assert_eq!(p.game.lit_count(), tuscany::LAMPS.len());
     }
 }
