@@ -1,0 +1,3 @@
+[submodule "susuki"]
+	path = susuki
+	url = https://github.com/Baylel-Games/susuki.git

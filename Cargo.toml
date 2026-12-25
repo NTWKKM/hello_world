@@ -1,0 +1,23 @@
+[package]
+name = "realmwalker"
+version = "0.1.0"
+edition = "2021"
+description = "Realmwalker ported onto the Susuki WebGPU sprite-stack engine"
+
+[[bin]]
+name = "realmwalker"
+path = "realmwalker/src/main.rs"
+
+[dependencies]
+susuki = { path = "susuki" }
+
+# Keep wasm-bindgen aligned with wasm-bindgen-cli 0.2.130 and susuki/Cargo.lock.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = "=0.2.130"
+
+[profile.release]
+opt-level = 3
+debug = false
+
+[profile.dev]
+opt-level = 1
