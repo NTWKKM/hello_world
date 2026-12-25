@@ -4,3 +4,7 @@
 _site/
 # Original reference art stays off the public repo; the extracted sprites are committed.
 assets/source/
+# Rust / Susuki build outputs (susuki itself is pinned via git submodule).
+/target/
+/out/
+/realmwalker/web/pkg/
