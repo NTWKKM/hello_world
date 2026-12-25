@@ -1,4 +1,4 @@
-//! Realmwalker: 16-bit free-roam Tuscany exploration on the Susuki WebGPU sprite-stack engine.
+//! Hello World: 16-bit free-roam Tuscany exploration on the Susuki WebGPU sprite-stack engine.
 //!
 //!   cargo run --release                          play in a window
 //!   cargo run --release -- --bench               stand-in explorer checks viewpoints, NPCs, lamp & time switch
@@ -20,10 +20,10 @@ use susuki::scene::Scene;
 use susuki::sound::Sound;
 use susuki::ui::{Ui, UiInput};
 
-const PACKS: [&str; 2] = ["susuki/assets", "realmwalker/assets"];
+const PACKS: [&str; 2] = ["susuki/assets", "hello_world/assets"];
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 const HELP: &str = "\
-realmwalker [options]
+hello_world [options]
 
   (no mode)         open a window: WASD or arrows walk, Shift jogs, E/Space/click interacts, Q switches time of day,
                     Esc pauses, M toggles sound
@@ -31,14 +31,14 @@ realmwalker [options]
   --ui NAME         title or pause
 ";
 
-struct Realmwalker {
+struct HelloWorld {
     game: Game,
     hud: Hud,
     pilot: Pilot,
     sounds: sounds::Sounds,
 }
 
-impl Play for Realmwalker {
+impl Play for HelloWorld {
     fn update(&mut self, scene: &mut Scene, _assets: &Assets, keys: &Keys, cam_angle: f32, dt: f32) {
         if self.hud.screen != Screen::Title {
             self.game.update(scene, keys, cam_angle, dt);
@@ -107,7 +107,7 @@ fn first_screen(args: &Args) -> Screen {
     }
 }
 
-fn play(args: &Args, assets: &Assets) -> Result<(Realmwalker, Scene), String> {
+fn play(args: &Args, assets: &Assets) -> Result<(HelloWorld, Scene), String> {
     let start_mode = match args.scene.as_deref().unwrap_or("tuscany") {
         "tuscany" | "golden" => TimeMode::GoldenHour,
         "morning" => TimeMode::Morning,
@@ -117,7 +117,7 @@ fn play(args: &Args, assets: &Assets) -> Result<(Realmwalker, Scene), String> {
     };
     let (game, scene) = Game::new(assets, start_mode, args.day)?;
     let sounds = sounds::Sounds::new(&game);
-    Ok((Realmwalker { game, hud: Hud::new(first_screen(args)), pilot: Pilot::new(), sounds }, scene))
+    Ok((HelloWorld { game, hud: Hud::new(first_screen(args)), pilot: Pilot::new(), sounds }, scene))
 }
 
 fn make(args: &Args, assets: &Assets) -> Result<Setup, String> {
@@ -127,12 +127,12 @@ fn make(args: &Args, assets: &Assets) -> Result<Setup, String> {
 
 #[cfg(not(target_arch = "wasm32"))]
 fn main() {
-    app::main_with(&PACKS, "Realmwalker — Tuscany", &format!("{HELP}{}", app::OPTIONS), &|_| false, &make);
+    app::main_with(&PACKS, "Hello World — Tuscany", &format!("{HELP}{}", app::OPTIONS), &|_| false, &make);
 }
 
 #[cfg(target_arch = "wasm32")]
 fn main() {
-    app::web_with(&PACKS, "Realmwalker — Tuscany", include_bytes!("../../target/realmwalker-assets.pack"), &make);
+    app::web_with(&PACKS, "Hello World — Tuscany", include_bytes!("../../target/hello_world-assets.pack"), &make);
 }
 
 #[cfg(test)]
@@ -142,14 +142,14 @@ mod tests {
 
     const DT: f32 = 1.0 / 60.0;
 
-    fn start(list: &str) -> (Realmwalker, Scene, Assets) {
+    fn start(list: &str) -> (HelloWorld, Scene, Assets) {
         let args = app::parse(list.split_whitespace().map(str::to_string), "").unwrap();
         let assets = susuki::assets::load_packs(&PACKS.map(Path::new), None).unwrap();
         let (play, scene) = play(&args, &assets).unwrap();
         (play, scene, assets)
     }
 
-    fn frame(p: &mut Realmwalker, scene: &mut Scene, assets: &Assets, keys: &Keys, input: UiInput) -> Ask {
+    fn frame(p: &mut HelloWorld, scene: &mut Scene, assets: &Assets, keys: &Keys, input: UiInput) -> Ask {
         if !p.paused() {
             p.update(scene, assets, keys, 0.0, DT);
         }

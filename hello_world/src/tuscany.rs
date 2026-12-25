@@ -19,7 +19,7 @@ pub const PIAZZA: [f32; 2] = [720.0, 720.0];
 /// Where Ren begins his walk: on the sunlit cypress gravel avenue looking north toward the fountain and villa.
 pub const START: [f32; 2] = [720.0, 990.0];
 
-/// Ground tile indices on `realmwalker/assets/tiles/ground.png` (16x16 px).
+/// Ground tile indices on `hello_world/assets/tiles/ground.png` (16x16 px).
 const TILE_COBBLE: u16 = 1;
 const TILE_COBBLE_WORN: u16 = 2;
 const TILE_COBBLE_EDGE: u16 = 3;
@@ -132,7 +132,7 @@ fn fill_rect(map: &mut TileMap, x0: u32, y0: u32, x1: u32, y1: u32, tile: Tile) 
 }
 
 fn build_tiles(rng: &mut Rng) -> Result<TileMap, String> {
-    let sheet = TileSheet::load(Path::new("realmwalker/assets/tiles/ground.png"), 16)?;
+    let sheet = TileSheet::load(Path::new("hello_world/assets/tiles/ground.png"), 16)?;
     let mut map = TileMap::covering(sheet, WORLD_SIZE);
     let cells = (WORLD / 16.0) as u32; // 90 x 90
 
@@ -221,7 +221,7 @@ pub struct BuiltWorld {
 }
 
 pub fn build(assets: &Assets, seed: u64) -> Result<BuiltWorld, String> {
-    let find = |id: &str| assets.def(id).ok_or_else(|| format!("missing object '{id}' in realmwalker/assets (re-run export.js)"));
+    let find = |id: &str| assets.def(id).ok_or_else(|| format!("missing object '{id}' in hello_world/assets (re-run export.js)"));
     let villa = find("villa")?;
     let arch = find("arch-wall")?;
     let cypress = find("cypress")?;

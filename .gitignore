@@ -7,4 +7,4 @@ assets/source/
 # Rust / Susuki build outputs (susuki itself is pinned via git submodule).
 /target/
 /out/
-/realmwalker/web/pkg/
+/hello_world/web/pkg/

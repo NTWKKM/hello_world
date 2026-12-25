@@ -1,12 +1,12 @@
 [package]
-name = "realmwalker"
+name = "hello_world"
 version = "0.1.0"
 edition = "2021"
-description = "Realmwalker ported onto the Susuki WebGPU sprite-stack engine"
+description = "Hello World: 16-bit Tuscany exploration on the Susuki WebGPU sprite-stack engine"
 
 [[bin]]
-name = "realmwalker"
-path = "realmwalker/src/main.rs"
+name = "hello_world"
+path = "hello_world/src/main.rs"
 
 [dependencies]
 susuki = { path = "susuki" }

@@ -21,7 +21,7 @@ pub struct Hud {
 
 fn menu(screen: Screen) -> Menu {
     match screen {
-        Screen::Title => Menu::list("REALMWALKER", &["Explore Tuscany", "Quit"]),
+        Screen::Title => Menu::list("HELLO WORLD", &["Explore Tuscany", "Quit"]),
         Screen::Playing => Menu::list("", &[]),
         Screen::Paused => Menu::list("PAUSED", &["Resume", "Restart", "Quit"]),
     }

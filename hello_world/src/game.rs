@@ -6,7 +6,7 @@ use susuki::app::Keys;
 use susuki::assets::Assets;
 use susuki::collide::World;
 use susuki::effects::Burst;
-use susuki::scene::{facing, screen_to_world, Light, Motion, Object, Pusher, Scene};
+use susuki::scene::{facing, screen_to_world, Light, Pusher, Scene, Sprite};
 
 const WALK_SPEED: f32 = 82.0;
 const RUN_SPEED: f32 = 124.0;
@@ -90,8 +90,9 @@ pub struct Game {
     pub day_switches: usize,
     pub lamp_toggles: usize,
     hold_day: Option<f32>,
-    body: usize,
-    looks: [usize; 2],
+    ren_sprite: usize,
+    ren_sheet: usize,
+    ren_anims: [usize; 2], // [idle, walk]
     lamp_defs: [usize; 2],
     spark: Option<usize>,
     npc_objs: Vec<usize>,
@@ -103,24 +104,16 @@ impl Game {
     pub fn new(assets: &Assets, start_mode: TimeMode, hold_day: Option<f32>) -> Result<(Game, Scene), String> {
         let built = tuscany::build(assets, 27)?;
         let mut scene = built.scene;
-        let find = |id: &str| assets.def(id).ok_or_else(|| format!("missing object '{id}' in realmwalker/assets"));
-        let looks = [find("ren-idle")?, find("ren-run")?];
+        let find = |id: &str| assets.def(id).ok_or_else(|| format!("missing object '{id}' in hello_world/assets"));
+        let ren_sheet = assets.sprites.sheet("ren").ok_or("missing flat sprite sheet 'ren' in hello_world/assets/sprites")?;
+        let ren_idle = assets.sprites.sheets[ren_sheet].anim("idle").ok_or("missing 'idle' anim on ren sprite")?;
+        let ren_walk = assets.sprites.sheets[ren_sheet].anim("walk").ok_or("missing 'walk' anim on ren sprite")?;
         let lamp_defs = [find("tuscany-lamp")?, find("tuscany-lamp-lit")?];
         let pos = built.world.push_out(START, RADIUS, BODY);
-        let body = scene.objects.len();
-        scene.objects.push(Object {
-            def: looks[0],
-            paint: 0,
-            pos,
-            turn: 0.0,
-            alt: 0.0,
-            phase: 0.0,
-            motion: Motion::Free,
-            sway: None,
-            flash: 0.0,
-            solid: None,
-            scale: 1.0,
-            ..Object::default()
+        let ren_sprite = scene.sprites.len();
+        scene.sprites.push(Sprite {
+            scale: 0.68,
+            ..Sprite::new(ren_sheet, ren_idle, pos, facing([0.0, -1.0]))
         });
 
         let auto_lit = start_mode.auto_lamps();
@@ -145,8 +138,9 @@ impl Game {
             day_switches: 0,
             lamp_toggles: 0,
             hold_day,
-            body,
-            looks,
+            ren_sprite,
+            ren_sheet,
+            ren_anims: [ren_idle, ren_walk],
             lamp_defs,
             spark,
             npc_objs: built.npcs,
@@ -288,10 +282,15 @@ impl Game {
         scene.day_secs = 0.0;
         let dark = scene.sky().map_or(0.3, |s| s.dark).max(0.18);
 
-        let body = &mut scene.objects[self.body];
-        body.def = self.looks[self.walking as usize];
-        body.pos = self.pos;
-        body.turn = facing(self.facing);
+        let _ = self.ren_sheet;
+        let sp = &mut scene.sprites[self.ren_sprite];
+        let next_anim = self.ren_anims[self.walking as usize];
+        if sp.anim != next_anim {
+            sp.anim = next_anim;
+            sp.time = 0.0;
+        }
+        sp.pos = self.pos;
+        sp.turn = facing(self.facing);
 
         // NPCs subtly turn toward Ren when he stands nearby
         for (i, &obj_idx) in self.npc_objs.iter().enumerate() {
