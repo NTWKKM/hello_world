@@ -7,10 +7,12 @@ Structural diary covering module seams, responsibilities, data flow, and build/d
 ```mermaid
 flowchart LR
   subgraph Assets["Asset Pipeline (Node, zero deps)"]
-    BitStudio["bit.studio/ (chibi.png, game_side_scrolling.mp4)"] --> FlatSprites["hello_world/assets/sprites/ (ren.png, ren-side.png, sprites.json)"]
+    BitStudio["bit.studio/ (chibi.png, game_side_scrolling.mp4)"] --> FlatSprites["hello_world/assets/sprites/ (52 sheets, sprites.json)"]
+    NanoBanana["hello_world/art/nanobanana/ (11 overrides + manifest.json)"] --> MakeAssets["hello_world/tools/make_assets.py"]
+    MakeAssets --> FlatSprites
     TuscArt["hello_world/art/tuscany.html"] --> Export["susuki/tools/export.js"]
     Export --> PackDir["hello_world/assets/ (objects.json, sheets/, ref/)"]
-    TileGen["hello_world/make-tiles.js & make-valley-tiles.js"] --> GroundPng["hello_world/assets/tiles/ (ground.png, valley.png)"]
+    TileGen["hello_world/make-*-tiles.js"] --> GroundPng["hello_world/assets/tiles/ (ground, valley, coast, cellar)"]
   end
 
   subgraph Engine["Susuki Submodule (WebGPU / wgpu)"]
@@ -19,11 +21,15 @@ flowchart LR
   end
 
   subgraph Game["Hello World Binary Crate (hello_world/src/)"]
-    Main["main.rs (Play trait + entry points)"] --> GameMod["game.rs (free-roam state, TimeMode & ren sprite)"]
-    Main --> HudMod["hud.rs (16-bit UI & cards)"]
-    Main --> PilotMod["pilot.rs (--bench explorer)"]
+    Main["main.rs (Play trait + frame hook)"] --> GameMod["game.rs (4-zone state, parallax FX, platforming)"]
+    Main --> HudMod["hud.rs (16-bit UI, exit arrows & cards)"]
+    Main --> PilotMod["pilot.rs (--bench 4-zone explorer)"]
     Main --> SoundMod["sounds.rs (procedural audio)"]
-    GameMod --> TuscanyMod["tuscany.rs (world builder & TileMap)"]
+    GameMod --> WorldMod["world.rs (Zone, Platform, Exit, SignSpec)"]
+    GameMod --> TuscanyMod["tuscany.rs (2.5D Tuscany Village)"]
+    GameMod --> ValleyMod["valley.rs (2D Via della Valle)"]
+    GameMod --> CoastMod["coast.rs (2.5D Belvedere Coast)"]
+    GameMod --> CellarMod["cellar.rs (2D Old Aqueduct & Cellar)"]
   end
 
   SharedPack --> SusukiCore
@@ -37,12 +43,16 @@ flowchart LR
 
 | Path | Responsibility | Boundary Notes |
 | --- | --- | --- |
-| `hello_world/src/main.rs` | Wires `susuki::app::main_with` (native) and `app::web_with` (WASM); implements `Play` trait (`fixed_camera() == true` to keep `Q`/`E` for game actions) | Holds unit tests (`pause_and_resume`, `cycle_time_mode_with_q`); loads packs in order `["susuki/assets", "hello_world/assets"]` |
-| `hello_world/src/tuscany.rs` | Deterministic world builder (`1440×1440` px): `TileMap` ground, piazza, Villa del Sole, NW farmhouse, cypress avenue, olive grove, Chianti vineyard, well, lamps, NPCs, colliders | Reads `hello_world/assets/tiles/ground.png` via `TileSheet::load` (works on disk and in WASM pack via `susuki::files`) |
-| `hello_world/src/game.rs` | Pure exploration rules: walking/jogging, collision sliding, `TimeMode` cycling (`Q`), viewpoint discovery, NPC dialogue cards, lamp toggling, lighting updates, `ren` flat sprite animation | No timer or fail state; updates `Scene::sprites` (Ren), `Scene::objects`, `lights`, `pushers`, `day` |
-| `hello_world/src/hud.rs` | Minimal 16-bit overlay: time badge, viewpoint counter, floating `[E]` prompt, wrapped 2-line postcard/dialogue card, Title & Pause menus | Draws solely via `susuki::ui::Ui`; no game-rule mutation beyond screen transitions and returning `Ask` |
-| `hello_world/src/pilot.rs` | Automated `--bench` explorer walking from Cypress Avenue to Piazza della Fonte, Marco, lamp, and Villa del Sole | Emits `PASS`/`FAIL` invariants without opening a window |
-| `hello_world/src/sounds.rs` | Procedural audio clips (stone footsteps, viewpoint chime, lamp click) using `susuki::sound` | Triggered by state deltas (`walking`, `visited_count`, `lamp_toggles`) |
+| `hello_world/src/main.rs` | Wires `susuki::app::main_with` / `app::web_with` and `Play` (`fixed_camera() == true`, `Play::frame` parallax & FX) | Unit tests for pause, `Q` time cycling, 4-zone `C` cycle, one-way platform landing, and `--day` sync |
+| `hello_world/src/world.rs` | Shared domain primitives: `Zone`, `Platform`, `Exit`, `SignSpec` | Keeps zone metadata and exit math free of circular dependencies |
+| `hello_world/src/tuscany.rs` | 2.5D Tuscany Village (`1440×1440`, `30°`): piazza, villa, vineyard with blended gravel edge, flat NPCs & café/flower props | Exits east to `Valley` and NE cellar arch to `Cellar` |
+| `hello_world/src/valley.rs` | 2D Via della Valle (`2880×5120`, `10°`): 100% upright flat sprites, Nano Banana panoramic sky/hills parallax, 4 one-way platforms | Eliminates 10° voxel slicing gaps; exits west to `Tuscany` and east to `Coast` |
+| `hello_world/src/coast.rs` | 2.5D Belvedere Coast (`1440×1200`, `30°`): harbor quay, piers, boats, lighthouse, café terrace, gulls & ripples | Exits west to `Valley` and north sea-gate arch to `Cellar` |
+| `hello_world/src/cellar.rs` | 2D Old Aqueduct & Wine Cellar (`2400×5120`, `10°`): brick vault parallax, aqueduct arch, barrels, catwalks, cistern water, sconces | Exits west to `Tuscany` and east sea-gate to `Coast` |
+| `hello_world/src/game.rs` | Four-zone state (`alt_scenes: [Option<Scene>; 4]`), fade transitions, cozy one-way platforming, `render_frame` parallax/halos/fireflies/leaves/gulls/ripples | No timer/fail state; derives `TimeMode` from `--day` when supplied |
+| `hello_world/src/hud.rs` | Minimal 16-bit overlay: time/zone badges, ASCII `zone/total VIEWS` counter, floating `[E]` prompts, exit arrows, postcard/dialogue/signpost cards | Uses ASCII-only separator (`|`) matching Susuki bitmap font coverage |
+| `hello_world/src/pilot.rs` | Automated `--bench` explorer walking `Tuscany -> Valley -> Coast -> Cellar` | Verifies 20 views, 9 NPCs, 26 lamps/sconces, collision depth `0.0000`, and 2D jump |
+| `hello_world/src/sounds.rs` | Procedural audio clips (footsteps, chime, lamp click, jump, zone shift) | Triggered by state deltas |
 
 ## Build & Deployment Seams
 

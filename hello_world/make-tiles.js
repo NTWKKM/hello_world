@@ -11,7 +11,7 @@ const OUT = path.join(here, "assets", "tiles", "ground.png");
 
 const T = 16;
 const COLS = 4;
-const ROWS = 4;
+const ROWS = 5;
 const W = T * COLS;
 const H = T * ROWS;
 const px = Buffer.alloc(W * H * 4);
@@ -212,6 +212,40 @@ tile(15, (x, y) => {
   if (x < 2 || y < 2 || x > 13 || y > 13) return cobble(x, y, 0);
   if (x === 2 || y === 2 || x === 13 || y === 13) return [84, 76, 68];
   return x % 3 === 1 ? [36, 32, 30] : [118, 108, 98];
+});
+// Tile 17: soft dusty gravel-to-furrow transition (east seam in vineyard, gravel on left, soil on right)
+tile(17, (x, y) => {
+  const edge = 7 + Math.round((hash(0, y) - 0.5) * 4) + (y % 4 === 1 ? 1 : -1);
+  if (x < edge - 1) return gravel(x, y, 6);
+  if (x <= edge + 1) {
+    return hash(x + 9, y + 3) > 0.45 ? add(gravel(x, y, 7), -18) : add(furrow(x, y, 5), 14);
+  }
+  return furrow(x, y, 2);
+});
+// Tile 18: gravel-to-furrow top/bottom edge (gravel on bottom, soil on top)
+tile(18, (x, y) => {
+  const edge = 7 + Math.round((hash(x, 0) - 0.5) * 4);
+  if (y < edge - 1) return furrow(x, y, 2);
+  if (y <= edge + 1) {
+    return hash(x + 5, y + 11) > 0.48 ? add(gravel(x, y, 8), -16) : add(furrow(x, y, 6), 12);
+  }
+  return gravel(x, y, 1);
+});
+// Tile 19: sunlit meadow with Tuscan lavender & rosemary flecks
+tile(19, (x, y) => {
+  const h = hash(x + 71, y + 19);
+  if (h > 0.968) return [156, 126, 198]; // lavender blossom
+  if (h > 0.946) return [124, 96, 166];
+  if (h > 0.935) return [242, 224, 134];
+  return meadowGrass(x, y, 5);
+});
+// Tile 20: cool limestone cellar stairway threshold
+tile(20, (x, y) => {
+  if (y < 3) return [42, 34, 30];
+  if (y === 3) return [92, 74, 62];
+  if (y % 4 === 0) return [108, 92, 76];
+  const shade = -36 + Math.min(36, y * 3);
+  return add(cobble(x, y, 9), shade);
 });
 
 // Pure Node PNG writer

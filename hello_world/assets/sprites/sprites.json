@@ -73,6 +73,972 @@
           "loop": false
         }
       }
+    },
+    {
+      "id": "valley-sky",
+      "file": "sprites/valley-sky.png",
+      "frameW": 960,
+      "frameH": 240,
+      "pivot": [
+        480.0,
+        0
+      ],
+      "height": 180,
+      "additive": false,
+      "glow": false,
+      "shadow": 0.0,
+      "anims": {
+        "idle": {
+          "row": 0,
+          "dirs": 1,
+          "frames": 1,
+          "fps": 1.0,
+          "loop": true
+        }
+      }
+    },
+    {
+      "id": "cellar-bg",
+      "file": "sprites/cellar-bg.png",
+      "frameW": 960,
+      "frameH": 240,
+      "pivot": [
+        480.0,
+        0
+      ],
+      "height": 180,
+      "additive": false,
+      "glow": false,
+      "shadow": 0.0,
+      "anims": {
+        "idle": {
+          "row": 0,
+          "dirs": 1,
+          "frames": 1,
+          "fps": 1.0,
+          "loop": true
+        }
+      }
+    },
+    {
+      "id": "valley-far",
+      "file": "sprites/valley-far.png",
+      "frameW": 480,
+      "frameH": 120,
+      "pivot": [
+        240.0,
+        0
+      ],
+      "height": 180,
+      "additive": false,
+      "glow": false,
+      "shadow": 0.0,
+      "anims": {
+        "idle": {
+          "row": 0,
+          "dirs": 1,
+          "frames": 1,
+          "fps": 1.0,
+          "loop": true
+        }
+      }
+    },
+    {
+      "id": "valley-mid",
+      "file": "sprites/valley-mid.png",
+      "frameW": 480,
+      "frameH": 140,
+      "pivot": [
+        240.0,
+        0
+      ],
+      "height": 180,
+      "additive": false,
+      "glow": false,
+      "shadow": 0.0,
+      "anims": {
+        "idle": {
+          "row": 0,
+          "dirs": 1,
+          "frames": 1,
+          "fps": 1.0,
+          "loop": true
+        }
+      }
+    },
+    {
+      "id": "prop-lamp-off",
+      "file": "sprites/prop-lamp-off.png",
+      "frameW": 24,
+      "frameH": 60,
+      "pivot": [
+        12,
+        58
+      ],
+      "height": 56,
+      "additive": false,
+      "glow": false,
+      "shadow": 4.0,
+      "anims": {
+        "idle": {
+          "row": 0,
+          "dirs": 1,
+          "frames": 1,
+          "fps": 1.0,
+          "loop": true
+        }
+      }
+    },
+    {
+      "id": "prop-lamp-lit",
+      "file": "sprites/prop-lamp-lit.png",
+      "frameW": 24,
+      "frameH": 60,
+      "pivot": [
+        12,
+        58
+      ],
+      "height": 56,
+      "additive": false,
+      "glow": false,
+      "shadow": 4.0,
+      "anims": {
+        "idle": {
+          "row": 0,
+          "dirs": 1,
+          "frames": 1,
+          "fps": 1.0,
+          "loop": true
+        }
+      }
+    },
+    {
+      "id": "prop-sconce-off",
+      "file": "sprites/prop-sconce-off.png",
+      "frameW": 20,
+      "frameH": 32,
+      "pivot": [
+        10,
+        28
+      ],
+      "height": 30,
+      "additive": false,
+      "glow": false,
+      "shadow": 0.0,
+      "anims": {
+        "idle": {
+          "row": 0,
+          "dirs": 1,
+          "frames": 1,
+          "fps": 1.0,
+          "loop": true
+        }
+      }
+    },
+    {
+      "id": "prop-sconce-lit",
+      "file": "sprites/prop-sconce-lit.png",
+      "frameW": 20,
+      "frameH": 32,
+      "pivot": [
+        10,
+        28
+      ],
+      "height": 30,
+      "additive": false,
+      "glow": false,
+      "shadow": 0.0,
+      "anims": {
+        "idle": {
+          "row": 0,
+          "dirs": 1,
+          "frames": 1,
+          "fps": 1.0,
+          "loop": true
+        }
+      }
+    },
+    {
+      "id": "prop-cypress",
+      "file": "sprites/prop-cypress.png",
+      "frameW": 32,
+      "frameH": 88,
+      "pivot": [
+        16,
+        86
+      ],
+      "height": 82,
+      "additive": false,
+      "glow": false,
+      "shadow": 8.0,
+      "anims": {
+        "idle": {
+          "row": 0,
+          "dirs": 1,
+          "frames": 1,
+          "fps": 1.0,
+          "loop": true
+        }
+      }
+    },
+    {
+      "id": "prop-olive",
+      "file": "sprites/prop-olive.png",
+      "frameW": 56,
+      "frameH": 64,
+      "pivot": [
+        28,
+        62
+      ],
+      "height": 58,
+      "additive": false,
+      "glow": false,
+      "shadow": 12.0,
+      "anims": {
+        "idle": {
+          "row": 0,
+          "dirs": 1,
+          "frames": 1,
+          "fps": 1.0,
+          "loop": true
+        }
+      }
+    },
+    {
+      "id": "prop-arch",
+      "file": "sprites/prop-arch.png",
+      "frameW": 72,
+      "frameH": 76,
+      "pivot": [
+        36,
+        74
+      ],
+      "height": 72,
+      "additive": false,
+      "glow": false,
+      "shadow": 0.0,
+      "anims": {
+        "idle": {
+          "row": 0,
+          "dirs": 1,
+          "frames": 1,
+          "fps": 1.0,
+          "loop": true
+        }
+      }
+    },
+    {
+      "id": "prop-sea-arch",
+      "file": "sprites/prop-sea-arch.png",
+      "frameW": 76,
+      "frameH": 80,
+      "pivot": [
+        38,
+        78
+      ],
+      "height": 76,
+      "additive": false,
+      "glow": false,
+      "shadow": 0.0,
+      "anims": {
+        "idle": {
+          "row": 0,
+          "dirs": 1,
+          "frames": 1,
+          "fps": 1.0,
+          "loop": true
+        }
+      }
+    },
+    {
+      "id": "prop-villa-side",
+      "file": "sprites/prop-villa-side.png",
+      "frameW": 140,
+      "frameH": 112,
+      "pivot": [
+        70,
+        110
+      ],
+      "height": 106,
+      "additive": false,
+      "glow": false,
+      "shadow": 0.0,
+      "anims": {
+        "idle": {
+          "row": 0,
+          "dirs": 1,
+          "frames": 1,
+          "fps": 1.0,
+          "loop": true
+        }
+      }
+    },
+    {
+      "id": "prop-bench",
+      "file": "sprites/prop-bench.png",
+      "frameW": 42,
+      "frameH": 24,
+      "pivot": [
+        21,
+        22
+      ],
+      "height": 22,
+      "additive": false,
+      "glow": false,
+      "shadow": 6.0,
+      "anims": {
+        "idle": {
+          "row": 0,
+          "dirs": 1,
+          "frames": 1,
+          "fps": 1.0,
+          "loop": true
+        }
+      }
+    },
+    {
+      "id": "prop-pot",
+      "file": "sprites/prop-pot.png",
+      "frameW": 20,
+      "frameH": 24,
+      "pivot": [
+        10,
+        22
+      ],
+      "height": 20,
+      "additive": false,
+      "glow": false,
+      "shadow": 4.0,
+      "anims": {
+        "idle": {
+          "row": 0,
+          "dirs": 1,
+          "frames": 1,
+          "fps": 1.0,
+          "loop": true
+        }
+      }
+    },
+    {
+      "id": "prop-well",
+      "file": "sprites/prop-well.png",
+      "frameW": 44,
+      "frameH": 54,
+      "pivot": [
+        22,
+        52
+      ],
+      "height": 48,
+      "additive": false,
+      "glow": false,
+      "shadow": 8.0,
+      "anims": {
+        "idle": {
+          "row": 0,
+          "dirs": 1,
+          "frames": 1,
+          "fps": 1.0,
+          "loop": true
+        }
+      }
+    },
+    {
+      "id": "prop-vine",
+      "file": "sprites/prop-vine.png",
+      "frameW": 60,
+      "frameH": 44,
+      "pivot": [
+        30,
+        42
+      ],
+      "height": 38,
+      "additive": false,
+      "glow": false,
+      "shadow": 6.0,
+      "anims": {
+        "idle": {
+          "row": 0,
+          "dirs": 1,
+          "frames": 1,
+          "fps": 1.0,
+          "loop": true
+        }
+      }
+    },
+    {
+      "id": "prop-barrel-stack",
+      "file": "sprites/prop-barrel-stack.png",
+      "frameW": 44,
+      "frameH": 36,
+      "pivot": [
+        22,
+        34
+      ],
+      "height": 32,
+      "additive": false,
+      "glow": false,
+      "shadow": 8.0,
+      "anims": {
+        "idle": {
+          "row": 0,
+          "dirs": 1,
+          "frames": 1,
+          "fps": 1.0,
+          "loop": true
+        }
+      }
+    },
+    {
+      "id": "prop-ledge-stone",
+      "file": "sprites/prop-ledge-stone.png",
+      "frameW": 88,
+      "frameH": 20,
+      "pivot": [
+        44,
+        18
+      ],
+      "height": 18,
+      "additive": false,
+      "glow": false,
+      "shadow": 0.0,
+      "anims": {
+        "idle": {
+          "row": 0,
+          "dirs": 1,
+          "frames": 1,
+          "fps": 1.0,
+          "loop": true
+        }
+      }
+    },
+    {
+      "id": "prop-catwalk",
+      "file": "sprites/prop-catwalk.png",
+      "frameW": 96,
+      "frameH": 18,
+      "pivot": [
+        48,
+        16
+      ],
+      "height": 16,
+      "additive": false,
+      "glow": false,
+      "shadow": 0.0,
+      "anims": {
+        "idle": {
+          "row": 0,
+          "dirs": 1,
+          "frames": 1,
+          "fps": 1.0,
+          "loop": true
+        }
+      }
+    },
+    {
+      "id": "prop-aqueduct-arch",
+      "file": "sprites/prop-aqueduct-arch.png",
+      "frameW": 112,
+      "frameH": 108,
+      "pivot": [
+        56,
+        106
+      ],
+      "height": 100,
+      "additive": false,
+      "glow": false,
+      "shadow": 0.0,
+      "anims": {
+        "idle": {
+          "row": 0,
+          "dirs": 1,
+          "frames": 1,
+          "fps": 1.0,
+          "loop": true
+        }
+      }
+    },
+    {
+      "id": "prop-signpost",
+      "file": "sprites/prop-signpost.png",
+      "frameW": 32,
+      "frameH": 42,
+      "pivot": [
+        16,
+        40
+      ],
+      "height": 38,
+      "additive": false,
+      "glow": false,
+      "shadow": 4.0,
+      "anims": {
+        "idle": {
+          "row": 0,
+          "dirs": 1,
+          "frames": 1,
+          "fps": 1.0,
+          "loop": true
+        }
+      }
+    },
+    {
+      "id": "prop-cafe-table",
+      "file": "sprites/prop-cafe-table.png",
+      "frameW": 52,
+      "frameH": 56,
+      "pivot": [
+        26,
+        53
+      ],
+      "height": 52,
+      "additive": false,
+      "glow": false,
+      "shadow": 13.0,
+      "anims": {
+        "idle": {
+          "row": 0,
+          "dirs": 1,
+          "frames": 1,
+          "fps": 1.0,
+          "loop": true
+        }
+      }
+    },
+    {
+      "id": "prop-flower-cart",
+      "file": "sprites/prop-flower-cart.png",
+      "frameW": 60,
+      "frameH": 48,
+      "pivot": [
+        30,
+        45
+      ],
+      "height": 44,
+      "additive": false,
+      "glow": false,
+      "shadow": 13.0,
+      "anims": {
+        "idle": {
+          "row": 0,
+          "dirs": 1,
+          "frames": 1,
+          "fps": 1.0,
+          "loop": true
+        }
+      }
+    },
+    {
+      "id": "prop-lighthouse",
+      "file": "sprites/prop-lighthouse.png",
+      "frameW": 60,
+      "frameH": 108,
+      "pivot": [
+        30,
+        105
+      ],
+      "height": 104,
+      "additive": false,
+      "glow": false,
+      "shadow": 15.0,
+      "anims": {
+        "idle": {
+          "row": 0,
+          "dirs": 1,
+          "frames": 1,
+          "fps": 1.0,
+          "loop": true
+        }
+      }
+    },
+    {
+      "id": "prop-crates",
+      "file": "sprites/prop-crates.png",
+      "frameW": 34,
+      "frameH": 26,
+      "pivot": [
+        17,
+        24
+      ],
+      "height": 24,
+      "additive": false,
+      "glow": false,
+      "shadow": 8.0,
+      "anims": {
+        "idle": {
+          "row": 0,
+          "dirs": 1,
+          "frames": 1,
+          "fps": 1.0,
+          "loop": true
+        }
+      }
+    },
+    {
+      "id": "prop-wildflowers",
+      "file": "sprites/prop-wildflowers.png",
+      "frameW": 24,
+      "frameH": 18,
+      "pivot": [
+        12,
+        16
+      ],
+      "height": 14,
+      "additive": false,
+      "glow": false,
+      "shadow": 0.0,
+      "anims": {
+        "idle": {
+          "row": 0,
+          "dirs": 1,
+          "frames": 2,
+          "fps": 2.2,
+          "loop": true
+        }
+      }
+    },
+    {
+      "id": "prop-boat",
+      "file": "sprites/prop-boat.png",
+      "frameW": 64,
+      "frameH": 38,
+      "pivot": [
+        32,
+        34
+      ],
+      "height": 28,
+      "additive": false,
+      "glow": false,
+      "shadow": 10.0,
+      "anims": {
+        "idle": {
+          "row": 0,
+          "dirs": 1,
+          "frames": 2,
+          "fps": 1.6,
+          "loop": true
+        }
+      }
+    },
+    {
+      "id": "npc-marco",
+      "file": "sprites/npc-marco.png",
+      "frameW": 32,
+      "frameH": 48,
+      "pivot": [
+        16,
+        45
+      ],
+      "height": 44,
+      "additive": false,
+      "glow": false,
+      "shadow": 8.0,
+      "anims": {
+        "idle": {
+          "row": 0,
+          "dirs": 1,
+          "frames": 2,
+          "fps": 2.4,
+          "loop": true
+        }
+      }
+    },
+    {
+      "id": "npc-lucia",
+      "file": "sprites/npc-lucia.png",
+      "frameW": 32,
+      "frameH": 48,
+      "pivot": [
+        16,
+        45
+      ],
+      "height": 44,
+      "additive": false,
+      "glow": false,
+      "shadow": 8.0,
+      "anims": {
+        "idle": {
+          "row": 0,
+          "dirs": 1,
+          "frames": 2,
+          "fps": 2.4,
+          "loop": true
+        }
+      }
+    },
+    {
+      "id": "npc-matteo",
+      "file": "sprites/npc-matteo.png",
+      "frameW": 32,
+      "frameH": 48,
+      "pivot": [
+        16,
+        45
+      ],
+      "height": 44,
+      "additive": false,
+      "glow": false,
+      "shadow": 8.0,
+      "anims": {
+        "idle": {
+          "row": 0,
+          "dirs": 1,
+          "frames": 2,
+          "fps": 2.4,
+          "loop": true
+        }
+      }
+    },
+    {
+      "id": "npc-sofia",
+      "file": "sprites/npc-sofia.png",
+      "frameW": 32,
+      "frameH": 48,
+      "pivot": [
+        16,
+        45
+      ],
+      "height": 44,
+      "additive": false,
+      "glow": false,
+      "shadow": 8.0,
+      "anims": {
+        "idle": {
+          "row": 0,
+          "dirs": 1,
+          "frames": 2,
+          "fps": 2.4,
+          "loop": true
+        }
+      }
+    },
+    {
+      "id": "npc-lorenzo",
+      "file": "sprites/npc-lorenzo.png",
+      "frameW": 32,
+      "frameH": 48,
+      "pivot": [
+        16,
+        45
+      ],
+      "height": 44,
+      "additive": false,
+      "glow": false,
+      "shadow": 8.0,
+      "anims": {
+        "idle": {
+          "row": 0,
+          "dirs": 1,
+          "frames": 2,
+          "fps": 2.4,
+          "loop": true
+        }
+      }
+    },
+    {
+      "id": "npc-chiara",
+      "file": "sprites/npc-chiara.png",
+      "frameW": 32,
+      "frameH": 48,
+      "pivot": [
+        16,
+        45
+      ],
+      "height": 44,
+      "additive": false,
+      "glow": false,
+      "shadow": 8.0,
+      "anims": {
+        "idle": {
+          "row": 0,
+          "dirs": 1,
+          "frames": 2,
+          "fps": 2.4,
+          "loop": true
+        }
+      }
+    },
+    {
+      "id": "npc-bruno",
+      "file": "sprites/npc-bruno.png",
+      "frameW": 32,
+      "frameH": 48,
+      "pivot": [
+        16,
+        45
+      ],
+      "height": 44,
+      "additive": false,
+      "glow": false,
+      "shadow": 8.0,
+      "anims": {
+        "idle": {
+          "row": 0,
+          "dirs": 1,
+          "frames": 2,
+          "fps": 2.4,
+          "loop": true
+        }
+      }
+    },
+    {
+      "id": "npc-elena",
+      "file": "sprites/npc-elena.png",
+      "frameW": 32,
+      "frameH": 48,
+      "pivot": [
+        16,
+        45
+      ],
+      "height": 44,
+      "additive": false,
+      "glow": false,
+      "shadow": 8.0,
+      "anims": {
+        "idle": {
+          "row": 0,
+          "dirs": 1,
+          "frames": 2,
+          "fps": 2.4,
+          "loop": true
+        }
+      }
+    },
+    {
+      "id": "npc-gino",
+      "file": "sprites/npc-gino.png",
+      "frameW": 32,
+      "frameH": 48,
+      "pivot": [
+        16,
+        45
+      ],
+      "height": 44,
+      "additive": false,
+      "glow": false,
+      "shadow": 8.0,
+      "anims": {
+        "idle": {
+          "row": 0,
+          "dirs": 1,
+          "frames": 2,
+          "fps": 2.4,
+          "loop": true
+        }
+      }
+    },
+    {
+      "id": "fx-halo",
+      "file": "sprites/fx-halo.png",
+      "frameW": 64,
+      "frameH": 64,
+      "pivot": [
+        32,
+        32
+      ],
+      "height": 1,
+      "additive": true,
+      "glow": true,
+      "shadow": 0.0,
+      "anims": {
+        "idle": {
+          "row": 0,
+          "dirs": 1,
+          "frames": 1,
+          "fps": 1.0,
+          "loop": true
+        }
+      }
+    },
+    {
+      "id": "fx-firefly",
+      "file": "sprites/fx-firefly.png",
+      "frameW": 8,
+      "frameH": 8,
+      "pivot": [
+        4,
+        4
+      ],
+      "height": 1,
+      "additive": true,
+      "glow": true,
+      "shadow": 0.0,
+      "anims": {
+        "idle": {
+          "row": 0,
+          "dirs": 1,
+          "frames": 1,
+          "fps": 1.0,
+          "loop": true
+        }
+      }
+    },
+    {
+      "id": "fx-leaf",
+      "file": "sprites/fx-leaf.png",
+      "frameW": 10,
+      "frameH": 10,
+      "pivot": [
+        5,
+        5
+      ],
+      "height": 1,
+      "additive": false,
+      "glow": false,
+      "shadow": 0.0,
+      "anims": {
+        "idle": {
+          "row": 0,
+          "dirs": 1,
+          "frames": 2,
+          "fps": 3.0,
+          "loop": true
+        }
+      }
+    },
+    {
+      "id": "fx-gull",
+      "file": "sprites/fx-gull.png",
+      "frameW": 24,
+      "frameH": 14,
+      "pivot": [
+        12,
+        7
+      ],
+      "height": 1,
+      "additive": false,
+      "glow": false,
+      "shadow": 0.0,
+      "anims": {
+        "idle": {
+          "row": 0,
+          "dirs": 1,
+          "frames": 2,
+          "fps": 3.2,
+          "loop": true
+        }
+      }
+    },
+    {
+      "id": "fx-ripple",
+      "file": "sprites/fx-ripple.png",
+      "frameW": 20,
+      "frameH": 8,
+      "pivot": [
+        10,
+        4
+      ],
+      "height": 1,
+      "additive": true,
+      "glow": false,
+      "shadow": 0.0,
+      "anims": {
+        "idle": {
+          "row": 0,
+          "dirs": 1,
+          "frames": 1,
+          "fps": 1.0,
+          "loop": true
+        }
+      }
     }
   ]
 }

@@ -34,20 +34,22 @@ const mix = (a, b, t) => [
   clamp(a[2] + (b[2] - a[2]) * t),
 ];
 
-function put(n, x, y, c) {
+function put(n, x, y, c, a = 255) {
   const tx = ((n - 1) % COLS) * T;
   const ty = Math.floor((n - 1) / COLS) * T;
   const i = ((ty + y) * W + tx + x) * 4;
   px[i] = clamp(c[0]);
   px[i + 1] = clamp(c[1]);
   px[i + 2] = clamp(c[2]);
-  px[i + 3] = 255;
+  px[i + 3] = clamp(a);
 }
 
 function tile(n, fn) {
   for (let y = 0; y < T; y++) {
     for (let x = 0; x < T; x++) {
-      put(n, x, y, fn(x, y));
+      const c = fn(x, y);
+      if (c === null) put(n, x, y, [0, 0, 0], 0);
+      else put(n, x, y, c, c[3] === undefined ? 255 : c[3]);
     }
   }
 }
@@ -67,43 +69,36 @@ const ROAD_WARM = [204, 182, 146];
 const SOIL_TOP = [156, 112, 78];
 const SOIL_DEEP = [118, 84, 58];
 
-// 1: Upper Mediterranean sky
-tile(1, (x, y) => {
-  const bayer = ((x & 1) ^ (y & 1)) * 2 - 1;
-  return add(mix(SKY_TOP, SKY_MID, y / 32), bayer * 1.5);
-});
+// 1..4: transparent tiles (parallax backdrop renders smooth sky, clouds & mountains in Play::frame)
+tile(1, () => null);
+tile(2, () => null);
+tile(3, () => null);
+tile(4, () => null);
 
-// 2: Mid sunlit sky
-tile(2, (x, y) => {
-  const bayer = ((x & 1) ^ (y & 1)) * 2 - 1;
-  return add(mix(SKY_MID, SKY_HORIZON, y / 36), bayer * 1.5);
-});
-
-// 3: Warm golden horizon mist
-tile(3, (x, y) => {
-  const bayer = ((x & 1) ^ (y & 1)) * 2 - 1;
-  return add(SKY_HORIZON, bayer * 2);
-});
-
-// 4: Soft pixel-art cloud bank over mid sky
-tile(4, (x, y) => {
-  const cx = (x - 7.5) / 7.5;
-  const puff = Math.max(
-    1 - ((cx + 0.35) ** 2 + ((y - 9) / 5) ** 2),
-    1 - ((cx - 0.15) ** 2 + ((y - 7) / 6) ** 2),
-    1 - ((cx - 0.55) ** 2 + ((y - 10) / 4.5) ** 2),
-  );
-  if (puff > 0.18) {
-    return y > 11 ? CLOUD_SH : CLOUD_HI;
+// 5: vine-draped Tuscan garden wall
+tile(5, (x, y) => {
+  const row = Math.floor((y - 2) / 4);
+  const bx = (x + (row & 1) * 4) % 8;
+  const by = (y - 2) % 4;
+  let c = y < 2 ? add(WALL_STONE, 22) : y === 2 ? WALL_DARK : bx === 0 || by === 0 ? WALL_DARK : add(WALL_STONE, (hash(Math.floor(x / 4), row) - 0.5) * 18);
+  const vine = hash(x + 21, y + 7);
+  if ((x > 2 && x < 13 && y < 7 + ((x * 5) % 5) && vine > 0.35) || (y > 6 && x > 5 && x < 11 && vine > 0.65)) {
+    c = vine > 0.72 ? [102, 138, 72] : [68, 98, 52];
   }
-  return SKY_MID;
+  return c;
 });
 
-// 5: Distant hazy blue-slate Tuscan mountain ridge (solid fill, no horizontal banding)
-tile(5, (x, y) => add(FAR_HILL, (hash(x, y) - 0.5) * 8));
-
-// 6: Mid-distance rolling sage-olive hills (solid fill, gentle texture)
-tile(6, (x, y) => add(MID_HILL, (hash(x, y) - 0.5) * 10));
+// 6: sunlit cobble road accented with fallen olive leaves
+tile(6, (x, y) => {
+  const row = Math.floor(y / 8);
+  const bx = (x + row * 4) % 8;
+  const by = y % 8;
+  if (bx === 0 || by === 0) return [168, 148, 120];
+  const n = hash(x + 15, y + 29);
+  if (n > 0.965) return [196, 148, 72];
+  if (n > 0.95) return [124, 148, 86];
+  return add(ROAD_MAIN, (hash(Math.floor(x / 4), row) - 0.5) * 14);
+});
 
 // 7: Sunlit Tuscan terraced hillside meadow
 tile(7, (x, y) => {

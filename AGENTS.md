@@ -16,11 +16,18 @@ Always follow [`susuki/AGENTS.md`](susuki/AGENTS.md) for engine conventions and 
 | `susuki/` | Susuki engine git submodule (sparse checkout, excludes `examples/viraj/**`) |
 | `bit.studio/` | Original source main-character art (`base.png`, `game_*.mp4`) |
 | `hello_world/src/main.rs` | `app::main_with` / `app::web_with` entry point, `Play` impl, unit tests |
-| `hello_world/src/tuscany.rs` | World builder: piazza, Villa del Sole, cypress lane, olive grove, vineyard, fountain, well, lamps, NPCs, tile map |
-| `hello_world/src/game.rs` | Free-roam rules (no timer/loss state), time-of-day switching (`Q`), viewpoints, NPC dialogue, lamp toggling, `ren` flat sprite |
-| `hello_world/src/hud.rs` | Minimal 16-bit UI: time badge, viewpoint counter, floating `[E]` prompt, postcard/dialogue card, title/pause menus |
-| `hello_world/src/pilot.rs` | Automated `--bench` explorer and PASS/FAIL invariant checks |
-| `hello_world/src/sounds.rs` | Procedural footsteps, viewpoint chime, and lamp toggle sounds |
+| `hello_world/src/tuscany.rs` | 2.5D Tuscany Village (`1440×1440`, `30°`): piazza, Villa del Sole, cypress lane, olive grove, vineyard, well, lamps, flat NPCs, café/flower props, signposts, exits to Valley & Cellar |
+| `hello_world/src/valley.rs` | 2D Via della Valle (`2880×5120`, `10°`): 100% upright flat sprites, Nano Banana parallax panorama, 4 one-way platforms, 5 viewpoints, 2 NPCs, 6 lamps, exits to Tuscany & Coast |
+| `hello_world/src/coast.rs` | 2.5D Belvedere Coast / Harbor Plaza (`1440×1200`, `30°`): quay, piers, boats, lighthouse, café terrace, gulls, ripples, 5 viewpoints, 2 NPCs, 6 lamps, exits to Valley & Cellar |
+| `hello_world/src/cellar.rs` | 2D Old Aqueduct & Wine Cellar (`2400×5120`, `10°`): brick vaults parallax, Roman aqueduct arch, barrels, catwalks, cistern water, sconces, 4 viewpoints, 2 NPCs, exits to Tuscany & Coast |
+| `hello_world/src/world.rs` | Shared `Zone`, `Platform`, `Exit`, and `SignSpec` types |
+| `hello_world/src/game.rs` | Four-zone state, fade transitions, one-way platforming (`S+Space` drop), parallax & FX emission in `Play::frame`, `TimeMode` sync with `--day` |
+| `hello_world/src/hud.rs` | Minimal 16-bit UI: time/zone badges, `zone/total VIEWS`, floating `[E]` prompts, exit arrow labels, postcard/dialogue/signpost cards, title/pause menus |
+| `hello_world/src/pilot.rs` | Automated `--bench` explorer traversing all 4 zones (`Tuscany → Valley → Coast → Cellar`) and PASS/FAIL invariant checks |
+| `hello_world/src/sounds.rs` | Procedural footsteps, viewpoint chime, jump, zone transition, and lamp toggle sounds |
+| `hello_world/art/nanobanana/` | Real Nano Banana generated source images (`11` overrides) + `manifest.json` prompt/size spec |
+| `hello_world/tools/make_assets.py` | Packs Nano Banana overrides (mirror-seamless backdrops, magenta chroma-key cutouts) + procedural pixel-art fallbacks & NPCs into `hello_world/assets/sprites/` |
+| `hello_world/make-*-tiles.js` | Pure Node generators for `ground.png`, `valley.png`, `coast.png`, and `cellar.png` |
 | `hello_world/art/tuscany.html` | Voxel sprite-stack sources for Tuscany architecture, foliage, fountain, lamps, well, pots, bench, NPCs |
 | `hello_world/art/reference/` | Preserved original Ren sprites (`base.png`, `hero_dirs.*`, `side.*`, `top_down.*`, `chibi.*`, `portrait_ren_*.jpg`) |
 | `hello_world/make-tiles.js` | Pure Node generator for `hello_world/assets/tiles/ground.png` (16x16 px, 4x4 sheet) |
@@ -33,8 +40,14 @@ Always follow [`susuki/AGENTS.md`](susuki/AGENTS.md) for engine conventions and 
 Run from the repository root. **Always use `--bench` for automated runs — never open a game window without telling the user.**
 
 ```sh
-# Regenerate ground tiles (if make-tiles.js changes)
+# Regenerate ground tiles (if make-*-tiles.js changes)
 node hello_world/make-tiles.js
+node hello_world/make-valley-tiles.js
+node hello_world/make-coast-tiles.js
+node hello_world/make-cellar-tiles.js
+
+# Rebuild flat sprite sheets + Nano Banana overrides (keeps bit.studio ren/ren-side)
+uv run --with pillow python hello_world/tools/make_assets.py
 
 # Re-export Tuscany sprite-stack assets (layered over shared susuki/assets)
 node susuki/tools/export.js --out hello_world/assets --over susuki/assets \
@@ -60,8 +73,10 @@ node hello_world/build-web.js
 | Key | Action |
 | --- | --- |
 | `WASD` / Arrows | Walk (`Shift` to jog) |
-| `E` / `J` / `Space` / `F` / Click | Inspect viewpoint, talk to NPC, or toggle lamp (also closes active card) |
+| `Space` / `W` (`S+Space`) | Jump in 2D scenes (`S+Space` drops through one-way platforms) |
+| `E` / `J` / `F` / Click | Inspect viewpoint, talk to NPC, read signpost, or toggle lamp/sconce (closes active card) |
 | `Q` | Cycle time of day (`Morning` → `Golden Hour` → `Sunset` → `Night`) |
+| `C` | Quick-cycle zones (`Tuscany` → `Valley` → `Coast` → `Cellar`) |
 | `Esc` | Pause / Resume menu |
 | `M` | Toggle sound |
 

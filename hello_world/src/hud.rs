@@ -1,9 +1,7 @@
 //! Warm Tuscan 16-bit HUD: time-of-day badge, viewpoint counter, floating [E] prompts,
 //! postcard/dialogue cards, and clean title/pause menus.
 
-use crate::game::{Card, Game, Nearby, ViewMode};
-use crate::tuscany::{EAST_EDGE_TRIGGER_X, EAST_ROAD_Y, NPCS, VIEWPOINTS};
-use crate::valley::{VALLEY_EXIT_WEST_X, VALLEY_GROUND_Y, VALLEY_NPCS, VALLEY_VIEWPOINTS};
+use crate::game::{npcs_for, signs_for, vps_for, Card, Game, Nearby};
 use susuki::app::Ask;
 use susuki::ui::{self, Did, Menu, Ui, UiInput, DIM, GOLD, WHITE};
 
@@ -60,7 +58,7 @@ impl Hud {
         let did = self.menu.step(&input, ui.size);
         self.menu.draw(ui);
         if self.screen == Screen::Title {
-            ui.centred((h * 0.63).round(), 1.0, WHITE, "Tuscany, Italy - Free-Roam & 2D Promenade");
+            ui.centred((h * 0.63).round(), 1.0, WHITE, "Tuscany, Coast & Cellar - 2.5D + 2D Open World");
         }
         self.keys(ui, h - 30.0, false);
 
@@ -82,14 +80,14 @@ impl Hud {
             (&["W", "A", "S", "D"], "walk"),
             (&["E"], "interact"),
             (&["Q"], "time"),
-            (&["C"], "2D view"),
+            (&["C"], "zone"),
             (&["Esc"], "pause"),
         ];
         let side_set: [(&[&str], &str); 5] = [
             (&["A", "D"], "move"),
             (&["Space"], "jump"),
             (&["E"], "interact"),
-            (&["C"], "2.5D view"),
+            (&["C"], "zone"),
             (&["Q"], "time"),
         ];
         let set = if side { &side_set } else { &top_set };
@@ -119,26 +117,29 @@ impl Hud {
         ui.label(10.0, 10.0, 1.0, GOLD, time_text);
         ui.key(14.0 + tw, 8.0, "Q");
 
-        let mode_text = if game.view_mode == ViewMode::SideScroll { "2D VALLEY" } else { "2.5D TUSCANY" };
+        let mode_text = game.zone.label();
         let mw = ui::width(mode_text, 1.0);
         let ckw = ui::key_width("C");
         let mx = 6.0 + time_box_w + 5.0;
         ui.rect(mx, 6.0, mw + ckw + 16.0, 15.0, [28, 22, 18, 175]);
-        ui.label(mx + 4.0, 10.0, 1.0, if game.view_mode == ViewMode::SideScroll { GOLD } else { WHITE }, mode_text);
+        ui.label(mx + 4.0, 10.0, 1.0, if game.zone.is_side_scroll() { GOLD } else { WHITE }, mode_text);
         ui.key(mx + 8.0 + mw, 8.0, "C");
 
-        // Top-right: Viewpoint discovery counter across both maps
-        let vtext = format!("{}/{} VIEWS", game.visited_count(), game.total_viewpoints());
+        // Top-right: Viewpoint counter per current zone + grand total across all 4 zones (ASCII only for bitmap font)
+        let vtext = format!(
+            "{}/{} | {}/{} VIEWS",
+            game.zone_visited_count(game.zone),
+            game.zone_total_viewpoints(game.zone),
+            game.visited_count(),
+            game.total_viewpoints()
+        );
         let vw = ui::width(&vtext, 1.0);
         ui.rect(w - vw - 14.0, 6.0, vw + 8.0, 15.0, [28, 22, 18, 175]);
         ui.label(w - vw - 10.0, 10.0, 1.0, WHITE, &vtext);
 
-        // Brief centered banner when arriving in a new scene
+        // Brief centered banner when arriving in a new zone
         if game.view_toast_timer > 0.0 && game.card.is_none() && game.fade < 0.25 {
-            let banner = match game.view_mode {
-                ViewMode::SideScroll => "VIA DELLA VALLE (2D) | A/D MOVE | SHIFT RUN | SPACE JUMP",
-                ViewMode::TopDown => "TUSCANY VILLAGE (2.5D) | FREE-ROAM EXPLORATION",
-            };
+            let banner = game.zone.banner();
             let bw = ui::width(banner, 1.0) + 16.0;
             let bx = ((w - bw) * 0.5).floor();
             let alpha = ((game.view_toast_timer / 0.5).min(1.0) * 195.0) as u8;
@@ -146,13 +147,21 @@ impl Hud {
             ui.label(bx + 8.0, 30.0, 1.0, GOLD, banner);
         }
 
-        // Active postcard or NPC dialogue card
+        // Active postcard, NPC dialogue, or signpost card
         if let Some(card) = game.card {
             let (title, body) = match card {
-                Card::Npc(ViewMode::TopDown, i) => (format!("{} - {}", NPCS[i].name, NPCS[i].role), NPCS[i].line),
-                Card::Npc(ViewMode::SideScroll, i) => (format!("{} - {}", VALLEY_NPCS[i].name, VALLEY_NPCS[i].role), VALLEY_NPCS[i].line),
-                Card::Viewpoint(ViewMode::TopDown, i) => (VIEWPOINTS[i].title.to_string(), VIEWPOINTS[i].note),
-                Card::Viewpoint(ViewMode::SideScroll, i) => (VALLEY_VIEWPOINTS[i].title.to_string(), VALLEY_VIEWPOINTS[i].note),
+                Card::Npc(z, i) => {
+                    let n = &npcs_for(z)[i];
+                    (format!("{} - {}", n.name, n.role), n.line)
+                }
+                Card::Viewpoint(z, i) => {
+                    let v = &vps_for(z)[i];
+                    (v.title.to_string(), v.note)
+                }
+                Card::Sign(z, i) => {
+                    let s = &signs_for(z)[i];
+                    (s.title.to_string(), s.text)
+                }
             };
             let box_w = (w - 36.0).min(420.0);
             let box_h = 44.0;
@@ -174,15 +183,17 @@ impl Hud {
             return;
         }
 
-        // Contextual floating [E] prompt over nearby NPC, Viewpoint, or Lamp
+        // Contextual floating [E] prompt over nearby NPC, Viewpoint, Lamp, or Signpost
         if let Some(near) = game.nearby() {
             let npcs = game.active_npcs();
             let vps = game.active_viewpoints();
             let lamps = game.active_lamps();
+            let signs = game.active_signs();
             let (pos, lift, label) = match near {
-                Nearby::Npc(i) => (npcs[i].pos, 46.0, npcs[i].name),
-                Nearby::Viewpoint(i) => (vps[i].pos, 26.0, vps[i].title),
-                Nearby::Lamp(i) => (lamps[i].pos, 48.0, if lamps[i].lit { "extinguish" } else { "light lamp" }),
+                Nearby::Npc(i) => (npcs[i].pos, 48.0, npcs[i].name),
+                Nearby::Viewpoint(i) => (vps[i].pos, 26.0 + game.alt, vps[i].title),
+                Nearby::Lamp(i) => (lamps[i].pos, 52.0, if lamps[i].lit { "extinguish" } else { "light lamp" }),
+                Nearby::Sign(i) => (signs[i].pos, 42.0, signs[i].title),
             };
             let p = ui.over(pos, lift);
             let total = ui::key_width("E") + 4.0 + ui::width(label, 1.0);
@@ -191,26 +202,29 @@ impl Hud {
             ui.rect(x - 3.0, y - 2.0, total + 6.0, 15.0, [24, 18, 14, 185]);
             let cap = ui.key(x, y, "E");
             ui.label(x + cap + 4.0, y + 2.0, 1.0, WHITE, label);
-        } else if game.view_mode == ViewMode::TopDown && game.pos[0] > 1160.0 && (game.pos[1] - EAST_ROAD_Y).abs() < 90.0 {
-            let p = ui.over([EAST_EDGE_TRIGGER_X, EAST_ROAD_Y], 36.0);
-            let label = "2D Via della Valle ->";
-            let total = ui::width(label, 1.0);
-            let x = (p[0] - total * 0.5).floor().clamp(8.0, (w - total - 8.0).max(8.0));
-            let y = p[1].clamp(26.0, (h - 24.0).max(26.0));
-            ui.rect(x - 4.0, y - 2.0, total + 8.0, 15.0, [24, 18, 14, 195]);
-            ui.label(x, y + 2.0, 1.0, GOLD, label);
-        } else if game.view_mode == ViewMode::SideScroll && game.pos[0] < 320.0 {
-            let p = ui.over([VALLEY_EXIT_WEST_X + 16.0, VALLEY_GROUND_Y], 54.0);
-            let label = "<- 2.5D Tuscany";
-            let total = ui::width(label, 1.0);
-            let x = (p[0] - total * 0.5).floor().clamp(8.0, (w - total - 8.0).max(8.0));
-            let y = p[1].clamp(26.0, (h - 24.0).max(26.0));
-            ui.rect(x - 4.0, y - 2.0, total + 8.0, 15.0, [24, 18, 14, 195]);
-            ui.label(x, y + 2.0, 1.0, GOLD, label);
+        } else {
+            // Diegetic directional arrow label over nearby zone exit archways
+            for ex in game.active_exits() {
+                let d = ((ex.pos[0] - game.pos[0]).powi(2) + (ex.pos[1] - game.pos[1]).powi(2)).sqrt();
+                let show_exit = if game.zone.is_side_scroll() {
+                    (ex.pos[0] - game.pos[0]).abs() < 220.0
+                } else {
+                    d < 170.0
+                };
+                if show_exit {
+                    let p = ui.over(ex.pos, if game.zone.is_side_scroll() { 58.0 } else { 42.0 });
+                    let total = ui::width(ex.label, 1.0);
+                    let x = (p[0] - total * 0.5).floor().clamp(8.0, (w - total - 8.0).max(8.0));
+                    let y = p[1].clamp(26.0, (h - 24.0).max(26.0));
+                    ui.rect(x - 4.0, y - 2.0, total + 8.0, 15.0, [24, 18, 14, 195]);
+                    ui.label(x, y + 2.0, 1.0, GOLD, ex.label);
+                    break;
+                }
+            }
         }
 
         if game.clock < 8.0 || game.view_toast_timer > 0.0 {
-            self.keys(ui, h - 22.0, game.view_mode == ViewMode::SideScroll);
+            self.keys(ui, h - 22.0, game.zone.is_side_scroll());
         }
 
         // Smooth fade-to-black screen transition between 2.5D Tuscany and 2D Via della Valle

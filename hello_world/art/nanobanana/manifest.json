@@ -1,0 +1,40 @@
+{
+  "_readme": "Drop-in Nano Banana override manifest. Place generated PNG files as hello_world/art/nanobanana/<id>.png (solid #FF00FF magenta background for sprites, opaque for backdrops) and re-run: python3 hello_world/tools/make_assets.py",
+  "assets": {
+    "valley-sky": {
+      "size": [480, 240],
+      "opaque": true,
+      "prompt": "Seamless horizontal 16-bit SNES pixel art sky of Tuscany Italy at golden hour, warm cerulean blue top fading into apricot-peach horizon, soft puffy cream clouds, crisp pixel clusters, no hills, no road, no text, no characters"
+    },
+    "valley-far": {
+      "size": [480, 120],
+      "opaque": false,
+      "prompt": "Seamless horizontal 16-bit pixel art distant blue-lavender Apennine mountain ridge silhouetted against flat #FF00FF magenta background, cozy Studio Ghibli Tuscany palette, clean pixel edges, no sky gradient"
+    },
+    "valley-mid": {
+      "size": [480, 140],
+      "opaque": false,
+      "prompt": "Seamless horizontal 16-bit pixel art rolling sage-olive Tuscan hills dotted with tiny ochre stone villas and pencil cypress silhouettes against flat #FF00FF magenta background, warm golden sunlight from top left"
+    },
+    "cellar-bg": {
+      "size": [480, 240],
+      "opaque": true,
+      "prompt": "Seamless horizontal 16-bit pixel art interior of an ancient Tuscan brick wine cellar and Roman aqueduct vaults, warm recessed arches, aged terracotta brickwork, subtle stacked bottle alcoves, moody warm shadow, no characters, no UI"
+    },
+    "prop-villa-side": {
+      "size": [140, 112],
+      "opaque": false,
+      "prompt": "Single 16-bit pixel art front elevation of a golden ochre Tuscan villa with terracotta barrel roof, sage-green shutters, arched doorway, geranium flower boxes, warm umber outline, centered on flat #FF00FF magenta background"
+    },
+    "prop-lighthouse": {
+      "size": [52, 96],
+      "opaque": false,
+      "prompt": "Single 16-bit pixel art Mediterranean coastal stone lighthouse painted cream white with terracotta dome and lantern gallery, warm umber outline, centered on flat #FF00FF magenta background"
+    },
+    "prop-flower-cart": {
+      "size": [48, 38],
+      "opaque": false,
+      "prompt": "Single 16-bit pixel art wooden Italian flower cart brimming with sunflowers, lavender, and red geraniums, cozy warm umber outline, centered on flat #FF00FF magenta background"
+    }
+  }
+}

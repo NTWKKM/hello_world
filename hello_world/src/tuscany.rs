@@ -1,12 +1,15 @@
 //! Builds the 16-bit Tuscany hillside village: cobblestone piazza, Villa del Sole, cypress lane,
 //! olive grove, Chianti vineyard, travertine fountain, courtyard well, wrought-iron lamps, and NPCs.
 
+use crate::cellar::{CELLAR_GROUND_Y, CELLAR_START_X};
+use crate::valley::{VALLEY_GROUND_Y, VALLEY_START_X};
+use crate::world::{Exit, SignSpec, Zone};
 use std::f32::consts::TAU;
 use std::path::Path;
 use susuki::assets::Assets;
 use susuki::collide::{Collider, Shape, World};
 use susuki::effects::Effects;
-use susuki::scene::{vnoise, Dither, Motion, Object, Pattern, Rng, Scene, Wind};
+use susuki::scene::{vnoise, Dither, Motion, Object, Pattern, Rng, Scene, Sprite, Wind};
 use susuki::tiles::{Tile, TileMap, TileSheet};
 
 pub const WORLD: f32 = 1440.0;
@@ -25,7 +28,39 @@ pub const EAST_ROAD_Y: f32 = 716.0;
 pub const EAST_ROAD_HALF_H: f32 = 46.0;
 pub const EAST_RETURN_POS: [f32; 2] = [1252.0, EAST_ROAD_Y];
 
-/// Ground tile indices on `hello_world/assets/tiles/ground.png` (16x16 px).
+pub const TUSCANY_EXITS: [Exit; 2] = [
+    Exit {
+        pos: [1318.0, EAST_ROAD_Y],
+        half: [22.0, EAST_ROAD_HALF_H],
+        label: "Via della Valle (2D) ->",
+        to: Zone::Valley,
+        spawn: [VALLEY_START_X, VALLEY_GROUND_Y],
+        facing: [1.0, 0.0],
+    },
+    Exit {
+        pos: [942.0, 466.0],
+        half: [28.0, 18.0],
+        label: "^ Old Cellar (2D)",
+        to: Zone::Cellar,
+        spawn: [CELLAR_START_X, CELLAR_GROUND_Y],
+        facing: [1.0, 0.0],
+    },
+];
+
+pub const TUSCANY_SIGNS: [SignSpec; 2] = [
+    SignSpec {
+        pos: [876.0, 742.0],
+        title: "East Road Sign",
+        text: "East: Via della Valle (2D) -> Belvedere Coast (2.5D)",
+    },
+    SignSpec {
+        pos: [882.0, 492.0],
+        title: "Cellar Arch Sign",
+        text: "North Arch: Old Aqueduct & Wine Cellar (2D shortcut to Coast)",
+    },
+];
+
+/// Ground tile indices on `hello_world/assets/tiles/ground.png` (16x16 px, 4x5 grid).
 const TILE_COBBLE: u16 = 1;
 const TILE_COBBLE_WORN: u16 = 2;
 const TILE_COBBLE_EDGE: u16 = 3;
@@ -41,6 +76,10 @@ const TILE_MEDALLION: u16 = 13;
 const TILE_MOSS_COBBLE: u16 = 14;
 const TILE_DRAIN: u16 = 15;
 const TILE_GRASS: u16 = 16;
+const TILE_FURROW_EDGE: u16 = 17;
+const TILE_FURROW_HORIZ: u16 = 18;
+const TILE_LAVENDER: u16 = 19;
+const TILE_CELLAR_STAIR: u16 = 20;
 
 pub struct ViewpointSpec {
     pub title: &'static str,
@@ -76,8 +115,8 @@ pub const VIEWPOINTS: [ViewpointSpec; 6] = [
     },
     ViewpointSpec {
         title: "Old Courtyard Well",
-        note: "A quiet stone well beside the ivy-covered arch, cool water tucked beneath clay tiles.",
-        pos: [950.0, 520.0],
+        note: "Cool well water sits beside the stone arch stair descending into the Old Aqueduct & Wine Cellar.",
+        pos: [1004.0, 520.0],
     },
 ];
 
@@ -86,7 +125,6 @@ pub struct NpcSpec {
     pub role: &'static str,
     pub line: &'static str,
     pub pos: [f32; 2],
-    pub paint: usize,
 }
 
 pub const NPCS: [NpcSpec; 3] = [
@@ -95,21 +133,18 @@ pub const NPCS: [NpcSpec; 3] = [
         role: "Painter",
         line: "Wait until golden hour hits the terracotta roof - press Q to shift the sky and watch the shadows.",
         pos: [615.0, 745.0],
-        paint: 0,
     },
     NpcSpec {
         name: "Lucia",
         role: "Baker",
         line: "Buongiorno, Ren! The piazza lamps wake at dusk, or tap E beside any iron post to light it yourself.",
         pos: [668.0, 505.0],
-        paint: 1,
     },
     NpcSpec {
         name: "Matteo",
         role: "Vintner",
-        line: "Walk east to the map edge archway to explore Via della Valle in 2D side-scrolling - or press C anytime!",
+        line: "Walk east to reach Via della Valle (2D), or head north by the well to explore the Old Wine Cellar!",
         pos: [1035.0, 704.0],
-        paint: 2,
     },
 ];
 
@@ -145,7 +180,14 @@ fn build_tiles(rng: &mut Rng) -> Result<TileMap, String> {
     // Base sunlit Tuscan sage-olive meadow grass across the entire hillside (zero dark void!)
     for y in 0..cells {
         for x in 0..cells {
-            let t = if rng.f() < 0.14 { TILE_FLOWERS } else { TILE_GRASS };
+            let pick = rng.f();
+            let t = if pick < 0.12 {
+                TILE_FLOWERS
+            } else if pick < 0.20 {
+                TILE_LAVENDER
+            } else {
+                TILE_GRASS
+            };
             map.set(x, y, Tile::new(t).turned(rng.below(4) as u8));
         }
     }
@@ -162,11 +204,16 @@ fn build_tiles(rng: &mut Rng) -> Result<TileMap, String> {
         map.set(x, y, Tile::new(TILE_STEPS).turned(rng.below(4) as u8));
     }
 
-    // East vineyard tilled soil & gravel walkways
+    // East vineyard tilled soil & gravel walkways with soft blended edge tiles (continuous road through center)
     fill_rect(&mut map, 60, 34, 80, 56, Tile::new(TILE_FURROW));
-    // Walk lane into the vineyard from piazza, extending all the way to the eastern 2D Valley exit
-    fill_rect(&mut map, 55, 43, 60, 46, Tile::new(TILE_GRAVEL));
+    fill_rect(&mut map, 55, 43, 59, 46, Tile::new(TILE_GRAVEL));
     fill_rect(&mut map, 60, 44, 89, 45, Tile::new(TILE_GRAVEL));
+    map.set(60, 43, Tile::new(TILE_FURROW_EDGE));
+    map.set(60, 46, Tile::new(TILE_FURROW_EDGE));
+    for x in 61..=80 {
+        map.set(x, 43, Tile::new(TILE_FURROW_HORIZ));
+        map.set(x, 46, Tile::new(TILE_FURROW_HORIZ).turned(2));
+    }
 
     // Main cobblestone piazza (x = 35..55, y = 35..55 => px 560..880)
     for y in 36..=54 {
@@ -212,9 +259,10 @@ fn build_tiles(rng: &mut Rng) -> Result<TileMap, String> {
     for x in 38..=52 {
         map.set(x, 26, Tile::new(TILE_PATIO_EDGE));
     }
-    // Connecting cobble walkway to well terrace
-    fill_rect(&mut map, 53, 30, 61, 34, Tile::new(TILE_COBBLE));
-    map.set(59, 32, Tile::new(TILE_MEDALLION));
+    // Connecting cobble walkway to well terrace & cellar stair entrance
+    fill_rect(&mut map, 53, 30, 62, 34, Tile::new(TILE_COBBLE));
+    fill_rect(&mut map, 58, 28, 60, 29, Tile::new(TILE_CELLAR_STAIR));
+    map.set(61, 32, Tile::new(TILE_MEDALLION));
 
     Ok(map)
 }
@@ -223,11 +271,11 @@ pub struct BuiltWorld {
     pub scene: Scene,
     pub world: World,
     pub lamps: Vec<usize>,
-    pub npcs: Vec<usize>,
 }
 
 pub fn build(assets: &Assets, seed: u64) -> Result<BuiltWorld, String> {
     let find = |id: &str| assets.def(id).ok_or_else(|| format!("missing object '{id}' in hello_world/assets (re-run export.js)"));
+    let find_sp = |id: &str| assets.sprites.sheet(id).ok_or_else(|| format!("missing sprite '{id}' in hello_world/assets/sprites"));
     let villa = find("villa")?;
     let arch = find("arch-wall")?;
     let cypress = find("cypress")?;
@@ -238,11 +286,19 @@ pub fn build(assets: &Assets, seed: u64) -> Result<BuiltWorld, String> {
     let pot = find("pot")?;
     let bench = find("bench")?;
     let well = find("well")?;
-    let villager = find("villager-idle")?;
-    let grass = find("grass")?;
+
+    let sp_cafe = find_sp("prop-cafe-table")?;
+    let sp_cart = find_sp("prop-flower-cart")?;
+    let sp_barrels = find_sp("prop-barrel-stack")?;
+    let sp_sign = find_sp("prop-signpost")?;
+    let sp_wild = find_sp("prop-wildflowers")?;
+    let sp_marco = find_sp("npc-marco")?;
+    let sp_lucia = find_sp("npc-lucia")?;
+    let sp_matteo = find_sp("npc-matteo")?;
 
     let mut rng = Rng(seed.max(1));
     let mut objects: Vec<Object> = Vec::new();
+    let mut sprites: Vec<Sprite> = Vec::new();
     let put = |list: &mut Vec<Object>, def: usize, paint: usize, pos: [f32; 2], turn: f32, size: f32, sway: Option<f32>| {
         let idx = list.len();
         list.push(Object {
@@ -272,9 +328,9 @@ pub fn build(assets: &Assets, seed: u64) -> Result<BuiltWorld, String> {
     put(&mut objects, villa, 0, [720.0, 412.0], 0.0, 1.0, None);
     put(&mut objects, villa, 1, [430.0, 400.0], 0.0, 1.0, None);
 
-    // Courtyard arch wall & rustic stone well on the northeast terrace
-    put(&mut objects, arch, 0, [950.0, 445.0], 0.0, 1.0, None);
-    put(&mut objects, well, 0, [950.0, 500.0], 0.0, 1.0, None);
+    // Courtyard arch wall (entrance to Old Aqueduct Cellar) & rustic stone well on the NE terrace
+    put(&mut objects, arch, 0, [942.0, 445.0], 0.0, 1.0, None);
+    put(&mut objects, well, 0, [1004.0, 502.0], 0.0, 1.0, None);
 
     // Southern entrance arch framing the cypress avenue
     put(&mut objects, arch, 0, [676.0, 1185.0], 0.0, 1.0, None);
@@ -362,49 +418,43 @@ pub fn build(assets: &Assets, seed: u64) -> Result<BuiltWorld, String> {
         }
     }
 
-    // Friendly Tuscan NPCs (Marco, Lucia, Matteo)
-    let npcs: Vec<usize> = NPCS
-        .iter()
-        .map(|n| {
-            let idx = objects.len();
-            objects.push(Object {
-                def: villager,
-                paint: n.paint,
-                pos: n.pos,
-                turn: 0.0,
-                alt: 0.0,
-                phase: rng.f() * 2.0,
-                motion: Motion::Free,
-                sway: None,
-                flash: 0.0,
-                solid: None,
-                scale: 1.0,
-                ..Object::default()
-            });
-            idx
-        })
-        .collect();
+    // Friendly Tuscan flat pixel-art NPCs (Marco, Lucia, Matteo) matching Ren's style!
+    sprites.push(Sprite { scale: 0.90, time: rng.f(), ..Sprite::new(sp_marco, 0, NPCS[0].pos, 0.0) });
+    sprites.push(Sprite { scale: 0.90, time: rng.f(), ..Sprite::new(sp_lucia, 0, NPCS[1].pos, 0.0) });
+    sprites.push(Sprite { scale: 0.90, time: rng.f(), ..Sprite::new(sp_matteo, 0, NPCS[2].pos, 0.0) });
 
-    // Soft tufts of grass scattered outside stone paths, piazza, and tilled vineyard
-    let cells = (WORLD / 18.0) as usize;
-    for j in 6..cells - 6 {
-        for i in 6..cells - 6 {
-            let pos = [(i as f32 + rng.f()) * 18.0, (j as f32 + rng.f()) * 18.0];
+    // Cohesive Nano Banana flat props enriching Piazza della Fonte & vineyard (clear of cypresses!)
+    sprites.push(Sprite { scale: 0.92, ..Sprite::new(sp_cafe, 0, [602.0, 622.0], 0.0) });
+    sprites.push(Sprite { scale: 0.92, ..Sprite::new(sp_cafe, 0, [836.0, 622.0], 0.0) });
+    sprites.push(Sprite { scale: 0.90, ..Sprite::new(sp_cart, 0, [586.0, 818.0], 0.0) });
+    sprites.push(Sprite { scale: 0.90, ..Sprite::new(sp_cart, 0, [854.0, 818.0], 0.0) });
+    sprites.push(Sprite { scale: 0.95, ..Sprite::new(sp_barrels, 0, [1055.0, 668.0], 0.0) });
+    sprites.push(Sprite { scale: 0.95, ..Sprite::new(sp_barrels, 0, [1195.0, 668.0], 0.0) });
+    for s in &TUSCANY_SIGNS {
+        sprites.push(Sprite { scale: 0.90, ..Sprite::new(sp_sign, 0, s.pos, 0.0) });
+    }
+
+    // Soft swaying meadow wildflowers replacing spiky shared grass tufts!
+    let cells = (WORLD / 24.0) as usize;
+    for j in 5..cells - 5 {
+        for i in 5..cells - 5 {
+            let pos = [(i as f32 + rng.f()) * 24.0, (j as f32 + rng.f()) * 24.0];
             let in_piazza = pos[0] > 540.0 && pos[0] < 900.0 && pos[1] > 400.0 && pos[1] < 900.0;
             let in_lane = pos[0] > 655.0 && pos[0] < 785.0 && pos[1] > 860.0 && pos[1] < 1330.0;
             let in_vine = pos[0] > 940.0 && pos[0] < 1310.0 && pos[1] > 520.0 && pos[1] < 920.0;
-            let in_well = pos[0] > 850.0 && pos[0] < 1010.0 && pos[1] > 450.0 && pos[1] < 570.0;
+            let in_well = pos[0] > 850.0 && pos[0] < 1040.0 && pos[1] > 440.0 && pos[1] < 570.0;
             if in_piazza || in_lane || in_vine || in_well {
                 continue;
             }
             let drift = vnoise([pos[0] + 51.0, pos[1] + 99.0], 140.0);
-            if drift > 0.45 && rng.f() < 0.35 {
-                put(&mut objects, grass, if drift > 0.65 { 1 } else { 0 }, pos, rng.f() * TAU, 0.9 + rng.f() * 0.4, None);
+            if drift > 0.44 && rng.f() < 0.28 {
+                sprites.push(Sprite { scale: 0.95, time: rng.f() * 2.0, ..Sprite::new(sp_wild, 0, pos, 0.0) });
             }
         }
     }
 
     let mut scene = Scene::new(objects, WORLD_SIZE, None, Effects::new(&assets.sprites));
+    scene.sprites = sprites;
     scene.wind = Wind { dir: [1.0, 0.3], strength: 0.35, gust_len: 360.0, gust_speed: 75.0 };
     scene.tiles = Some(build_tiles(&mut rng)?);
     scene.dither = Dither { pattern: Pattern::Fine, steps: 4.0 };
@@ -418,8 +468,8 @@ pub fn build(assets: &Assets, seed: u64) -> Result<BuiltWorld, String> {
     solid.push(wall([720.0, 412.0], [26.0, 17.0])); // Villa del Sole
     solid.push(wall([430.0, 400.0], [26.0, 17.0])); // Farmhouse NW
     solid.push(round(PIAZZA, 16.0)); // Piazza fountain
-    solid.push(round([950.0, 500.0], 9.0)); // Courtyard well
-    solid.push(wall([950.0, 445.0], [18.0, 5.0])); // Well terrace arch wall
+    solid.push(round([1004.0, 502.0], 9.0)); // Courtyard well
+    solid.push(wall([942.0, 445.0], [18.0, 5.0])); // Cellar arch wall
     let h = WORLD * 0.5;
     solid.push(wall([h, BORDER - 100.0], [h + 200.0, 100.0]));
     solid.push(wall([h, WORLD - BORDER + 100.0], [h + 200.0, 100.0]));
@@ -428,5 +478,5 @@ pub fn build(assets: &Assets, seed: u64) -> Result<BuiltWorld, String> {
     solid.push(wall([WORLD - BORDER + 100.0, 334.0], [100.0, 334.0]));
     solid.push(wall([WORLD - BORDER + 100.0, 1102.0], [100.0, 338.0]));
 
-    Ok(BuiltWorld { scene, world: World::new(solid), lamps, npcs })
+    Ok(BuiltWorld { scene, world: World::new(solid), lamps })
 }
